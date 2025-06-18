@@ -1,0 +1,8 @@
+[18-Oct-2024 15:19:12 UTC] PHP Fatal error:  Uncaught Error: Call to a member function bind_param() on bool in /home/docor/public_html/displaydata/fetch_collection_data1.php:60
+Stack trace:
+#0 {main}
+  thrown in /home/docor/public_html/displaydata/fetch_collection_data1.php on line 60
+[20-Oct-2024 20:24:22 UTC] PHP Fatal error:  Uncaught Error: Call to a member function bind_param() on bool in /home/docor/public_html/displaydata/fetch_collection_data1.php:60
+Stack trace:
+#0 {main}
+  thrown in /home/docor/public_html/displaydata/fetch_collection_data1.php on line 60
