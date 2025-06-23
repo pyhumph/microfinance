@@ -12,7 +12,7 @@ $sql = "CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(20),
     email VARCHAR(100),
     date DATE NOT NULL,
-    created_at TIME_STAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )";
 
 $db->exec($sql);

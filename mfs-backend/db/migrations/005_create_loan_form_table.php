@@ -14,7 +14,7 @@ $sql = "CREATE TABLE IF NOT EXISTS loan_form (
     admin_review_status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
     admin_note TEXT,
     create_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (issued_by) REFERENCES users(user_id);
+    FOREIGN KEY (issued_by) REFERENCES users(user_id)
 )";
 
 $db->exec($sql);
