@@ -1,6 +1,7 @@
 <?php
 $db = Database::getInstance()->getConnection();
 
+// create groups table
 $sql = "CREATE TABLE IF NOT EXISTS groups(
     group_id INT AUTO_INCREMENT PRIMARY KEY,
     group_no VARCHAR(20) NOT NULL UNIQUE,
