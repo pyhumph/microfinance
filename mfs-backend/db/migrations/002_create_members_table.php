@@ -1,5 +1,4 @@
 <?php
-
 $db = Database::getInstance()->getConnection();
 
 $sql = "CREAT TABLE IF NOT EXISTS members (
