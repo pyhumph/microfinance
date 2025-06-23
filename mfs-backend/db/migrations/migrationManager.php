@@ -13,8 +13,8 @@ class MigrationManager
     private function createMigrationsTable()
     {
         $sql = "CREATE TABLE IF NOT EXISTS {$this->migrationsTable} (
-            id INT AUTO_INCREMENT PRIMARY_KEY,
-            migrations_name VARCHAR(255) NOT NULL UNIQUE,
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            migration_name VARCHAR(255) NOT NULL UNIQUE,
             executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )";
 
@@ -29,10 +29,14 @@ class MigrationManager
         foreach ($migrationFiles as $migrationFile) {
             $migrationName = basename($migrationFile, '.php');
 
+            echo "Checking migration: $migrationName\n";
+
             if (!in_array($migrationName, $executedMigrations)) {
                 echo "Running migrations: {$migrationName} \n";
                 $this->executeMigrations($migrationFile, $migrationName);
                 echo "Migration {$migrationName} completed successfully\n";
+            } else {
+                echo "Skipping migrations $migrationName (already executed)\n";
             }
         }
 
@@ -41,8 +45,8 @@ class MigrationManager
 
     public function getMigrationFiles()
     {
-        $migrationDir = __DIR__ . '/db/migrations';
-        $files = glob($migrationDir . '*.php');
+        $migrationDir = __DIR__;
+        $files = glob($migrationDir . '/*.php');
         sort($files);   // execute in chronological order
         return $files;
     }
@@ -56,7 +60,10 @@ class MigrationManager
     private function executeMigrations($migrationFile, $migrationName)
     {
         try {
-            $this->db->beginTransaction();
+            // start transaction if not already in one
+            if (!$this->db->inTransaction()) {
+                $this->db->beginTransaction();
+            }
 
 
             // Include and execute migrations
@@ -66,9 +73,14 @@ class MigrationManager
             $stmt = $this->db->prepare("INSERT INTO {$this->migrationsTable} (migration_name) VALUES (?)");
             $stmt->execute([$migrationName]);
 
-            $this->db->commit();
+            // only commit if we started transaction
+            if ($this->db->inTransaction()) {
+                $this->db->commit();
+            }
         } catch (Exception $e) {
-            $this->db->rollback();
+            if ($this->db->inTransaction()) {
+                $this->db->rollback();
+            }
             throw new Exception("Migrations {$migrationName} failed: " . $e->getMessage());
         }
     }
