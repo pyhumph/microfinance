@@ -2,8 +2,8 @@
 
 $db = Database::getInstance()->getConnection();
 
-// migrations/006_create_loans_table.php
-$sql = "CREATE TABLE loans (
+// migrations/006_create_loan_table.php
+$sql = "CREATE TABLE IF NOT EXISTS loan (
     loan_id INT AUTO_INCREMENT PRIMARY KEY,
     loan_no VARCHAR(20) NOT NULL UNIQUE,
     form_id INT NOT NULL,
