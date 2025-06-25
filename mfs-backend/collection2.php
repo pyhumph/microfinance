@@ -9,8 +9,9 @@ if (!isset($_SESSION["loggedin"]) || $_SESSION["loggedin"] !== true) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    
+
     <meta name="robots" content="noindex">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,6 +22,7 @@ if (!isset($_SESSION["loggedin"]) || $_SESSION["loggedin"] !== true) {
             font-family: Arial, sans-serif;
             background-color: #f4f4f4;
         }
+
         .container {
             margin-top: 50px;
             background: #fff;
@@ -28,23 +30,29 @@ if (!isset($_SESSION["loggedin"]) || $_SESSION["loggedin"] !== true) {
             border-radius: 8px;
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
         }
+
         label {
             font-weight: bold;
         }
+
         input[readonly] {
             background-color: #e9ecef;
         }
+
         input[type="submit"] {
             background-color: #28a745;
             color: white;
             border: none;
         }
+
         input[type="submit"]:hover {
             background-color: #218838;
         }
+
         .btn-main {
             margin-bottom: 20px;
         }
+
         .sms-balance {
             font-size: 1.2em;
             font-weight: bold;
@@ -76,7 +84,9 @@ if (!isset($_SESSION["loggedin"]) || $_SESSION["loggedin"] !== true) {
                     $.ajax({
                         url: 'fetch_member_loan.php',
                         type: 'POST',
-                        data: { memberNo: memberNo },
+                        data: {
+                            memberNo: memberNo
+                        },
                         success: function(response) {
                             var data = JSON.parse(response);
                             if (data.success) {
@@ -118,42 +128,44 @@ if (!isset($_SESSION["loggedin"]) || $_SESSION["loggedin"] !== true) {
         });
     </script>
 </head>
+
 <body>
 
-<div class="container">
-    <a href="home.php" class="btn btn-primary btn-main">Back to Main Page</a>
-    <h1 class="text-center mb-4">Enter Loan Collection</h1>
-    <div class="sms-balance" id="smsBalance">Loading SMS balance...</div>
+    <div class="container">
+        <a href="home.php" class="btn btn-primary btn-main">Back to Main Page</a>
+        <h1 class="text-center mb-4">Enter Loan Collection</h1>
+        <div class="sms-balance" id="smsBalance">Loading SMS balance...</div>
 
-    <form action="process_collection.php" method="POST">
-        <div class="mb-3">
-            <label for="memberNo">Member No:</label>
-            <input type="number" class="form-control" id="memberNo" name="memberNo" required>
-        </div>
-        <div class="mb-3">
-            <label for="memberName">Member Name:</label>
-            <input type="text" class="form-control" id="memberName" name="memberName" readonly>
-        </div>
-        <div class="mb-3">
-            <label for="amountPaid">Amount Paid:</label>
-            <input type="text" class="form-control" id="amountPaid" name="amountPaid" required>
-        </div>
-        <div class="mb-3">
-            <label for="officerID">Officer ID:</label>
-            <input type="number" class="form-control" id="officerID" name="officerID" required>
-        </div>
-        <div class="mb-3">
-            <label for="loanAmount">Current Loan Amount:</label>
-            <input type="text" class="form-control" id="loanAmount" name="loanAmount" readonly>
-        </div>
-        <div class="mb-3">
-            <label for="loanNo">Loan No:</label>
-            <input type="number" class="form-control" id="loanNo" name="loanNo" readonly>
-        </div>
-        <input type="submit" class="btn btn-success w-100" value="Submit Collection">
-    </form>
-</div>
+        <form action="process_collection.php" method="POST">
+            <div class="mb-3">
+                <label for="memberNo">Member No:</label>
+                <input type="number" class="form-control" id="memberNo" name="memberNo" required>
+            </div>
+            <div class="mb-3">
+                <label for="memberName">Member Name:</label>
+                <input type="text" class="form-control" id="memberName" name="memberName" readonly>
+            </div>
+            <div class="mb-3">
+                <label for="amountPaid">Amount Paid:</label>
+                <input type="text" class="form-control" id="amountPaid" name="amountPaid" required>
+            </div>
+            <div class="mb-3">
+                <label for="officerID">Officer ID:</label>
+                <input type="number" class="form-control" id="officerID" name="officerID" required>
+            </div>
+            <div class="mb-3">
+                <label for="loanAmount">Current Loan Amount:</label>
+                <input type="text" class="form-control" id="loanAmount" name="loanAmount" readonly>
+            </div>
+            <div class="mb-3">
+                <label for="loanNo">Loan No:</label>
+                <input type="number" class="form-control" id="loanNo" name="loanNo" readonly>
+            </div>
+            <input type="submit" class="btn btn-success w-100" value="Submit Collection">
+        </form>
+    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
+
 </html>
