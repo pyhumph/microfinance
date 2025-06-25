@@ -170,6 +170,35 @@ export const mockPayments = [
   },
 ];
 
+export const generatePaymentSchedule = (loan) => {
+  const disbursedDate = new Date(loan.disbursedDate);
+  const weeklyPayment = (loan.amount * 1.1) / loan.duration;
+  const schedule = [];
+
+  for (let week = 1; week <= loan.duration; week++) {
+    const dueDate = new Date(disbursedDate);
+    dueDate.setDate(disbursedDate.getDate() + week * 7);
+
+    // Simulate some payments for demo purposes
+    const isPaid = week <= 5 && loan.status !== "pending";
+    const isOverdue = week === 6 && loan.status === "overdue";
+
+    schedule.push({
+      week,
+      dueDate: dueDate.toISOString().split("T")[0],
+      scheduledPayment: weeklyPayment,
+      actualPayment: isPaid
+        ? weeklyPayment
+        : isOverdue
+          ? weeklyPayment * 0.5
+          : null,
+      status: isPaid ? "paid" : isOverdue ? "overdue" : "pending",
+    });
+  }
+
+  return schedule;
+};
+
 export const getDashboardStats = () => {
   const usersNotApproved = mockFormData.filter(
     (form) => form.status === "issued",

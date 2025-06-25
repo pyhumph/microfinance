@@ -26,9 +26,7 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole }) => {
               <Menu className="h-6 w-6" />
             </button>
             <div className="ml-4 lg:ml-0">
-              <h1 className="text-2xl font-semibold text-gray-900">
-                Dashboard
-              </h1>
+              <h1 className="text-2xl font-semibold text-gray-900">Today</h1>
               <p className="text-sm text-gray-500">{currentDate}</p>
             </div>
           </div>
@@ -41,7 +39,7 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole }) => {
             <div className="flex items-center space-x-3">
               <div className="text-right">
                 <p className="text-sm font-medium text-gray-900">
-                  {userRole === "admin" ? "Administrator" : "Loan Officer"}
+                  {userRole === "admin" ? "Sarah" : "Loan Officer"}
                 </p>
                 <p className="text-xs text-gray-500">
                   {userRole.charAt(0).toUpperCase() + userRole.slice(1)}
