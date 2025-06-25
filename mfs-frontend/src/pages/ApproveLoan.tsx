@@ -203,7 +203,7 @@ const ApproveLoan = () => {
                       {loan.loanNumber}
                     </TableCell>
                     <TableCell>{loan.memberName}</TableCell>
-                    <TableCell>${loan.amount.toFixed(2)}</TableCell>
+                    <TableCell>Tsh {loan.amount.toFixed(2)}</TableCell>
                     <TableCell>{loan.disbursedDate}</TableCell>
                     <TableCell>
                       <Badge className={getStatusColor(loan.status)}>

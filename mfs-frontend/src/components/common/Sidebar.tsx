@@ -76,12 +76,12 @@ const navigationItems = [
     icon: FileSpreadsheet,
     roles: ["admin", "loan-officer"],
   },
-  {
-    name: "Fully Paid Loans",
-    href: "/fully-paid-loans",
-    icon: CheckCircle,
-    roles: ["admin", "loan-officer"],
-  },
+  // {
+  //   name: "Fully Paid Loans",
+  //   href: "/fully-paid-loans",
+  //   icon: CheckCircle,
+  //   roles: ["admin", "loan-officer"],
+  // },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
@@ -104,7 +104,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
       {/* Sidebar */}
       <div
         className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out
+        fixed inset-y-0 left-0 z-50 w-64 bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:inset-0
         ${isOpen ? "translate-x-0" : "-translate-x-full"}
       `}

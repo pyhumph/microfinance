@@ -92,7 +92,7 @@ const FormManagement = () => {
         </div>
 
         {showAddForm && (
-          <Card>
+          <Card className="bg-white">
             <CardHeader>
               <CardTitle>Add New Form</CardTitle>
             </CardHeader>
@@ -168,18 +168,8 @@ const FormManagement = () => {
                 </div>
               </div>
               <div>
-                <Label htmlFor="file">Upload Form (PDF)</Label>
-                <Input
-                  id="file"
-                  type="file"
-                  accept=".pdf"
-                  onChange={(e) =>
-                    setNewForm({
-                      ...newForm,
-                      file: e.target.files?.[0] || null,
-                    })
-                  }
-                />
+                <Label htmlFor="file"> Reason For Loan </Label>
+                <Input id="reason" type="text" />
               </div>
               <div className="flex gap-2">
                 <Button onClick={handleAddForm}>Add Form</Button>
@@ -225,8 +215,8 @@ const FormManagement = () => {
                         {form.status}
                       </span>
                     </TableCell>
-                    <TableCell>${form.formPrice.toFixed(2)}</TableCell>
-                    <TableCell>${form.loanAmount.toFixed(2)}</TableCell>
+                    <TableCell>Tsh {form.formPrice.toFixed(2)}</TableCell>
+                    <TableCell>Tsh {form.loanAmount.toFixed(2)}</TableCell>
                     <TableCell>
                       <div className="flex gap-2">
                         <Button variant="outline" size="sm">

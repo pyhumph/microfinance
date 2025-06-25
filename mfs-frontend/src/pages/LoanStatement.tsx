@@ -244,7 +244,7 @@ const LoanStatement = () => {
                           {loan.loanNumber}
                         </TableCell>
                         <TableCell>{loan.memberName}</TableCell>
-                        <TableCell>${loan.amount.toFixed(2)}</TableCell>
+                        <TableCell>Tsh {loan.amount.toFixed(2)}</TableCell>
                         <TableCell>{loan.disbursedDate}</TableCell>
                         <TableCell>{loan.duration} weeks</TableCell>
                         <TableCell>
@@ -253,7 +253,7 @@ const LoanStatement = () => {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          ${((loan.amount * 1.1) / loan.duration).toFixed(2)}
+                          Tsh{((loan.amount * 1.1) / loan.duration).toFixed(2)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -280,7 +280,7 @@ const LoanStatement = () => {
                   <div>
                     <p className="text-sm text-gray-600">Principal Amount</p>
                     <p className="text-lg font-semibold">
-                      ${selectedLoan.amount.toFixed(2)}
+                      Tsh {selectedLoan.amount.toFixed(2)}
                     </p>
                   </div>
                   <div>
@@ -307,7 +307,7 @@ const LoanStatement = () => {
                   <div>
                     <p className="text-sm text-gray-600">Weekly Payment</p>
                     <p className="text-lg font-semibold">
-                      $
+                      Tsh
                       {(
                         (selectedLoan.amount * 1.1) /
                         selectedLoan.duration
@@ -317,7 +317,7 @@ const LoanStatement = () => {
                   <div>
                     <p className="text-sm text-gray-600">Total Repayment</p>
                     <p className="text-lg font-semibold">
-                      ${(selectedLoan.amount * 1.1).toFixed(2)}
+                      Tsh {(selectedLoan.amount * 1.1).toFixed(2)}
                     </p>
                   </div>
                 </div>
@@ -342,11 +342,11 @@ const LoanStatement = () => {
                           <TableCell>{payment.week}</TableCell>
                           <TableCell>{payment.dueDate}</TableCell>
                           <TableCell>
-                            ${payment.scheduledPayment.toFixed(2)}
+                            Tsh {payment.scheduledPayment.toFixed(2)}
                           </TableCell>
                           <TableCell>
                             {payment.actualPayment
-                              ? `$${payment.actualPayment.toFixed(2)}`
+                              ? `Tsh ${payment.actualPayment.toFixed(2)}`
                               : "-"}
                           </TableCell>
                           <TableCell>

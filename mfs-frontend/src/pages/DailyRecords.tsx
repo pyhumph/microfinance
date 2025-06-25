@@ -61,21 +61,21 @@ const DailyRecords = () => {
       {
         id: 1,
         member: "Sarah Brown",
-        amount: 250,
+        amount: 25700,
         type: "normal",
         time: "09:00 AM",
       },
       {
         id: 2,
         member: "Mike Davis",
-        amount: 500,
+        amount: 45200,
         type: "double",
         time: "01:00 PM",
       },
       {
         id: 3,
         member: "Lisa Garcia",
-        amount: 300,
+        amount: 92000,
         type: "advance",
         time: "03:45 PM",
       },
@@ -227,7 +227,7 @@ const DailyRecords = () => {
                     <TableCell className="font-medium">
                       {payment.member}
                     </TableCell>
-                    <TableCell>${payment.amount.toFixed(2)}</TableCell>
+                    <TableCell>Tsh {payment.amount.toFixed(2)}</TableCell>
                     <TableCell>
                       <Badge
                         variant={

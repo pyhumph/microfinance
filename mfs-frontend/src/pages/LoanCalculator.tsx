@@ -75,10 +75,12 @@ const LoanCalculator = () => {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Loan Amount ($)
+                  Loan Amount (Tsh)
                 </label>
                 <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <h2 className="absolute left-2 top-1/2 transform -translate-y-1/2 h-5 w-4 text-gray-400">
+                    Tsh{" "}
+                  </h2>
                   <input
                     type="number"
                     name="loanAmount"
@@ -92,7 +94,7 @@ const LoanCalculator = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Duration (Months)
+                  Duration (Weekly)
                 </label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -135,9 +137,7 @@ const LoanCalculator = () => {
                   onChange={handleChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
-                  <option value="monthly">Monthly</option>
                   <option value="weekly">Weekly</option>
-                  <option value="biweekly">Bi-weekly</option>
                 </select>
               </div>
 
@@ -164,7 +164,7 @@ const LoanCalculator = () => {
                       Principal Amount
                     </p>
                     <p className="text-2xl font-bold text-blue-700">
-                      ${calculation.principal.toLocaleString()}
+                      Tsh {calculation.principal.toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-green-50 p-4 rounded-lg">
@@ -172,7 +172,7 @@ const LoanCalculator = () => {
                       Total Interest
                     </p>
                     <p className="text-2xl font-bold text-green-700">
-                      ${calculation.totalInterest.toLocaleString()}
+                      Tsh {calculation.totalInterest.toLocaleString()}
                     </p>
                   </div>
                 </div>
@@ -182,16 +182,16 @@ const LoanCalculator = () => {
                     Total Amount to Pay
                   </p>
                   <p className="text-3xl font-bold text-gray-900">
-                    ${calculation.totalAmount.toLocaleString()}
+                    Tsh {calculation.totalAmount.toLocaleString()}
                   </p>
                 </div>
 
                 <div className="bg-purple-50 p-4 rounded-lg">
                   <p className="text-sm text-purple-600 font-medium">
-                    Monthly Payment
+                    Weekly Payment
                   </p>
                   <p className="text-2xl font-bold text-purple-700">
-                    ${calculation.monthlyPayment.toFixed(2)}
+                    Tsh {calculation.monthlyPayment.toFixed(2)}
                   </p>
                 </div>
               </div>

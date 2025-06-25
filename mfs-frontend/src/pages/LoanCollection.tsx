@@ -76,7 +76,7 @@ const LoanCollection = () => {
         </div>
 
         {showForm && (
-          <Card>
+          <Card className="bg-white">
             <CardHeader>
               <CardTitle>Record New Payment</CardTitle>
             </CardHeader>
