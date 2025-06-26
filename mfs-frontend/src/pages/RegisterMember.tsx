@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Layout from "../components/common/Layout";
 import {
   Save,
@@ -8,6 +8,8 @@ import {
   Trash2,
   Users,
   Search,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   Table,
@@ -19,41 +21,54 @@ import {
 } from "../components/ui/Table";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
+// import {
+//   Select,
+//   SelectContent,
+//   SelectItem,
+//   SelectTrigger,
+//   SelectValue,
+// } from "../components/ui/Select";
 
 // Mock data for groups and members
-const mockGroups = [
+let mockGroups = [
   { id: "1", number: "GRP001", name: "Sunrise Group" },
   { id: "2", number: "GRP002", name: "Harvest Group" },
   { id: "3", number: "GRP003", name: "Prosperity Group" },
 ];
 
-const mockMembers = [
+let mockMembers = [
   {
-    id: "1",
+    id: "MID001",
     groupId: "1",
     name: "Jane Doe",
+    gender: "female",
+    dob: "1985-05-15",
     phone: "+255123456789",
     address: "123 Main St, Dar es Salaam",
     dateRegistered: "2023-01-15",
     status: "active",
   },
   {
-    id: "2",
+    id: "MID002",
     groupId: "2",
     name: "John Smith",
+    gender: "male",
+    dob: "1990-08-22",
     phone: "+255987654321",
     address: "456 Market Ave, Arusha",
     dateRegistered: "2023-02-20",
     status: "active",
   },
   {
-    id: "3",
+    id: "MID003",
     groupId: "1",
     name: "Mary Johnson",
+    gender: "female",
+    dob: "1988-11-30",
     phone: "+255555123456",
     address: "789 Hill Rd, Mwanza",
     dateRegistered: "2023-03-10",
-    status: "inactive",
+    status: "active",
   },
 ];
 
@@ -64,20 +79,42 @@ const MemberManagement = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [editingMember, setEditingMember] = useState(null);
   const [editingGroup, setEditingGroup] = useState(null);
+  const [memberIdFilter, setMemberIdFilter] = useState("");
+  const [currentMemberPage, setCurrentMemberPage] = useState(1);
+  const [currentGroupPage, setCurrentGroupPage] = useState(1);
+  const itemsPerPage = 10;
 
   const [formData, setFormData] = useState({
     groupId: "",
+    memberId: "",
     name: "",
+    gender: "",
+    dob: "",
     phone: "",
     address: "",
     dateRegistered: new Date().toISOString().split("T")[0],
-    status: "active",
   });
 
   const [groupFormData, setGroupFormData] = useState({
     number: "",
     name: "",
   });
+
+  // Generate next member ID
+  const generateMemberId = () => {
+    if (mockMembers.length === 0) return "MID001";
+    const lastId = mockMembers[mockMembers.length - 1].id;
+    const num = parseInt(lastId.replace("MID", "")) + 1;
+    return `MID${num.toString().padStart(3, "0")}`;
+  };
+
+  // Generate next group number
+  const generateGroupNumber = () => {
+    if (mockGroups.length === 0) return "GRP001";
+    const lastNum = mockGroups[mockGroups.length - 1].number;
+    const num = parseInt(lastNum.replace("GRP", "")) + 1;
+    return `GRP${num.toString().padStart(3, "0")}`;
+  };
 
   // Filter members based on search query
   const filteredMembers = mockMembers.filter((member) => {
@@ -89,26 +126,80 @@ const MemberManagement = () => {
           ?.name.toLowerCase()
           .includes(searchQuery.toLowerCase())
       : true;
-    return matchesSearch;
+
+    const matchesMemberId = memberIdFilter
+      ? member.id.toLowerCase().includes(memberIdFilter.toLowerCase())
+      : true;
+
+    return matchesSearch && matchesMemberId;
   });
+
+  // Pagination for members
+  const memberPages = Math.ceil(filteredMembers.length / itemsPerPage);
+  const paginatedMembers = filteredMembers.slice(
+    (currentMemberPage - 1) * itemsPerPage,
+    currentMemberPage * itemsPerPage,
+  );
+
+  // Pagination for groups
+  const groupPages = Math.ceil(mockGroups.length / itemsPerPage);
+  const paginatedGroups = mockGroups.slice(
+    (currentGroupPage - 1) * itemsPerPage,
+    currentGroupPage * itemsPerPage,
+  );
+
+  useEffect(() => {
+    if (showForm && !editingMember) {
+      setFormData((prev) => ({
+        ...prev,
+        memberId: generateMemberId(),
+        status: "active",
+      }));
+    }
+  }, [showForm, editingMember]);
+
+  useEffect(() => {
+    if (showGroupForm && !editingGroup) {
+      setGroupFormData((prev) => ({
+        ...prev,
+        number: generateGroupNumber(),
+      }));
+    }
+  }, [showGroupForm, editingGroup]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingMember) {
       console.log("Updating member:", formData);
+      mockMembers = mockMembers.map((m) =>
+        m.id === editingMember.id ? { ...m, ...formData } : m,
+      );
       alert("Member updated successfully!");
     } else {
       console.log("Registering member:", formData);
+      mockMembers.push({
+        id: formData.memberId,
+        groupId: formData.groupId,
+        name: formData.name,
+        gender: formData.gender,
+        dob: formData.dob,
+        phone: formData.phone,
+        address: formData.address,
+        dateRegistered: formData.dateRegistered,
+        status: "active",
+      });
       alert("Member registered successfully!");
     }
     setShowForm(false);
     setFormData({
       groupId: "",
+      memberId: "",
       name: "",
+      gender: "",
+      dob: "",
       phone: "",
       address: "",
       dateRegistered: new Date().toISOString().split("T")[0],
-      status: "active",
     });
     setEditingMember(null);
   };
@@ -117,9 +208,17 @@ const MemberManagement = () => {
     e.preventDefault();
     if (editingGroup) {
       console.log("Updating group:", groupFormData);
+      mockGroups = mockGroups.map((g) =>
+        g.id === editingGroup.id ? { ...g, ...groupFormData } : g,
+      );
       alert("Group updated successfully!");
     } else {
       console.log("Creating group:", groupFormData);
+      mockGroups.push({
+        id: `G${mockGroups.length + 1}`,
+        number: groupFormData.number,
+        name: groupFormData.name,
+      });
       alert("Group created successfully!");
     }
     setShowGroupForm(false);
@@ -156,11 +255,13 @@ const MemberManagement = () => {
     setEditingMember(member);
     setFormData({
       groupId: member.groupId,
+      memberId: member.id,
       name: member.name,
+      gender: member.gender,
+      dob: member.dob,
       phone: member.phone,
       address: member.address,
       dateRegistered: member.dateRegistered,
-      status: member.status,
     });
     setShowForm(true);
   };
@@ -176,7 +277,8 @@ const MemberManagement = () => {
 
   const handleDeleteMember = (memberId) => {
     if (confirm("Are you sure you want to delete this member?")) {
-      console.log("Deleting member:", memberId);
+      mockMembers = mockMembers.filter((m) => m.id !== memberId);
+      console.log("Deleted member:", memberId);
       alert("Member deleted successfully!");
     }
   };
@@ -187,7 +289,11 @@ const MemberManagement = () => {
         "Are you sure you want to delete this group? Members in this group will be unassigned.",
       )
     ) {
-      console.log("Deleting group:", groupId);
+      mockGroups = mockGroups.filter((g) => g.id !== groupId);
+      mockMembers = mockMembers.map((m) =>
+        m.groupId === groupId ? { ...m, groupId: "" } : m,
+      );
+      console.log("Deleted group:", groupId);
       alert("Group deleted successfully!");
     }
   };
@@ -236,7 +342,7 @@ const MemberManagement = () => {
               </div>
             </div>
 
-            <div className="mb-6">
+            <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
@@ -247,9 +353,115 @@ const MemberManagement = () => {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+              <div className="relative">
+                <input
+                  type="text"
+                  className="w-full p-2 border border-gray-300 rounded-md"
+                  placeholder="Filter by Member No (e.g., MID001)"
+                  value={memberIdFilter}
+                  onChange={(e) => setMemberIdFilter(e.target.value)}
+                />
+              </div>
             </div>
 
-            <div className="bg-white shadow rounded-lg overflow-hidden mb-8">
+            <div className="bg-white shadow rounded-lg overflow-hidden">
+              <div className="p-6">
+                <h2 className="text-lg font-semibold mb-4 flex items-center">
+                  <Users className="h-5 w-5 mr-2" />
+                  All Members ({filteredMembers.length})
+                </h2>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Member No</TableHead>
+                        <TableHead>Member Name</TableHead>
+                        <TableHead>Gender</TableHead>
+                        <TableHead>Group</TableHead>
+                        <TableHead>Phone</TableHead>
+                        <TableHead>Date Registered</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedMembers.map((member) => (
+                        <TableRow key={member.id}>
+                          <TableCell className="font-medium">
+                            {member.id}
+                          </TableCell>
+                          <TableCell>{member.name}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="capitalize">
+                              {member.gender}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{getGroupName(member.groupId)}</TableCell>
+                          <TableCell>{member.phone}</TableCell>
+                          <TableCell>{member.dateRegistered}</TableCell>
+                          <TableCell>
+                            <Badge className={getStatusColor(member.status)}>
+                              {member.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex space-x-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEditMember(member)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteMember(member.id)}
+                              >
+                                <Trash2 className="h-4 w-4 text-red-500" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {memberPages > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentMemberPage((prev) => Math.max(prev - 1, 1))
+                      }
+                      disabled={currentMemberPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4 mr-1" />
+                      Previous
+                    </Button>
+                    <div className="text-sm text-gray-600">
+                      Page {currentMemberPage} of {memberPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentMemberPage((prev) =>
+                          Math.min(prev + 1, memberPages),
+                        )
+                      }
+                      disabled={currentMemberPage === memberPages}
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white shadow rounded-lg overflow-hidden mt-8">
               <div className="p-6">
                 <h2 className="text-lg font-semibold mb-4">
                   Groups ({mockGroups.length})
@@ -265,7 +477,7 @@ const MemberManagement = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {mockGroups.map((group) => (
+                      {paginatedGroups.map((group) => (
                         <TableRow key={group.id}>
                           <TableCell className="font-medium">
                             {group.number}
@@ -300,68 +512,37 @@ const MemberManagement = () => {
                     </TableBody>
                   </Table>
                 </div>
-              </div>
-            </div>
-
-            <div className="bg-white shadow rounded-lg overflow-hidden">
-              <div className="p-6">
-                <h2 className="text-lg font-semibold mt-4 flex items-center">
-                  <Users className="h-5 w-5 mr-2" />
-                  All Members ({filteredMembers.length})
-                </h2>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Member Name</TableHead>
-                        <TableHead>Group</TableHead>
-                        <TableHead>Phone</TableHead>
-                        <TableHead>Address</TableHead>
-                        <TableHead>Date Registered</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredMembers.map((member) => (
-                        <TableRow key={member.id}>
-                          <TableCell className="font-medium">
-                            {member.name}
-                          </TableCell>
-                          <TableCell>{getGroupName(member.groupId)}</TableCell>
-                          <TableCell>{member.phone}</TableCell>
-                          <TableCell className="max-w-xs truncate">
-                            {member.address}
-                          </TableCell>
-                          <TableCell>{member.dateRegistered}</TableCell>
-                          <TableCell>
-                            <Badge className={getStatusColor(member.status)}>
-                              {member.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex space-x-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEditMember(member)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteMember(member.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                {groupPages > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentGroupPage((prev) => Math.max(prev - 1, 1))
+                      }
+                      disabled={currentGroupPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4 mr-1" />
+                      Previous
+                    </Button>
+                    <div className="text-sm text-gray-600">
+                      Page {currentGroupPage} of {groupPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentGroupPage((prev) =>
+                          Math.min(prev + 1, groupPages),
+                        )
+                      }
+                      disabled={currentGroupPage === groupPages}
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </>
@@ -399,10 +580,10 @@ const MemberManagement = () => {
                     type="text"
                     name="number"
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
                     value={groupFormData.number}
                     onChange={handleGroupChange}
-                    placeholder="e.g., GRP001"
                   />
                 </div>
 
@@ -465,6 +646,21 @@ const MemberManagement = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Member No
+                  </label>
+                  <input
+                    type="text"
+                    name="memberId"
+                    required
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
+                    value={formData.memberId}
+                    onChange={handleChange}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
                     Group
                   </label>
                   <select
@@ -485,7 +681,7 @@ const MemberManagement = () => {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Member Name
+                    Full Name
                   </label>
                   <input
                     type="text"
@@ -495,6 +691,38 @@ const MemberManagement = () => {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="Full name"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Gender
+                  </label>
+                  <select
+                    name="gender"
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    value={formData.gender}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select Gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Date of Birth
+                  </label>
+                  <input
+                    type="date"
+                    name="dob"
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    value={formData.dob}
+                    onChange={handleChange}
                   />
                 </div>
 
@@ -513,23 +741,7 @@ const MemberManagement = () => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Status
-                  </label>
-                  <select
-                    name="status"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.status}
-                    onChange={handleChange}
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </div>
-
-                <div className="md:col-span-2">
+                <div className="md:col-span-1">
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Address
                   </label>
