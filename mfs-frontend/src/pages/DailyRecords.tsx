@@ -157,7 +157,7 @@ const DailyRecords = () => {
                 <div>
                   <p className="text-sm text-gray-600">Total Collected</p>
                   <p className="text-2xl font-bold">
-                    ${totalCollected.toFixed(2)}
+                    Tsh {totalCollected.toFixed(2)}
                   </p>
                 </div>
               </div>

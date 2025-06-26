@@ -110,7 +110,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
       `}
       >
         <div className="flex items-center justify-between h-16 px-4 border-b">
-          <h2 className="text-xl font-semibold text-gray-800">MicroFinance</h2>
+          <h2 className="text-2xl font-semibold text-gray-800"> Reycan</h2>
           <button
             onClick={onToggle}
             className="lg:hidden p-1 rounded-md hover:bg-gray-100"
