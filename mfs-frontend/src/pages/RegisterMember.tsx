@@ -1,33 +1,11 @@
 import React, { useState, useEffect } from "react";
 import Layout from "../components/common/Layout";
-import {
-  Save,
-  ArrowLeft,
-  Plus,
-  Edit,
-  Trash2,
-  Users,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "../components/ui/Table";
+import { Plus, Users, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../components/ui/Button";
-import { Badge } from "../components/ui/Badge";
-// import {
-//   Select,
-//   SelectContent,
-//   SelectItem,
-//   SelectTrigger,
-//   SelectValue,
-// } from "../components/ui/Select";
+import { GroupsTable } from "../components/lib/GroupsTable";
+import { GroupForm } from "../components/lib/GroupForm";
+import { MembersTable } from "../components/lib/MembersTable";
+import { MemberForm } from "../components/lib/MemberForm";
 
 // Mock data for groups and members
 let mockGroups = [
@@ -230,9 +208,7 @@ const MemberManagement = () => {
   };
 
   const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     setFormData({
       ...formData,
@@ -241,9 +217,7 @@ const MemberManagement = () => {
   };
 
   const handleGroupChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     setGroupFormData({
       ...groupFormData,
@@ -309,6 +283,10 @@ const MemberManagement = () => {
       : "bg-gray-100 text-gray-800";
   };
 
+  const getMemberCount = (groupId) => {
+    return mockMembers.filter((m) => m.groupId === groupId).length;
+  };
+
   return (
     <Layout userRole={userRole}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -370,94 +348,16 @@ const MemberManagement = () => {
                   <Users className="h-5 w-5 mr-2" />
                   All Members ({filteredMembers.length})
                 </h2>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Member No</TableHead>
-                        <TableHead>Member Name</TableHead>
-                        <TableHead>Gender</TableHead>
-                        <TableHead>Group</TableHead>
-                        <TableHead>Phone</TableHead>
-                        <TableHead>Date Registered</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {paginatedMembers.map((member) => (
-                        <TableRow key={member.id}>
-                          <TableCell className="font-medium">
-                            {member.id}
-                          </TableCell>
-                          <TableCell>{member.name}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="capitalize">
-                              {member.gender}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{getGroupName(member.groupId)}</TableCell>
-                          <TableCell>{member.phone}</TableCell>
-                          <TableCell>{member.dateRegistered}</TableCell>
-                          <TableCell>
-                            <Badge className={getStatusColor(member.status)}>
-                              {member.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex space-x-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEditMember(member)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteMember(member.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                {memberPages > 1 && (
-                  <div className="flex items-center justify-between mt-4">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentMemberPage((prev) => Math.max(prev - 1, 1))
-                      }
-                      disabled={currentMemberPage === 1}
-                    >
-                      <ChevronLeft className="h-4 w-4 mr-1" />
-                      Previous
-                    </Button>
-                    <div className="text-sm text-gray-600">
-                      Page {currentMemberPage} of {memberPages}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentMemberPage((prev) =>
-                          Math.min(prev + 1, memberPages),
-                        )
-                      }
-                      disabled={currentMemberPage === memberPages}
-                    >
-                      Next
-                      <ChevronRight className="h-4 w-4 ml-1" />
-                    </Button>
-                  </div>
-                )}
+                <MembersTable
+                  members={paginatedMembers}
+                  currentPage={currentMemberPage}
+                  totalPages={memberPages}
+                  onEdit={handleEditMember}
+                  onDelete={handleDeleteMember}
+                  onPageChange={setCurrentMemberPage}
+                  getGroupName={getGroupName}
+                  getStatusColor={getStatusColor}
+                />
               </div>
             </div>
 
@@ -466,326 +366,35 @@ const MemberManagement = () => {
                 <h2 className="text-lg font-semibold mb-4">
                   Groups ({mockGroups.length})
                 </h2>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Group Number</TableHead>
-                        <TableHead>Group Name</TableHead>
-                        <TableHead>Members</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {paginatedGroups.map((group) => (
-                        <TableRow key={group.id}>
-                          <TableCell className="font-medium">
-                            {group.number}
-                          </TableCell>
-                          <TableCell>{group.name}</TableCell>
-                          <TableCell>
-                            {
-                              mockMembers.filter((m) => m.groupId === group.id)
-                                .length
-                            }
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex space-x-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEditGroup(group)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteGroup(group.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                {groupPages > 1 && (
-                  <div className="flex items-center justify-between mt-4">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentGroupPage((prev) => Math.max(prev - 1, 1))
-                      }
-                      disabled={currentGroupPage === 1}
-                    >
-                      <ChevronLeft className="h-4 w-4 mr-1" />
-                      Previous
-                    </Button>
-                    <div className="text-sm text-gray-600">
-                      Page {currentGroupPage} of {groupPages}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentGroupPage((prev) =>
-                          Math.min(prev + 1, groupPages),
-                        )
-                      }
-                      disabled={currentGroupPage === groupPages}
-                    >
-                      Next
-                      <ChevronRight className="h-4 w-4 ml-1" />
-                    </Button>
-                  </div>
-                )}
+                <GroupsTable
+                  groups={paginatedGroups}
+                  currentPage={currentGroupPage}
+                  totalPages={groupPages}
+                  onEdit={handleEditGroup}
+                  onDelete={handleDeleteGroup}
+                  onPageChange={setCurrentGroupPage}
+                  getMemberCount={getMemberCount}
+                />
               </div>
             </div>
           </>
         ) : showGroupForm ? (
-          <div className="bg-white shadow rounded-lg p-6">
-            <div className="mb-6">
-              <div className="flex items-center space-x-2 text-sm text-gray-500 mb-2">
-                <ArrowLeft
-                  className="h-4 w-4 cursor-pointer"
-                  onClick={() => setShowGroupForm(false)}
-                />
-                <span
-                  className="cursor-pointer"
-                  onClick={() => setShowGroupForm(false)}
-                >
-                  Member Management
-                </span>
-                <span>/</span>
-                <span className="text-gray-900">
-                  {editingGroup ? "Edit Group" : "Create New Group"}
-                </span>
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {editingGroup ? "Edit Group" : "Create New Group"}
-              </h1>
-            </div>
-
-            <form onSubmit={handleGroupSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Group Number
-                  </label>
-                  <input
-                    type="text"
-                    name="number"
-                    required
-                    readOnly
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
-                    value={groupFormData.number}
-                    onChange={handleGroupChange}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Group Name
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={groupFormData.name}
-                    onChange={handleGroupChange}
-                    placeholder="e.g., Sunrise Group"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end space-x-4 pt-6 border-t">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowGroupForm(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="flex items-center">
-                  <Save className="h-4 w-4 mr-2" />
-                  {editingGroup ? "Update Group" : "Create Group"}
-                </Button>
-              </div>
-            </form>
-          </div>
+          <GroupForm
+            groupFormData={groupFormData}
+            isEditing={!!editingGroup}
+            onCancel={() => setShowGroupForm(false)}
+            onSubmit={handleGroupSubmit}
+            onChange={handleGroupChange}
+          />
         ) : (
-          <div className="bg-white shadow rounded-lg p-6">
-            <div className="mb-6">
-              <div className="flex items-center space-x-2 text-sm text-gray-500 mb-2">
-                <ArrowLeft
-                  className="h-4 w-4 cursor-pointer"
-                  onClick={() => setShowForm(false)}
-                />
-                <span
-                  className="cursor-pointer"
-                  onClick={() => setShowForm(false)}
-                >
-                  Member Management
-                </span>
-                <span>/</span>
-                <span className="text-gray-900">
-                  {editingMember ? "Edit Member" : "Register New Member"}
-                </span>
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {editingMember ? "Edit Member" : "Register New Member"}
-              </h1>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Member No
-                  </label>
-                  <input
-                    type="text"
-                    name="memberId"
-                    required
-                    readOnly
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
-                    value={formData.memberId}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Group
-                  </label>
-                  <select
-                    name="groupId"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.groupId}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select Group</option>
-                    {mockGroups.map((group) => (
-                      <option key={group.id} value={group.id}>
-                        {group.number} - {group.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.name}
-                    onChange={handleChange}
-                    placeholder="Full name"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Gender
-                  </label>
-                  <select
-                    name="gender"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.gender}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Date of Birth
-                  </label>
-                  <input
-                    type="date"
-                    name="dob"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.dob}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="+255123456789"
-                  />
-                </div>
-
-                <div className="md:col-span-1">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Address
-                  </label>
-                  <input
-                    type="text"
-                    name="address"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.address}
-                    onChange={handleChange}
-                    placeholder="Complete address"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Date Registered
-                  </label>
-                  <input
-                    type="date"
-                    name="dateRegistered"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    value={formData.dateRegistered}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end space-x-4 pt-6 border-t">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowForm(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="flex items-center">
-                  <Save className="h-4 w-4 mr-2" />
-                  {editingMember ? "Update Member" : "Register Member"}
-                </Button>
-              </div>
-            </form>
-          </div>
+          <MemberForm
+            formData={formData}
+            groups={mockGroups}
+            isEditing={!!editingMember}
+            onCancel={() => setShowForm(false)}
+            onSubmit={handleSubmit}
+            onChange={handleChange}
+          />
         )}
       </div>
     </Layout>
