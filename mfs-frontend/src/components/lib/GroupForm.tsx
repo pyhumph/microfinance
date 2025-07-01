@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "../ui/Button";
 import { ArrowLeft, Save } from "lucide-react";
 
@@ -8,7 +9,7 @@ interface GroupFormProps {
   };
   isEditing: boolean;
   onCancel: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.FormEvent, groupData: { name: string }) => Promise<void>;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -19,6 +20,18 @@ export const GroupForm = ({
   onSubmit,
   onChange,
 }: GroupFormProps) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      await onSubmit(e, { name: groupFormData.name });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   return (
     <div className="bg-white shadow rounded-lg p-6">
       <div className="mb-6">
@@ -37,7 +50,13 @@ export const GroupForm = ({
         </h1>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-6">
+      {error && (
+        <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-md">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 gap-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -74,9 +93,18 @@ export const GroupForm = ({
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" className="flex items-center">
+          <Button
+            type="submit"
+            variant="outline"
+            className="flex items-center "
+            disabled={isSubmitting}
+          >
             <Save className="h-4 w-4 mr-2" />
-            {isEditing ? "Update Group" : "Create Group"}
+            {isSubmitting
+              ? "Processing..."
+              : isEditing
+                ? "Update Group"
+                : "Submit"}
           </Button>
         </div>
       </form>

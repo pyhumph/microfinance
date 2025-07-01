@@ -6,53 +6,60 @@ import { GroupsTable } from "../components/lib/GroupsTable";
 import { GroupForm } from "../components/lib/GroupForm";
 import { MembersTable } from "../components/lib/MembersTable";
 import { MemberForm } from "../components/lib/MemberForm";
+import {
+  getGroups,
+  createGroup,
+  updateGroup,
+  deleteGroup,
+} from "../components/api/apiService";
 
 // Mock data for groups and members
-let mockGroups = [
-  { id: "1", number: "GRP001", name: "Sunrise Group" },
-  { id: "2", number: "GRP002", name: "Harvest Group" },
-  { id: "3", number: "GRP003", name: "Prosperity Group" },
-];
+// let mockGroups = [
+//   { id: "1", number: "GRP001", name: "Sunrise Group" },
+//   { id: "2", number: "GRP002", name: "Harvest Group" },
+//   { id: "3", number: "GRP003", name: "Prosperity Group" },
+// ];
 
 let mockMembers = [
-  {
-    id: "MID001",
-    groupId: "1",
-    name: "Jane Doe",
-    gender: "female",
-    dob: "1985-05-15",
-    phone: "+255123456789",
-    address: "123 Main St, Dar es Salaam",
-    dateRegistered: "2023-01-15",
-    status: "active",
-  },
-  {
-    id: "MID002",
-    groupId: "2",
-    name: "John Smith",
-    gender: "male",
-    dob: "1990-08-22",
-    phone: "+255987654321",
-    address: "456 Market Ave, Arusha",
-    dateRegistered: "2023-02-20",
-    status: "active",
-  },
-  {
-    id: "MID003",
-    groupId: "1",
-    name: "Mary Johnson",
-    gender: "female",
-    dob: "1988-11-30",
-    phone: "+255555123456",
-    address: "789 Hill Rd, Mwanza",
-    dateRegistered: "2023-03-10",
-    status: "active",
-  },
+  // {
+  //   id: "MID001",
+  //   groupId: "1",
+  //   name: "Jane Doe",
+  //   gender: "female",
+  //   dob: "1985-05-15",
+  //   phone: "+255123456789",
+  //   address: "123 Main St, Dar es Salaam",
+  //   dateRegistered: "2023-01-15",
+  //   status: "active",
+  // },
+  // {
+  //   id: "MID002",
+  //   groupId: "2",
+  //   name: "John Smith",
+  //   gender: "male",
+  //   dob: "1990-08-22",
+  //   phone: "+255987654321",
+  //   address: "456 Market Ave, Arusha",
+  //   dateRegistered: "2023-02-20",
+  //   status: "active",
+  // },
+  // {
+  //   id: "MID003",
+  //   groupId: "1",
+  //   name: "Mary Johnson",
+  //   gender: "female",
+  //   dob: "1988-11-30",
+  //   phone: "+255555123456",
+  //   address: "789 Hill Rd, Mwanza",
+  //   dateRegistered: "2023-03-10",
+  //   status: "active",
+  // },
 ];
 
 const MemberManagement = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
   const [showForm, setShowForm] = useState(false);
+  const [groups, setGroups] = useState<Group[]>([]);
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [editingMember, setEditingMember] = useState(null);
@@ -73,6 +80,19 @@ const MemberManagement = () => {
     dateRegistered: new Date().toISOString().split("T")[0],
   });
 
+  // Fetch groups on component mount
+  useEffect(() => {
+    const fetchGroups = async () => {
+      try {
+        const data = await getGroups();
+        setGroups(data);
+      } catch (error) {
+        console.error("Error fetching groups:", error);
+      }
+    };
+    fetchGroups();
+  }, []);
+
   const [groupFormData, setGroupFormData] = useState({
     number: "",
     name: "",
@@ -87,19 +107,19 @@ const MemberManagement = () => {
   };
 
   // Generate next group number
-  const generateGroupNumber = () => {
-    if (mockGroups.length === 0) return "GRP001";
-    const lastNum = mockGroups[mockGroups.length - 1].number;
-    const num = parseInt(lastNum.replace("GRP", "")) + 1;
-    return `GRP${num.toString().padStart(3, "0")}`;
-  };
+  // const generateGroupNumber = () => {
+  //   if (groups.length === 0) return "GRP001";
+  //   const lastNum = groups[groups.length - 1].number;
+  //   const num = parseInt(lastNum.replace("GRP", "")) + 1;
+  //   return `GRP${num.toString().padStart(3, "0")}`;
+  // };
 
   // Filter members based on search query
   const filteredMembers = mockMembers.filter((member) => {
     const matchesSearch = searchQuery
       ? member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         member.phone.includes(searchQuery) ||
-        mockGroups
+        groups
           .find((g) => g.id === member.groupId)
           ?.name.toLowerCase()
           .includes(searchQuery.toLowerCase())
@@ -120,8 +140,8 @@ const MemberManagement = () => {
   );
 
   // Pagination for groups
-  const groupPages = Math.ceil(mockGroups.length / itemsPerPage);
-  const paginatedGroups = mockGroups.slice(
+  const groupPages = Math.ceil(groups.length / itemsPerPage);
+  const paginatedGroups = groups.slice(
     (currentGroupPage - 1) * itemsPerPage,
     currentGroupPage * itemsPerPage,
   );
@@ -136,14 +156,14 @@ const MemberManagement = () => {
     }
   }, [showForm, editingMember]);
 
-  useEffect(() => {
-    if (showGroupForm && !editingGroup) {
-      setGroupFormData((prev) => ({
-        ...prev,
-        number: generateGroupNumber(),
-      }));
-    }
-  }, [showGroupForm, editingGroup]);
+  // useEffect(() => {
+  //   if (showGroupForm && !editingGroup) {
+  //     setGroupFormData((prev) => ({
+  //       ...prev,
+  //       number: generateGroupNumber(),
+  //     }));
+  //   }
+  // }, [showGroupForm, editingGroup]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,29 +202,27 @@ const MemberManagement = () => {
     setEditingMember(null);
   };
 
-  const handleGroupSubmit = (e: React.FormEvent) => {
+  const handleGroupSubmit = async (
+    e: React.FormEvent,
+    groupData: { name: string },
+  ) => {
     e.preventDefault();
-    if (editingGroup) {
-      console.log("Updating group:", groupFormData);
-      mockGroups = mockGroups.map((g) =>
-        g.id === editingGroup.id ? { ...g, ...groupFormData } : g,
-      );
-      alert("Group updated successfully!");
-    } else {
-      console.log("Creating group:", groupFormData);
-      mockGroups.push({
-        id: `G${mockGroups.length + 1}`,
-        number: groupFormData.number,
-        name: groupFormData.name,
-      });
-      alert("Group created successfully!");
+    try {
+      if (editingGroup) {
+        const updatedGroup = await updateGroup(editingGroup.id, groupData.name);
+        setGroups(
+          groups.map((g) => (g.id === updatedGroup.id ? updatedGroup : g)),
+        );
+      } else {
+        const newGroup = await createGroup(groupData.name);
+        setGroups([...groups, newGroup]);
+      }
+      setShowGroupForm(false);
+      setGroupFormData({ number: "", name: "" });
+      setEditingGroup(null);
+    } catch (error) {
+      console.error("Error saving group:", error);
     }
-    setShowGroupForm(false);
-    setGroupFormData({
-      number: "",
-      name: "",
-    });
-    setEditingGroup(null);
   };
 
   const handleChange = (
@@ -257,23 +275,21 @@ const MemberManagement = () => {
     }
   };
 
-  const handleDeleteGroup = (groupId) => {
-    if (
-      confirm(
-        "Are you sure you want to delete this group? Members in this group will be unassigned.",
-      )
-    ) {
-      mockGroups = mockGroups.filter((g) => g.id !== groupId);
-      mockMembers = mockMembers.map((m) =>
-        m.groupId === groupId ? { ...m, groupId: "" } : m,
-      );
-      console.log("Deleted group:", groupId);
-      alert("Group deleted successfully!");
+  const handleDeleteGroup = async (groupId: string) => {
+    if (confirm("Are you sure you want to delete this group?")) {
+      try {
+        await deleteGroup(groupId);
+        setGroups(groups.filter((g) => g.id !== groupId));
+        alert("Group deleted successfully!");
+      } catch (error) {
+        console.error("Error deleting group:", error);
+        alert("Failed to delete group");
+      }
     }
   };
 
   const getGroupName = (groupId) => {
-    const group = mockGroups.find((g) => g.id === groupId);
+    const group = groups.find((g) => g.id === groupId);
     return group ? `${group.number} - ${group.name}` : "Unassigned";
   };
 
@@ -364,7 +380,7 @@ const MemberManagement = () => {
             <div className="bg-white shadow rounded-lg overflow-hidden mt-8">
               <div className="p-6">
                 <h2 className="text-lg font-semibold mb-4">
-                  Groups ({mockGroups.length})
+                  Groups ({groups.length})
                 </h2>
                 <GroupsTable
                   groups={paginatedGroups}
@@ -389,7 +405,7 @@ const MemberManagement = () => {
         ) : (
           <MemberForm
             formData={formData}
-            groups={mockGroups}
+            groups={groups}
             isEditing={!!editingMember}
             onCancel={() => setShowForm(false)}
             onSubmit={handleSubmit}
