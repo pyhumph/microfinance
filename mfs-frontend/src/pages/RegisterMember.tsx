@@ -81,38 +81,21 @@ const MemberManagement = () => {
   });
 
   // Fetch groups on component mount
-  useEffect(() => {
-    const fetchGroups = async () => {
-      try {
-        const data = await getGroups();
-        setGroups(data);
-      } catch (error) {
-        console.error("Error fetching groups:", error);
-      }
-    };
-    fetchGroups();
-  }, []);
+  const fetchGroups = async () => {
+    try {
+      const data = await getGroups();
+      setGroups(data);
+    } catch (error) {
+      console.error("Error fetching groups:", error);
+    }
+  };
+  fetchGroups();
 
   const [groupFormData, setGroupFormData] = useState({
     number: "",
     name: "",
   });
 
-  // Generate next member ID
-  const generateMemberId = () => {
-    if (mockMembers.length === 0) return "MID001";
-    const lastId = mockMembers[mockMembers.length - 1].id;
-    const num = parseInt(lastId.replace("MID", "")) + 1;
-    return `MID${num.toString().padStart(3, "0")}`;
-  };
-
-  // Generate next group number
-  // const generateGroupNumber = () => {
-  //   if (groups.length === 0) return "GRP001";
-  //   const lastNum = groups[groups.length - 1].number;
-  //   const num = parseInt(lastNum.replace("GRP", "")) + 1;
-  //   return `GRP${num.toString().padStart(3, "0")}`;
-  // };
 
   // Filter members based on search query
   const filteredMembers = mockMembers.filter((member) => {
@@ -146,24 +129,8 @@ const MemberManagement = () => {
     currentGroupPage * itemsPerPage,
   );
 
-  useEffect(() => {
-    if (showForm && !editingMember) {
-      setFormData((prev) => ({
-        ...prev,
-        memberId: generateMemberId(),
-        status: "active",
-      }));
-    }
-  }, [showForm, editingMember]);
 
-  // useEffect(() => {
-  //   if (showGroupForm && !editingGroup) {
-  //     setGroupFormData((prev) => ({
-  //       ...prev,
-  //       number: generateGroupNumber(),
-  //     }));
-  //   }
-  // }, [showGroupForm, editingGroup]);
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
