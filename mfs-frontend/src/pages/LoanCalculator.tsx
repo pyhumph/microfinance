@@ -19,7 +19,7 @@ const LoanCalculator = () => {
 
     if (!principal || !rate || !duration) return;
 
-    const totalInterest = principal * rate * (duration / 12);
+    const totalInterest = principal * rate * (duration / 20);
     const totalAmount = principal + totalInterest;
     const monthlyPayment = totalAmount / duration;
 

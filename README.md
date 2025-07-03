@@ -48,11 +48,14 @@ EXIT;
 
 cd mfs-backend
 
-### Run the migrations
+### Create database
 
-php db_setup.php
+node scripts/init-db.js
 
-### Start PHP server
+### Run migrations
+
+- npx sequelize-cli init
+- npx sequelize-cli db:migrate
 
 php -S localhost:8080
 
