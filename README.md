@@ -69,3 +69,7 @@ npm install
 
 Start development server
 nppm run dev
+
+## For DisbursementChart
+
+npm install @mui/x-charts @mui/material
