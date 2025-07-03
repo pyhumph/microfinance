@@ -51,3 +51,12 @@ export const searchMembers = async (query: string): Promise<MemberOption[]> => {
   });
   return response.data;
 };
+
+export const updateForm = async (id: number, formData: CreateFormData): Promise<Form> => {
+  const response = await axios.put(`${API_URL}/${id}`, formData);
+  return response.data;
+};
+
+export const deleteForm = async (id: number): Promise<void> => {
+  await axios.delete(`${API_URL}/${id}`);
+};

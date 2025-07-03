@@ -37,20 +37,20 @@ export default (sequelize, DataTypes) => {
     }, {
       hooks: {
         beforeValidate: async (form) => {
-          if (!form.form_number) {
+          if (!form.id && !form.form_number) {
             const lastForm = await Form.findOne({
               order: [['createdAt', 'DESC']],
             });
             
             let nextNumber = 1;
             if (lastForm?.form_number) {
-              const lastNumber = parseInt(lastForm.form_number.replace('F', ''));
+              const lastNumber = parseInt(lastForm.form_number.replace('FID', ''));
               if (!isNaN(lastNumber)) {
                 nextNumber = lastNumber + 1;
               }
             }
             
-            form.form_number = `F${nextNumber.toString().padStart(4, '0')}`;
+            form.form_number = `FID${nextNumber.toString().padStart(3, '0')}`;
           }
           
           if (form.loan_amount) {

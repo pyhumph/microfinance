@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/Table";
-import { Plus, Eye, Edit, Trash2, Search } from "lucide-react";
+import { Plus, Eye, Edit, Trash2, Search, X } from "lucide-react";
 import { useToast } from "../components/ui/Toast";
 import {
   getForms,
@@ -26,8 +26,10 @@ import {
   updateFormStatus,
   calculateFormPrice,
   searchMembers,
+  deleteForm,
+  updateForm,
 } from "../components/api/formApi";
-import type { MemberOption } from "../components/types";
+import type { Form, MemberOption} from "../components/types";
 
 
 
@@ -37,13 +39,16 @@ const FormManagement = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [memberOptions, setMemberOptions] = useState<MemberOption[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [editingForm, setEditingForm] = useState<Form | null>(null);
   const { toast } = useToast();
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
-  const [newForm, setNewForm] = useState<CreateFormData>({
+  const [formData, setFormData] = useState({
     member_id: "",
     loan_amount: "",
     reason: "",
+    issued_by: "",
+    date_issued: new Date().toISOString().split("T")[0],
   });
 
   useEffect(() => {
@@ -66,7 +71,34 @@ const FormManagement = () => {
     }
   };
 
+  const handleUpdateStatus = async (id: number) => {
+    try {
+      const updatedForm = await updateFormStatus(id, "returned");
+      setForms(forms.map(form => 
+        form.id === id ? updatedForm : form
+      ));
+      toast({
+        title: "Success",
+        description: "Form marked as returned",
+      });
+    } catch (error) {
+      let errorMessage = "Failed to update form status";
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleSearchMembers = async (query: string) => {
+    if (!query.trim()) {
+      setMemberOptions([]);
+      return;
+    }
     try {
       const members = await searchMembers(query);
       setMemberOptions(members);
@@ -79,67 +111,67 @@ const FormManagement = () => {
     }
   };
 
-  const handleAddForm = async () => {
+  const handleSubmitForm = async () => {
     try {
-      if (!newForm.member_id || !newForm.loan_amount) {
+      if (!formData.member_id || !formData.loan_amount || !formData.issued_by || !formData.date_issued) {
         toast({
           title: "Validation Error",
-          description: "Member and Loan Amount are required",
+          description: "All fields are required",
           variant: "destructive",
         });
         return;
       }
 
-      const createdForm = await createForm({
-        ...newForm,
-        loan_amount: Number(newForm.loan_amount),
-      });
-      
-      setForms([createdForm, ...forms]);
-      setNewForm({
-        member_id: "",
-        loan_amount: "",
-        reason: "",
-      });
-      setShowAddForm(false);
-      setSearchQuery("");
-      setMemberOptions([]);
-      
-      toast({
-        title: "Success",
-        description: "Form created successfully",
-      });
+      if (editingForm) {
+        // Update existing form
+        const updatedForm = await updateForm(editingForm.id, {
+          ...formData,
+          loan_amount: Number(formData.loan_amount),
+        });
+        setForms(forms.map(form => form.id === editingForm.id ? updatedForm : form));
+        toast({
+          title: "Success",
+          description: "Form updated successfully",
+        });
+      } else {
+        // Create new form
+        const createdForm = await createForm({
+          ...formData,
+          loan_amount: Number(formData.loan_amount),
+        });
+        setForms([createdForm, ...forms]);
+        toast({
+          title: "Success",
+          description: "Form created successfully",
+        });
+      }
+
+      resetForm();
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message || "Failed to create form",
+        description: (error as any).message || "Failed to save form",
         variant: "destructive",
       });
     }
   };
 
-  const handleUpdateStatus = async (id: number) => {
-    try {
-      const updatedForm = await updateFormStatus(id, "returned");
-      setForms(forms.map(form => 
-        form.id === id ? updatedForm : form
-      ));
-      toast({
-        title: "Success",
-        description: "Form marked as returned",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update form status",
-        variant: "destructive",
-      });
-    }
+  const handleEditForm = (form: Form) => {
+    setEditingForm(form);
+    setFormData({
+      member_id: form.memberId,
+      loan_amount: form.loanAmount.toString(),
+      reason: form.reason || "",
+      issued_by: form.issuedBy,
+      date_issued: form.dateIssued,
+    });
+    setSearchQuery(`${form.memberId} - ${form.issuedTo}`);
+    setShowAddForm(true);
   };
 
   const handleDeleteForm = async (id: number) => {
     try {
-      await axios.delete(`${API_URL}/${id}`);
+      await deleteForm(id);
       setForms(forms.filter(form => form.id !== id));
       toast({
         title: "Success",
@@ -148,10 +180,24 @@ const FormManagement = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message || "Failed to delete form",
+        description: (error as any).message || "Failed to delete form",
         variant: "destructive",
       });
     }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      member_id: "",
+      loan_amount: "",
+      reason: "",
+      issued_by: "",
+      date_issued: new Date().toISOString().split("T")[0],
+    });
+    setSearchQuery("");
+    setMemberOptions([]);
+    setEditingForm(null);
+    setShowAddForm(false);
   };
 
   const getStatusColor = (status: string) => {
@@ -192,7 +238,12 @@ const FormManagement = () => {
         {showAddForm && (
           <Card className="bg-white">
             <CardHeader>
-              <CardTitle>Add New Form</CardTitle>
+              <div className="flex justify-between items-center">
+                <CardTitle>{editingForm ? "Edit Form" : "Add New Form"}</CardTitle>
+                <button onClick={resetForm} className="text-gray-500 hover:text-gray-700">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -203,44 +254,57 @@ const FormManagement = () => {
                       id="memberSearch"
                       value={searchQuery}
                       onChange={(e) => {
-                        setSearchQuery(e.target.value);
-                        handleSearchMembers(e.target.value);
+                        const query = e.target.value;
+                        setSearchQuery(query);
+                        handleSearchMembers(query);
                       }}
                       placeholder="Search by member ID or name"
                     />
                     <Search className="absolute right-3 top-3 h-4 w-4 text-gray-400" />
                   </div>
-                  {searchQuery && (
+                  {searchQuery && memberOptions.length > 0 && (
                     <div className="mt-2 border rounded-md max-h-60 overflow-auto">
-                      {memberOptions.length > 0 ? (
-                        memberOptions.map((member) => (
-                          <div
-                            key={member.id}
-                            className="p-2 hover:bg-gray-100 cursor-pointer"
-                            onClick={() => {
-                              setNewForm({ ...newForm, member_id: member.id });
-                              setSearchQuery(`${member.id} - ${member.name}`);
-                              setMemberOptions([]);
-                            }}
-                          >
-                            {member.id} - {member.name}
-                          </div>
-                        ))
-                      ) : (
-                        <div className="p-2 text-gray-500">No members found</div>
-                      )}
+                      {memberOptions.map((member) => (
+                        <div
+                          key={member.id}
+                          className="p-2 hover:bg-gray-100 cursor-pointer"
+                          onClick={() => {
+                            setFormData({...formData, member_id: member.id});
+                            setSearchQuery(`${member.id} - ${member.name}`);
+                            setMemberOptions([]);
+                          }}
+                        >
+                          {member.id} - {member.name}
+                        </div>
+                      ))}
                     </div>
                   )}
+                </div>
+                <div>
+                  <Label htmlFor="issuedBy">Issued By</Label>
+                  <Input
+                    id="issuedBy"
+                    value={formData.issued_by}
+                    onChange={(e) => setFormData({...formData, issued_by: e.target.value})}
+                    placeholder="Officer name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="dateIssued">Date Issued</Label>
+                  <Input
+                    id="dateIssued"
+                    type="date"
+                    value={formData.date_issued}
+                    onChange={(e) => setFormData({...formData, date_issued: e.target.value})}
+                  />
                 </div>
                 <div>
                   <Label htmlFor="loanAmount">Loan Amount (TZS)</Label>
                   <Input
                     id="loanAmount"
                     type="number"
-                    value={newForm.loan_amount}
-                    onChange={(e) =>
-                      setNewForm({ ...newForm, loan_amount: e.target.value })
-                    }
+                    value={formData.loan_amount}
+                    onChange={(e) => setFormData({...formData, loan_amount: e.target.value})}
                     placeholder="0.00"
                   />
                 </div>
@@ -249,11 +313,7 @@ const FormManagement = () => {
                   <Input
                     id="formPrice"
                     type="text"
-                    value={
-                      newForm.loan_amount 
-                        ? calculateFormPrice(Number(newForm.loan_amount)).toLocaleString()
-                        : "0.00"
-                    }
+                    value={formData.loan_amount ? calculateFormPrice(Number(formData.loan_amount)).toLocaleString() : "0.00"}
                     readOnly
                   />
                 </div>
@@ -263,24 +323,17 @@ const FormManagement = () => {
                 <Textarea
                   id="reason"
                   rows={5}
-                  value={newForm.reason}
-                  onChange={(e) =>
-                    setNewForm({ ...newForm, reason: e.target.value })
-                  }
+                  value={formData.reason}
+                  onChange={(e) => setFormData({...formData, reason: e.target.value})}
                   placeholder="Enter your reason for the loan.."
                   className="w-full border rounded-md p-2"
                 />
               </div>
               <div className="flex gap-2">
-                <Button onClick={handleAddForm}>Add Form</Button>
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    setShowAddForm(false);
-                    setSearchQuery("");
-                    setMemberOptions([]);
-                  }}
-                >
+                <Button onClick={handleSubmitForm}>
+                  {editingForm ? "Update Form" : "Add Form"}
+                </Button>
+                <Button variant="outline" onClick={resetForm}>
                   Cancel
                 </Button>
               </div>
@@ -335,29 +388,33 @@ const FormManagement = () => {
                       <TableCell>{formatCurrency(form.loanAmount)}</TableCell>
                       <TableCell>
                         <div className="flex gap-2">
-                          {form.status === 'issued' && userRole === 'operator' && (
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => handleUpdateStatus(form.id)}
-                            >
-                              Mark Returned
-                            </Button>
-                          )}
-                          {form.status !== 'expired' && (
-                            <>
-                              <Button variant="outline" size="sm">
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => handleDeleteForm(form.id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </>
-                          )}
+                        {form.status === 'issued' && userRole === 'operator' && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => handleUpdateStatus(form.id)}
+              >
+                Mark Returned
+              </Button>
+            )}
+            {form.status !== 'expired' && (
+              <>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handleEditForm(form)}
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handleDeleteForm(form.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </>
+            )}
                         </div>
                       </TableCell>
                     </TableRow>

@@ -58,24 +58,4 @@ console.log('Available models:', Object.keys(db));
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 
-// Test database connection and model functionality
-try {
-  await sequelize.authenticate();
-  console.log('Database connection has been established successfully.');
-  
-  // Test Member model functionality
-  if (db.Member) {
-    console.log('Testing Member model...');
-    const testMember = await db.Member.findOne({
-      where: { member_id: 'MID001' },
-      raw: true
-    });
-    console.log('Member test result:', testMember);
-  } else {
-    console.error('Member model not found in db object');
-  }
-} catch (error) {
-  console.error('Unable to connect to the database or test models:', error);
-}
-
 export default db;

@@ -55,13 +55,13 @@ export interface Group {
   
   export interface CreateFormData {
     member_id: string;
-    loan_amount: number;
+    loan_amount: string | number;
     reason?: string;
+    issued_by?: string;
+    date_issued?: string;
   }
-  
-  export interface UpdateFormStatus {
-    status: 'returned';
-  }
+  export type UpdateFormStatus = 'issued' | 'returned' | 'expired';
+
 
   export interface MemberOption {
     id: string;
