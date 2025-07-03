@@ -71,8 +71,8 @@ const navigationItems = [
     roles: ["admin", "loan-officer"],
   },
   {
-    name: "Loan Statement",
-    href: "/loan-statement",
+    name: "Loan Records",
+    href: "/loan-records",
     icon: FileSpreadsheet,
     roles: ["admin", "loan-officer"],
   },

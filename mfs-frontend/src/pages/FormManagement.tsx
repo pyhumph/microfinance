@@ -9,6 +9,7 @@ import {
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Label } from "../components/ui/Label";
+import { Textarea } from "../components/ui/Textarea"
 import {
   Table,
   TableBody,
@@ -169,7 +170,11 @@ const FormManagement = () => {
               </div>
               <div>
                 <Label htmlFor="file"> Reason For Loan </Label>
-                <Input id="reason" type="text" />
+                <Textarea id="reason"
+                    rows={5}
+
+                     placeholder="Enter your reason for the loan.."
+                     className="w-full border rounded-md p-2"/>
               </div>
               <div className="flex gap-2">
                 <Button onClick={handleAddForm}>Add Form</Button>

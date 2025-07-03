@@ -39,3 +39,26 @@ export interface Group {
     number: string;
     name: string;
   }
+  
+  export interface Form {
+    id: number;
+    form_number: string;
+    member_id: string;
+    issued_to: string;
+    issued_by: string;
+    date_issued: string;
+    form_price: number;
+    loan_amount: number;
+    status: 'issued' | 'returned' | 'expired';
+    reason?: string;
+  }
+  
+  export interface CreateFormData {
+    member_id: string;
+    loan_amount: number;
+    reason?: string;
+  }
+  
+  export interface UpdateFormStatus {
+    status: 'returned';
+  }

@@ -23,6 +23,7 @@ if (config.use_env_variable) {
   );
 }
 
+// Import models synchronously to ensure proper initialization
 const modelFiles = fs.readdirSync(__dirname).filter((file) => {
   return (
     file.indexOf(".") !== 0 &&
@@ -32,19 +33,49 @@ const modelFiles = fs.readdirSync(__dirname).filter((file) => {
   );
 });
 
+// Initialize models
 for (const file of modelFiles) {
-  const model = await import(`./${file}`);
-  const namedModel = model.default(sequelize, Sequelize.DataTypes);
-  db[namedModel.name] = namedModel;
+  try {
+    const modelModule = await import(`./${file}`);
+    const model = modelModule.default(sequelize, Sequelize.DataTypes);
+    db[model.name] = model;
+    console.log(`Successfully initialized model: ${model.name}`);
+  } catch (error) {
+    console.error(`Error initializing model from file ${file}:`, error);
+  }
 }
 
+// Set up associations
 Object.keys(db).forEach((modelName) => {
   if (db[modelName].associate) {
+    console.log(`Setting up associations for ${modelName}`);
     db[modelName].associate(db);
   }
 });
 
+// Verify all models are properly initialized
+console.log('Available models:', Object.keys(db));
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
+
+// Test database connection and model functionality
+try {
+  await sequelize.authenticate();
+  console.log('Database connection has been established successfully.');
+  
+  // Test Member model functionality
+  if (db.Member) {
+    console.log('Testing Member model...');
+    const testMember = await db.Member.findOne({
+      where: { member_id: 'MID001' },
+      raw: true
+    });
+    console.log('Member test result:', testMember);
+  } else {
+    console.error('Member model not found in db object');
+  }
+} catch (error) {
+  console.error('Unable to connect to the database or test models:', error);
+}
 
 export default db;

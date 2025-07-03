@@ -90,7 +90,7 @@ const App = () => (
             }
           />
           <Route
-            path="/loan-statement"
+            path="/loan-records"
             element={
               // <ProtectedRoute>
               <LoanStatement />

@@ -78,7 +78,7 @@ const LoanStatement = () => {
           <>
             <div className="flex justify-between items-center">
               <h1 className="text-3xl font-bold text-gray-900">
-                Loan Statement
+                Loan Records
               </h1>
               <Button className="flex items-center gap-2">
                 <Download className="h-4 w-4" />
@@ -271,7 +271,7 @@ const LoanStatement = () => {
             <Card>
               <CardHeader>
                 <CardTitle>
-                  Loan Details for {selectedLoan.memberName} -{" "}
+                  Loan Statement for {selectedLoan.memberName} -{" "}
                   {selectedLoan.loanNumber}
                 </CardTitle>
               </CardHeader>
