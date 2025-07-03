@@ -1,0 +1,48 @@
+// api/membersApi.ts
+import axios from "axios";
+import type { Member } from "../types";
+
+const API_URL = "http://localhost:8080/api/members";
+
+const membersApi = axios.create({
+  baseURL: API_URL,
+  timeout: 5000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+membersApi.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.code === "ERR_NETWORK") {
+      console.error("Network error - is the backend running?");
+      throw new Error("Cannot connect to server. Please check your network and ensure the backend is running.");
+    }
+    throw error;
+  }
+);
+
+export const getMembers = async (): Promise<Member[]> => {
+  const response = await membersApi.get("/");
+  return response.data;
+};
+
+export const createMember = async (memberData: Omit<Member, "id">): Promise<Member> => {
+  const response = await membersApi.post("/", memberData);
+  return response.data;
+};
+
+export const updateMember = async (id: number, memberData: Partial<Member>): Promise<Member> => {
+  const response = await membersApi.put(`/${id}`, memberData);
+  return response.data;
+};
+
+export const deleteMember = async (id: number): Promise<void> => {
+  await membersApi.delete(`/${id}`);
+};
+
+export const searchMembers = async (query: string): Promise<Member[]> => {
+  const response = await membersApi.get("/search", { params: { query } });
+  return response.data;
+};

@@ -1,3 +1,4 @@
+// components/members/MembersTable.tsx
 import {
   Table,
   TableBody,
@@ -9,25 +10,16 @@ import {
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { ChevronLeft, ChevronRight, Edit, Trash2 } from "lucide-react";
-
-interface Member {
-  id: string;
-  groupId: string;
-  name: string;
-  gender: string;
-  phone: string;
-  dateRegistered: string;
-  status: string;
-}
+import type { Member } from "../types/index";
 
 interface MembersTableProps {
   members: Member[];
   currentPage: number;
   totalPages: number;
   onEdit: (member: Member) => void;
-  onDelete: (memberId: string) => void;
+  onDelete: (memberId: number) => void;
   onPageChange: (page: number) => void;
-  getGroupName: (groupId: string) => string;
+  getGroupName: (groupId: number) => string;
   getStatusColor: (status: string) => string;
 }
 
@@ -59,16 +51,20 @@ export const MembersTable = ({
         <TableBody>
           {members.map((member) => (
             <TableRow key={member.id}>
-              <TableCell className="font-medium">{member.id}</TableCell>
+              <TableCell className="font-medium">{member.member_id}</TableCell>
               <TableCell>{member.name}</TableCell>
               <TableCell>
                 <Badge variant="outline" className="capitalize">
                   {member.gender}
                 </Badge>
               </TableCell>
-              <TableCell>{getGroupName(member.groupId)}</TableCell>
+              <TableCell>
+                {member.group ? getGroupName(member.group.id) : "Unassigned"}
+              </TableCell>
               <TableCell>{member.phone}</TableCell>
-              <TableCell>{member.dateRegistered}</TableCell>
+              <TableCell>
+                {new Date(member.createdAt || "").toLocaleDateString()}
+              </TableCell>
               <TableCell>
                 <Badge className={getStatusColor(member.status)}>
                   {member.status}

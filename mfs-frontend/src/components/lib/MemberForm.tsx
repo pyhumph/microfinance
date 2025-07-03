@@ -1,34 +1,91 @@
+// components/members/MemberForm.tsx
+import { useState, useEffect } from "react";
 import { Button } from "../ui/Button";
 import { ArrowLeft, Save } from "lucide-react";
+import type { Group, Member } from "../types/index";
+import { createMember, updateMember } from "../api/memberApi";
 
 interface MemberFormProps {
-  formData: {
-    groupId: string;
-    memberId: string;
-    name: string;
-    gender: string;
-    dob: string;
-    phone: string;
-    address: string;
-    dateRegistered: string;
-  };
-  groups: Array<{ id: string; number: string; name: string }>;
-  isEditing: boolean;
+  member?: Member | null;
+  groups: Group[];
   onCancel: () => void;
-  onSubmit: (e: React.FormEvent) => void;
-  onChange: (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => void;
+  onSuccess: () => void;
 }
 
 export const MemberForm = ({
-  formData,
+  member,
   groups,
-  isEditing,
   onCancel,
-  onSubmit,
-  onChange,
+  onSuccess,
 }: MemberFormProps) => {
+  const [formData, setFormData] = useState({
+    name: member?.name || "",
+    gender: member?.gender || "",
+    dob: member?.dob || "",
+    phone: member?.phone || "",
+    address: member?.address || "",
+    groupId: member?.groupId || "",
+    status: member?.status || "active",
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (member) {
+      setFormData({
+        name: member.name,
+        gender: member.gender,
+        dob: member.dob,
+        phone: member.phone,
+        address: member.address,
+        groupId: member.groupId?.toString() || "",
+        status: member.status,
+      });
+    } else {
+      setFormData({
+        name: "",
+        gender: "",
+        dob: "",
+        phone: "",
+        address: "",
+        groupId: "",
+        status: "active",
+      });
+    }
+  }, [member]);
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const memberData = {
+        ...formData,
+        groupId: formData.groupId ? parseInt(formData.groupId) : undefined,
+      };
+
+      if (member) {
+        await updateMember(member.id, memberData);
+      } else {
+        await createMember(memberData);
+      }
+      onSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="bg-white shadow rounded-lg p-6">
       <div className="mb-6">
@@ -39,30 +96,35 @@ export const MemberForm = ({
           </span>
           <span>/</span>
           <span className="text-gray-900">
-            {isEditing ? "Edit Member" : "Register New Member"}
+            {member ? "Edit Member" : "Register New Member"}
           </span>
         </div>
         <h1 className="text-2xl font-bold text-gray-900">
-          {isEditing ? "Edit Member" : "Register New Member"}
+          {member ? "Edit Member" : "Register New Member"}
         </h1>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-6">
+      {error && (
+        <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-md">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Member No
-            </label>
-            <input
-              type="text"
-              name="memberId"
-              required
-              readOnly
-              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
-              value={formData.memberId}
-              onChange={onChange}
-            />
-          </div>
+          {member && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Member No
+              </label>
+              <input
+                type="text"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
+                value={member.member_id}
+                readOnly
+              />
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -70,15 +132,14 @@ export const MemberForm = ({
             </label>
             <select
               name="groupId"
-              required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
               value={formData.groupId}
-              onChange={onChange}
+              onChange={handleChange}
             >
               <option value="">Select Group</option>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
-                  {group.number} - {group.name}
+                  {group.group_number} - {group.name}
                 </option>
               ))}
             </select>
@@ -94,7 +155,7 @@ export const MemberForm = ({
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
               value={formData.name}
-              onChange={onChange}
+              onChange={handleChange}
               placeholder="Full name"
             />
           </div>
@@ -108,7 +169,7 @@ export const MemberForm = ({
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
               value={formData.gender}
-              onChange={onChange}
+              onChange={handleChange}
             >
               <option value="">Select Gender</option>
               <option value="male">Male</option>
@@ -127,7 +188,7 @@ export const MemberForm = ({
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
               value={formData.dob}
-              onChange={onChange}
+              onChange={handleChange}
             />
           </div>
 
@@ -141,12 +202,12 @@ export const MemberForm = ({
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
               value={formData.phone}
-              onChange={onChange}
+              onChange={handleChange}
               placeholder="+255123456789"
             />
           </div>
 
-          <div className="md:col-span-1">
+          <div className="md:col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Address
             </label>
@@ -156,23 +217,25 @@ export const MemberForm = ({
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
               value={formData.address}
-              onChange={onChange}
+              onChange={handleChange}
               placeholder="Complete address"
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Date Registered
+              Status
             </label>
-            <input
-              type="date"
-              name="dateRegistered"
+            <select
+              name="status"
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
-              value={formData.dateRegistered}
-              onChange={onChange}
-            />
+              value={formData.status}
+              onChange={handleChange}
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
           </div>
         </div>
 
@@ -180,9 +243,13 @@ export const MemberForm = ({
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" className="flex items-center">
+          <Button type="submit" className="flex items-center" disabled={isSubmitting}>
             <Save className="h-4 w-4 mr-2" />
-            {isEditing ? "Update Member" : "Register Member"}
+            {isSubmitting
+              ? "Processing..."
+              : member
+                ? "Update Member"
+                : "Register Member"}
           </Button>
         </div>
       </form>

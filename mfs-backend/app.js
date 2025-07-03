@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import groupsRouter from "./routes/groups.js";
+import membersRouter from "./routes/member.js"
 
 const app = express();
 
@@ -16,6 +17,8 @@ app.use(express.urlencoded({ extended: true })); // Add this line
 
 // Routes
 app.use("/api/groups", groupsRouter);
+app.use('/api/members', membersRouter);
+
 
 // Error handling middleware
 app.use((err, req, res, next) => {

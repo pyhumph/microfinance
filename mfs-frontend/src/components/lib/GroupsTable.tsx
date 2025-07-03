@@ -1,21 +1,8 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "../ui/Table";
+// components/groups/GroupsTable.tsx
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/Table";
 import { Button } from "../ui/Button";
 import { ChevronLeft, ChevronRight, Edit, Trash2 } from "lucide-react";
-import { useState } from "react";
-
-interface Group {
-  id: number;
-  group_id: string;
-  group_number: string;
-  name: string;
-}
+import type { Group } from "../types/index";
 
 interface GroupsTableProps {
   groups: Group[];
@@ -36,21 +23,6 @@ export const GroupsTable = ({
   onPageChange,
   getMemberCount,
 }: GroupsTableProps) => {
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-
-  const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this group")) return;
-
-    setDeletingId(id);
-    try {
-      await onDelete(id);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to delete group");
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
   return (
     <div className="overflow-x-auto">
       <Table>
@@ -65,9 +37,7 @@ export const GroupsTable = ({
         <TableBody>
           {groups.map((group) => (
             <TableRow key={group.id}>
-              <TableCell className="font-medium">
-                {group.group_number}
-              </TableCell>
+              <TableCell className="font-medium">{group.group_number}</TableCell>
               <TableCell>{group.name}</TableCell>
               <TableCell>{getMemberCount(group.id)}</TableCell>
               <TableCell>
@@ -82,8 +52,7 @@ export const GroupsTable = ({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDelete(group.id)}
-                    disabled={deletingId === group.id}
+                    onClick={() => onDelete(group.id)}
                   >
                     <Trash2 className="h-4 w-4 text-red-500" />
                   </Button>
