@@ -61,7 +61,7 @@ export const GroupForm = ({ group, onCancel, onSuccess }: GroupFormProps) => {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 gap-6">
-          {group && (
+          {/* {group && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Group Number
@@ -73,7 +73,7 @@ export const GroupForm = ({ group, onCancel, onSuccess }: GroupFormProps) => {
                 readOnly
               />
             </div>
-          )}
+          )} */}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
