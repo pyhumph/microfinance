@@ -1,7 +1,9 @@
 import axios from 'axios';
 import type { Form, CreateFormData, UpdateFormStatus } from '../types';
+import type { MemberOption } from "../types/index";
 
-const API_URL = '/api/forms';
+
+const API_URL = 'http://localhost:8080/api/forms';
 
 const groupsApi = axios.create({
   baseURL: API_URL,
@@ -41,4 +43,11 @@ export const calculateFormPrice = (amount: number): number => {
   if (amount <= 599999) return 10000;
   if (amount <= 1499999) return 15000;
   return 20000;
+};
+
+export const searchMembers = async (query: string): Promise<MemberOption[]> => {
+  const response = await axios.get(`${API_URL}/search-members`, {
+    params: { query }
+  });
+  return response.data;
 };

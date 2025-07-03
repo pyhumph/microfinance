@@ -62,3 +62,8 @@ export interface Group {
   export interface UpdateFormStatus {
     status: 'returned';
   }
+
+  export interface MemberOption {
+    id: string;
+    name: string;
+  }

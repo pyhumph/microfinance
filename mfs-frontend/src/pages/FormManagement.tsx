@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "../components/common/Layout";
 import {
   Card,
@@ -9,7 +9,7 @@ import {
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Label } from "../components/ui/Label";
-import { Textarea } from "../components/ui/Textarea"
+import { Textarea } from "../components/ui/Textarea";
 import {
   Table,
   TableBody,
@@ -18,50 +18,139 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/Table";
-import { Plus, Upload, Eye, Edit } from "lucide-react";
-import { mockFormData } from "../data/mockData";
+import { Plus, Eye, Edit, Trash2, Search } from "lucide-react";
+import { useToast } from "../components/ui/Toast";
+import {
+  getForms,
+  createForm,
+  updateFormStatus,
+  calculateFormPrice,
+  searchMembers,
+} from "../components/api/formApi";
+import type { MemberOption } from "../components/types";
+
+
 
 const FormManagement = () => {
-  const [forms, setForms] = useState(mockFormData);
+  const [forms, setForms] = useState<Form[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [memberOptions, setMemberOptions] = useState<MemberOption[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const { toast } = useToast();
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
-  const [newForm, setNewForm] = useState({
-    formNumber: "",
-    issuedTo: "",
-    issuedBy: "",
-    dateIssued: "",
-    formPrice: "",
-    loanAmount: "",
-    file: null as File | null,
+  const [newForm, setNewForm] = useState<CreateFormData>({
+    member_id: "",
+    loan_amount: "",
+    reason: "",
   });
 
-  const handleAddForm = () => {
-    if (newForm.formNumber && newForm.issuedTo) {
-      const form = {
-        id: Date.now(),
-        formNumber: newForm.formNumber,
-        issuedTo: newForm.issuedTo,
-        issuedBy: newForm.issuedBy || "Current User",
-        dateIssued:
-          newForm.dateIssued || new Date().toISOString().split("T")[0],
-        status: "issued" as const,
-        formPrice: parseFloat(newForm.formPrice) || 0,
-        loanAmount: parseFloat(newForm.loanAmount) || 0,
-        fileName: newForm.file?.name || null,
-      };
+  useEffect(() => {
+    fetchForms();
+  }, []);
 
-      setForms([...forms, form]);
+  const fetchForms = async () => {
+    try {
+      setIsLoading(true);
+      const data = await getForms();
+      setForms(data);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to fetch forms",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSearchMembers = async (query: string) => {
+    try {
+      const members = await searchMembers(query);
+      setMemberOptions(members);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to search members",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleAddForm = async () => {
+    try {
+      if (!newForm.member_id || !newForm.loan_amount) {
+        toast({
+          title: "Validation Error",
+          description: "Member and Loan Amount are required",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const createdForm = await createForm({
+        ...newForm,
+        loan_amount: Number(newForm.loan_amount),
+      });
+      
+      setForms([createdForm, ...forms]);
       setNewForm({
-        formNumber: "",
-        issuedTo: "",
-        issuedBy: "",
-        dateIssued: "",
-        formPrice: "",
-        loanAmount: "",
-        file: null,
+        member_id: "",
+        loan_amount: "",
+        reason: "",
       });
       setShowAddForm(false);
+      setSearchQuery("");
+      setMemberOptions([]);
+      
+      toast({
+        title: "Success",
+        description: "Form created successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create form",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUpdateStatus = async (id: number) => {
+    try {
+      const updatedForm = await updateFormStatus(id, "returned");
+      setForms(forms.map(form => 
+        form.id === id ? updatedForm : form
+      ));
+      toast({
+        title: "Success",
+        description: "Form marked as returned",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update form status",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteForm = async (id: number) => {
+    try {
+      await axios.delete(`${API_URL}/${id}`);
+      setForms(forms.filter(form => form.id !== id));
+      toast({
+        title: "Success",
+        description: "Form deleted successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete form",
+        variant: "destructive",
+      });
     }
   };
 
@@ -76,6 +165,14 @@ const FormManagement = () => {
       default:
         return "text-gray-600 bg-gray-100";
     }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-TZ', {
+      style: 'currency',
+      currency: 'TZS',
+      minimumFractionDigits: 2
+    }).format(amount);
   };
 
   return (
@@ -99,86 +196,91 @@ const FormManagement = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="formNumber">Form Number</Label>
-                  <Input
-                    id="formNumber"
-                    value={newForm.formNumber}
-                    onChange={(e) =>
-                      setNewForm({ ...newForm, formNumber: e.target.value })
-                    }
-                    placeholder="Enter form number"
-                  />
+                <div className="md:col-span-2">
+                  <Label htmlFor="memberSearch">Issued To (Member)</Label>
+                  <div className="relative">
+                    <Input
+                      id="memberSearch"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        handleSearchMembers(e.target.value);
+                      }}
+                      placeholder="Search by member ID or name"
+                    />
+                    <Search className="absolute right-3 top-3 h-4 w-4 text-gray-400" />
+                  </div>
+                  {searchQuery && (
+                    <div className="mt-2 border rounded-md max-h-60 overflow-auto">
+                      {memberOptions.length > 0 ? (
+                        memberOptions.map((member) => (
+                          <div
+                            key={member.id}
+                            className="p-2 hover:bg-gray-100 cursor-pointer"
+                            onClick={() => {
+                              setNewForm({ ...newForm, member_id: member.id });
+                              setSearchQuery(`${member.id} - ${member.name}`);
+                              setMemberOptions([]);
+                            }}
+                          >
+                            {member.id} - {member.name}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="p-2 text-gray-500">No members found</div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div>
-                  <Label htmlFor="issuedTo">Issued To</Label>
-                  <Input
-                    id="issuedTo"
-                    value={newForm.issuedTo}
-                    onChange={(e) =>
-                      setNewForm({ ...newForm, issuedTo: e.target.value })
-                    }
-                    placeholder="Member name"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="issuedBy">Issued By</Label>
-                  <Input
-                    id="issuedBy"
-                    value={newForm.issuedBy}
-                    onChange={(e) =>
-                      setNewForm({ ...newForm, issuedBy: e.target.value })
-                    }
-                    placeholder="Officer name"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="dateIssued">Date Issued</Label>
-                  <Input
-                    id="dateIssued"
-                    type="date"
-                    value={newForm.dateIssued}
-                    onChange={(e) =>
-                      setNewForm({ ...newForm, dateIssued: e.target.value })
-                    }
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="formPrice">Form Price</Label>
-                  <Input
-                    id="formPrice"
-                    type="number"
-                    value={newForm.formPrice}
-                    onChange={(e) =>
-                      setNewForm({ ...newForm, formPrice: e.target.value })
-                    }
-                    placeholder="0.00"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="loanAmount">Loan Amount</Label>
+                  <Label htmlFor="loanAmount">Loan Amount (TZS)</Label>
                   <Input
                     id="loanAmount"
                     type="number"
-                    value={newForm.loanAmount}
+                    value={newForm.loan_amount}
                     onChange={(e) =>
-                      setNewForm({ ...newForm, loanAmount: e.target.value })
+                      setNewForm({ ...newForm, loan_amount: e.target.value })
                     }
                     placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="formPrice">Form Price (TZS)</Label>
+                  <Input
+                    id="formPrice"
+                    type="text"
+                    value={
+                      newForm.loan_amount 
+                        ? calculateFormPrice(Number(newForm.loan_amount)).toLocaleString()
+                        : "0.00"
+                    }
+                    readOnly
                   />
                 </div>
               </div>
               <div>
-                <Label htmlFor="file"> Reason For Loan </Label>
-                <Textarea id="reason"
-                    rows={5}
-
-                     placeholder="Enter your reason for the loan.."
-                     className="w-full border rounded-md p-2"/>
+                <Label htmlFor="reason">Reason For Loan</Label>
+                <Textarea
+                  id="reason"
+                  rows={5}
+                  value={newForm.reason}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, reason: e.target.value })
+                  }
+                  placeholder="Enter your reason for the loan.."
+                  className="w-full border rounded-md p-2"
+                />
               </div>
               <div className="flex gap-2">
                 <Button onClick={handleAddForm}>Add Form</Button>
-                <Button variant="outline" onClick={() => setShowAddForm(false)}>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setShowAddForm(false);
+                    setSearchQuery("");
+                    setMemberOptions([]);
+                  }}
+                >
                   Cancel
                 </Button>
               </div>
@@ -191,51 +293,78 @@ const FormManagement = () => {
             <CardTitle>Forms List</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Form Number</TableHead>
-                  <TableHead>Issued To</TableHead>
-                  <TableHead>Issued By</TableHead>
-                  <TableHead>Date Issued</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Form Price</TableHead>
-                  <TableHead>Loan Amount</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {forms.map((form) => (
-                  <TableRow key={form.id}>
-                    <TableCell className="font-medium">
-                      {form.formNumber}
-                    </TableCell>
-                    <TableCell>{form.issuedTo}</TableCell>
-                    <TableCell>{form.issuedBy}</TableCell>
-                    <TableCell>{form.dateIssued}</TableCell>
-                    <TableCell>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(form.status)}`}
-                      >
-                        {form.status}
-                      </span>
-                    </TableCell>
-                    <TableCell>Tsh {form.formPrice.toFixed(2)}</TableCell>
-                    <TableCell>Tsh {form.loanAmount.toFixed(2)}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+            {isLoading ? (
+              <div className="flex justify-center items-center h-64">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900"></div>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Form Number</TableHead>
+                    <TableHead>Issued To</TableHead>
+                    <TableHead>Member ID</TableHead>
+                    <TableHead>Issued By</TableHead>
+                    <TableHead>Date Issued</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Form Price</TableHead>
+                    <TableHead>Loan Amount</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {forms.map((form) => (
+                    <TableRow key={form.id}>
+                      <TableCell className="font-medium">
+                        {form.formNumber}
+                      </TableCell>
+                      <TableCell>{form.issuedTo}</TableCell>
+                      <TableCell>{form.memberId}</TableCell>
+                      <TableCell>{form.issuedBy}</TableCell>
+                      <TableCell>
+                        {new Date(form.dateIssued).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(form.status)}`}
+                        >
+                          {form.status}
+                        </span>
+                      </TableCell>
+                      <TableCell>{formatCurrency(form.formPrice)}</TableCell>
+                      <TableCell>{formatCurrency(form.loanAmount)}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          {form.status === 'issued' && userRole === 'operator' && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleUpdateStatus(form.id)}
+                            >
+                              Mark Returned
+                            </Button>
+                          )}
+                          {form.status !== 'expired' && (
+                            <>
+                              <Button variant="outline" size="sm">
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleDeleteForm(form.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       </div>

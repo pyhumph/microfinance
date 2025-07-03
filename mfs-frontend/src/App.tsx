@@ -16,11 +16,13 @@ import LoanStatement from "./pages/LoanStatement";
 import FullyPaidLoans from "./pages/FullyPaidLoans";
 import NotFound from "./pages/NotFound";
 import "./index.css";
+import { ToastProvider } from "./components/ui/Toast.tsx";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <ToastProvider>
     <TooltipProvider>
       <BrowserRouter>
         <Routes>
@@ -121,6 +123,7 @@ const App = () => (
         theme="light"
       />
     </TooltipProvider>
+    </ToastProvider>
   </QueryClientProvider>
 );
 
