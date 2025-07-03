@@ -53,7 +53,7 @@ const navigationItems = [
     roles: ["admin"],
   },
   {
-    name: "Approve Loan",
+    name: "Loan Application",
     href: "/approve-loan",
     icon: DollarSign,
     roles: ["admin"],

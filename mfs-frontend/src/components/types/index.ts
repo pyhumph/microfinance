@@ -67,3 +67,42 @@ export interface Group {
     id: string;
     name: string;
   }
+
+
+  export interface Loan {
+    id: number;
+    loan_number: string;
+    member_id: string;
+    member_name: string;
+    principal_amount: number;
+    processing_fee: number;
+    interest_rate: number;
+    expected_payment: number;
+    disbursed_date: string;
+    repayment_start_date: string;
+    duration_weeks: number;
+    status: 'pending' | 'active' | 'completed';
+    issued_by: string;
+    reason?: string;
+    createdAt?: string;
+    updatedAt?: string;
+  }
+
+
+  export interface LoanFormData {
+    memberNumber: string;
+    memberName: string;
+    amount: string;
+    reason: string;
+    repaymentStartDate: string;
+    processingFee: number;
+    interest: number;
+    totalPayment: number;
+    paymentSchedule: PaymentScheduleItem[];
+  }
+
+export interface PaymentScheduleItem {
+  week: number;
+  date: string;
+  amount: string;
+}

@@ -3,6 +3,7 @@ import cors from "cors";
 import groupsRouter from "./routes/groups.js";
 import membersRouter from "./routes/member.js"
 import formRouter from './routes/form.js';
+import loanRoutes from './routes/loanApplication.js';
 
 
 
@@ -22,6 +23,8 @@ app.use(express.urlencoded({ extended: true })); // Add this line
 app.use("/api/groups", groupsRouter);
 app.use('/api/members', membersRouter);
 app.use('/api/forms', formRouter);
+app.use('/api/loans', loanRoutes);
+
 
 setInterval(() => {
   checkExpiredForms();
