@@ -207,7 +207,7 @@ export const MemberForm = ({
             />
           </div>
 
-          <div className="md:col-span-2">
+          <div className="md:col-span-1">
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Address
             </label>

@@ -1,5 +1,5 @@
 // components/pages/MemberManagement.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Layout from "../components/common/Layout";
 import { Plus, Users, Search } from "lucide-react";
 import { Button } from "../components/ui/Button";
@@ -17,6 +17,8 @@ const MemberManagement = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [memberIdFilter, setMemberIdFilter] = useState("");
 
+
+
   const {
     groups,
     currentGroupPage,
@@ -26,7 +28,7 @@ const MemberManagement = () => {
     setEditingGroup,
     handleGroupPageChange,
     handleDeleteGroup,
-    getMemberCount,
+    refreshGroups,
   } = useGroups();
 
   const {
@@ -41,7 +43,33 @@ const MemberManagement = () => {
     handleDeleteMember,
     getGroupName,
     getStatusColor,
+    refreshMembers,
   } = useMembers(groups, searchQuery, memberIdFilter);
+
+    // Create a derived member count function
+    const getMemberCount = useCallback(
+      (groupId: number) => {
+        return members.filter((m) => m.groupId === groupId).length;
+      },
+      [members]
+    );
+
+    const handleGroupSuccess = useCallback(() => {
+      setShowGroupForm(false);
+      setEditingGroup(null);
+      refreshGroups();
+      refreshMembers();
+    }, [refreshGroups, refreshMembers]);
+  
+    const handleMemberSuccess = useCallback(() => {
+      setShowForm(false);
+      setEditingMember(null);
+      refreshMembers();
+      refreshGroups();
+    }, [refreshGroups, refreshMembers]);
+
+
+
 
   return (
     <Layout userRole={userRole}>
@@ -141,10 +169,11 @@ const MemberManagement = () => {
               setShowGroupForm(false);
               setEditingGroup(null);
             }}
-            onSuccess={() => {
-              setShowGroupForm(false);
-              setEditingGroup(null);
-            }}
+            // onSuccess={() => {
+            //   setShowGroupForm(false);
+            //   setEditingGroup(null);
+            // }}
+            onSuccess={handleGroupSuccess}
           />
         ) : (
           <MemberForm
@@ -154,10 +183,11 @@ const MemberManagement = () => {
               setShowForm(false);
               setEditingMember(null);
             }}
-            onSuccess={() => {
-              setShowForm(false);
-              setEditingMember(null);
-            }}
+            // onSuccess={() => {
+            //   setShowForm(false);
+            //   setEditingMember(null);
+            // }}
+            onSuccess={handleMemberSuccess}
           />
         )}
       </div>

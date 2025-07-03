@@ -16,7 +16,7 @@ export interface Group {
     phone: string;
     address: string;
     status: string;
-    groupId?: number;
+    groupId?: string;
     group?: {
       id: number;
       group_number: string;

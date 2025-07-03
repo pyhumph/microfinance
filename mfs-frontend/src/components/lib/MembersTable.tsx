@@ -43,7 +43,7 @@ export const MembersTable = ({
             <TableHead>Gender</TableHead>
             <TableHead>Group</TableHead>
             <TableHead>Phone</TableHead>
-            <TableHead>Date Registered</TableHead>
+            <TableHead>Date Of Birth</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Actions</TableHead>
           </TableRow>

@@ -1,7 +1,8 @@
 // hooks/useGroups.ts
 import { useState, useEffect, useCallback } from "react";
-import type { Group } from "../types";
+import type { Group, Member } from "../types";
 import { getGroups, deleteGroup } from "../api/groupApi";
+// import { members } from "./useMember"
 
 export const useGroups = () => {
   const [groups, setGroups] = useState<Group[]>([]);
@@ -43,13 +44,6 @@ export const useGroups = () => {
     }
   };
 
-  const getMemberCount = useCallback(
-    (groupId: number) => {
-      // This would be replaced with actual count from API or context
-      return groups.find((g) => g.id === groupId)?.memberCount || 0;
-    },
-    [groups]
-  );
 
   return {
     groups,
@@ -60,7 +54,6 @@ export const useGroups = () => {
     setEditingGroup,
     handleGroupPageChange,
     handleDeleteGroup,
-    getMemberCount,
     refreshGroups: fetchGroups,
   };
 };
