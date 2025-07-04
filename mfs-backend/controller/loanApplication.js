@@ -104,6 +104,27 @@ export const createLoan = async (req, res) => {
     }
   };
 
+export const createPaymentSchedule = async (loan) => {
+  const paymentRecords = [];
+  const weeklyPayment = loan.expected_payment / loan.duration_weeks;
+  const startDate = new Date(loan.repayment_start_date);
+  
+  for (let i = 0; i < loan.duration_weeks; i++) {
+    const dueDate = new Date(startDate);
+    dueDate.setDate(startDate.getDate() + (7 * (i + 1)));
+    
+    paymentRecords.push({
+      loan_id: loan.id,
+      week_number: i + 1,
+      due_date: dueDate.toISOString().split('T')[0],
+      amount_due: weeklyPayment,
+      status: 'pending'
+    });
+  }
+  
+  await db.PaymentRecord.bulkCreate(paymentRecords);
+};
+
 export const updateLoan = async (req, res) => {
   try {
     const loan = await db.Loan.findByPk(req.params.id);

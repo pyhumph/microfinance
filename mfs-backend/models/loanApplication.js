@@ -53,14 +53,45 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING
       }
     });
-  
+
     Loan.associate = (models) => {
+      // Association with PaymentRecord
+      Loan.hasMany(models.PaymentRecord, {
+        foreignKey: 'loan_id',
+        as: 'payment_records'
+      });
+  
+      // Association with Member
       Loan.belongsTo(models.Member, {
         foreignKey: 'member_id',
         targetKey: 'member_id',
         as: 'member'
       });
     };
+
+    Loan.afterCreate(async (loan, options) => {
+      const { sequelize } = loan;
+      const paymentRecords = [];
+      const weeklyPayment = loan.expected_payment / loan.duration_weeks;
+      const startDate = new Date(loan.repayment_start_date);
+      
+      for (let i = 0; i < loan.duration_weeks; i++) {
+        const dueDate = new Date(startDate);
+        dueDate.setDate(startDate.getDate() + (7 * (i + 1)));
+        
+        paymentRecords.push({
+          loan_id: loan.id,
+          week_number: i + 1,
+          due_date: dueDate,
+          amount_due: weeklyPayment,
+          status: 'pending'
+        });
+      }
+      
+      await sequelize.models.PaymentRecord.bulkCreate(paymentRecords, {
+        transaction: options.transaction
+      });
+    });
   
     return Loan;
   };

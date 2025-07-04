@@ -106,3 +106,24 @@ export interface PaymentScheduleItem {
   date: string;
   amount: string;
 }
+
+export interface PaymentRecord {
+  id: number;
+  loan_id: number;
+  week_number: number;
+  due_date: string;
+  amount_due: number;
+  amount_paid: number;
+  payment_date?: string;
+  status: 'pending' | 'paid' | 'overdue';
+  collector_id?: string;
+  collector_name?: string;
+}
+
+export interface LoanStatement {
+  loan: Loan;
+  payment_records: PaymentRecord[];
+  total_paid: number;
+  total_remaining: number;
+  next_payment?: PaymentRecord;
+}

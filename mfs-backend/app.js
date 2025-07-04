@@ -3,8 +3,9 @@ import cors from "cors";
 import groupsRouter from "./routes/groups.js";
 import membersRouter from "./routes/member.js"
 import formRouter from './routes/form.js';
-import loanRoutes from './routes/loanApplication.js';
-
+import loanRouter from './routes/loanApplication.js';
+import loanStatementRouter from "./routes/loanStatement.js";
+import paymentRouter from './routes/payment.js';
 
 
 const app = express();
@@ -23,7 +24,9 @@ app.use(express.urlencoded({ extended: true })); // Add this line
 app.use("/api/groups", groupsRouter);
 app.use('/api/members', membersRouter);
 app.use('/api/forms', formRouter);
-app.use('/api/loans', loanRoutes);
+app.use('/api/loans', loanRouter);
+app.use('/api/loan-statements', loanStatementRouter);
+app.use('/api/payments', paymentRouter);
 
 
 setInterval(() => {
