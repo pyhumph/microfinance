@@ -15,18 +15,18 @@ interface DisbursementChartProps {
 }
 
 const defaultDataset: DisbursementData[] = [
-  { month: "Jan", week1: 12500, week2: 9800, week3: 14200, week4: 11500 },
-  { month: "Feb", week1: 11000, week2: 10500, week3: 13800, week4: 12200 },
-  { month: "Mar", week1: 15200, week2: 11200, week3: 16500, week4: 14800 },
-  { month: "Apr", week1: 13500, week2: 12500, week3: 14800, week4: 13200 },
-  { month: "May", week1: 14200, week2: 11800, week3: 17200, week4: 15500 },
-  { month: "Jun", week1: 12800, week2: 13200, week3: 15500, week4: 14200 },
-  { month: "Jul", week1: 16500, week2: 14200, week3: 18800, week4: 17500 },
-  { month: "Aug", week1: 15800, week2: 12800, week3: 16200, week4: 14800 },
-  { month: "Sep", week1: 17200, week2: 15200, week3: 17500, week4: 16200 },
-  { month: "Oct", week1: 18500, week2: 16500, week3: 19200, week4: 17800 },
-  { month: "Nov", week1: 16200, week2: 14800, week3: 16800, week4: 15500 },
-  { month: "Dec", week1: 19500, week2: 17200, week3: 20500, week4: 18800 },
+  { month: "Jan", week1: 125000, week2: 98000, week3: 142000, week4: 115000 },
+  { month: "Feb", week1: 110000, week2: 105000, week3: 138000, week4: 122000 },
+  { month: "Mar", week1: 152000, week2: 112000, week3: 165000, week4: 148000 },
+  { month: "Apr", week1: 135000, week2: 125000, week3: 148000, week4: 132000 },
+  { month: "May", week1: 142000, week2: 118000, week3: 172000, week4: 155000 },
+  { month: "Jun", week1: 128000, week2: 132000, week3: 155000, week4: 142000 },
+  { month: "Jul", week1: 165000, week2: 142000, week3: 188000, week4: 175000 },
+  { month: "Aug", week1: 158000, week2: 128000, week3: 162000, week4: 148000 },
+  { month: "Sep", week1: 172000, week2: 152000, week3: 175000, week4: 162000 },
+  { month: "Oct", week1: 185000, week2: 165000, week3: 192000, week4: 178000 },
+  { month: "Nov", week1: 162000, week2: 148000, week3: 168000, week4: 155000 },
+  { month: "Dec", week1: 195000, week2: 172000, week3: 205000, week4: 188000 },
 ];
 
 const defaultBranchNames: Record<string, string> = {
@@ -44,7 +44,7 @@ const defaultColors: Record<string, string> = {
 };
 
 const currencyFormatter = (value: number | null) =>
-  value !== null && value !== undefined ? `$${value.toLocaleString()}` : "";
+  value !== null && value !== undefined ? `${value.toLocaleString()}Tsh` : "";
 
 const DisbursementChart: React.FC<DisbursementChartProps> = ({
   dataset = defaultDataset,
@@ -81,7 +81,7 @@ const DisbursementChart: React.FC<DisbursementChartProps> = ({
         dataKey: branchKey,
         label: branchNames[branchKey] || branchKey,
         valueFormatter: currencyFormatter,
-        color: colors[branchKey] || "#8884d8",
+        // color: colors[branchKey] || "#8884d8",
       }))}
       height={height}
       width={width}

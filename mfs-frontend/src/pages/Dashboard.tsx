@@ -1,14 +1,9 @@
 import Layout from "../components/common/Layout";
 import DisbursementChart from "../components/lib/DisbursementChart";
-import {
-  Users,
-  CheckCircle,
-  TrendingUp,
-  DollarSign,
-  FileText,
-  Activity,
-} from "lucide-react";
-import { getDashboardStats, mockPayments } from "../data/mockData";
+import RevenueBreakdownPieChart from "../components/lib/RevenueBreakdownPieChart";
+import WeeklyIncomeProjection from "../components/lib/WeeklyIncomeProjection";
+import { Users, CheckCircle, TrendingUp, DollarSign } from "lucide-react";
+import { getDashboardStats } from "../data/mockData";
 
 const Dashboard = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
@@ -81,25 +76,36 @@ const Dashboard = () => {
           />
         </div>
 
-        {/* Disbursement Chart Section */}
+        {/* Charts Section - Side by Side */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Revenue Breakdown Card */}
+          <div className="bg-white shadow rounded-lg p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">
+              Revenue Breakdown
+            </h2>
+            <div className="h-[400px] flex items-center justify-center">
+              <RevenueBreakdownPieChart />
+            </div>
+          </div>
+
+          {/* Weekly Projection Card */}
+          <div className="bg-white shadow rounded-lg p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">
+              Weekly Income Projection
+            </h2>
+            <div className="h-[400px]">
+              <WeeklyIncomeProjection />
+            </div>
+          </div>
+        </div>
+
+        {/* Disbursement Chart (Full Width Below) */}
         <div className="bg-white shadow rounded-lg p-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">
             Monthly Disbursement Overview
           </h2>
           <div className="h-[400px]">
-            <DisbursementChart
-              branchNames={{
-                branch1: "Head Office",
-                branch2: "Western Region",
-                branch3: "Eastern Region",
-              }}
-              colors={{
-                branch1: "#3f51b5",
-                branch2: "#f44336",
-                branch3: "#009688",
-              }}
-              height={400}
-            />
+            <DisbursementChart height={400} />
           </div>
         </div>
       </div>
