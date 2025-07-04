@@ -2,12 +2,179 @@ import Layout from "../components/common/Layout";
 import DisbursementChart from "../components/lib/DisbursementChart";
 import RevenueBreakdownPieChart from "../components/lib/RevenueBreakdownPieChart";
 import WeeklyIncomeProjection from "../components/lib/WeeklyIncomeProjection";
+import DailyIncomeChart from "../components/lib/DailyIncomeChart";
 import { Users, CheckCircle, TrendingUp, DollarSign } from "lucide-react";
-import { getDashboardStats } from "../data/mockData";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/Card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/Table";
+import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
+import "react-datepicker/dist/react-datepicker.css";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../components/ui/Popover";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import CustomDatePicker from "../components/CustomDatePicker";
+import { useState } from "react";
 
 const Dashboard = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
-  const stats = getDashboardStats();
+
+  const [regDateFilter, setRegDateFilter] = useState<Date | null>(null);
+  const [showAllRegistrations, setShowAllRegistrations] = useState(false);
+  const [paymentDateFilter, setPaymentDateFilter] = useState<Date | null>(null);
+  const [showAllPayments, setShowAllPayments] = useState(false);
+
+  // Sample data for June and July (up to today)
+  const sampleRegistrations = [
+    {
+      id: 1,
+      name: "John Doe",
+      groupName: "Group A",
+      time: "2024-06-05T09:30:00",
+    },
+    {
+      id: 2,
+      name: "Jane Smith",
+      groupName: "Group B",
+      time: "2024-06-10T10:15:00",
+    },
+    {
+      id: 3,
+      name: "Michael Johnson",
+      groupName: "Group C",
+      time: "2024-06-15T11:20:00",
+    },
+    {
+      id: 4,
+      name: "Emily Davis",
+      groupName: "Group A",
+      time: "2024-06-20T14:45:00",
+    },
+    {
+      id: 5,
+      name: "Robert Wilson",
+      groupName: "Group D",
+      time: "2024-06-25T16:30:00",
+    },
+    {
+      id: 6,
+      name: "Sarah Brown",
+      groupName: "Group B",
+      time: "2024-07-01T09:15:00",
+    },
+    {
+      id: 7,
+      name: "David Taylor",
+      groupName: "Group C",
+      time: "2024-07-05T10:30:00",
+    },
+    {
+      id: 8,
+      name: "Jennifer Martinez",
+      groupName: "Group D",
+      time: "2024-07-10T13:45:00",
+    },
+    {
+      id: 9,
+      name: "Thomas Anderson",
+      groupName: "Group A",
+      time: "2024-07-15T15:20:00",
+    },
+    {
+      id: 10,
+      name: "Lisa Jackson",
+      groupName: "Group B",
+      time: "2024-07-20T11:10:00",
+    },
+  ];
+
+  const samplePayments = [
+    {
+      id: 1,
+      member: "John Doe",
+      amount: 50000,
+      type: "normal",
+      time: "2024-06-05T09:45:00",
+    },
+    {
+      id: 2,
+      member: "Jane Smith",
+      amount: 75000,
+      type: "late",
+      time: "2024-06-10T10:20:00",
+    },
+    {
+      id: 3,
+      member: "Michael Johnson",
+      amount: 60000,
+      type: "normal",
+      time: "2024-06-15T11:30:00",
+    },
+    {
+      id: 4,
+      member: "Emily Davis",
+      amount: 45000,
+      type: "normal",
+      time: "2024-06-20T15:00:00",
+    },
+    {
+      id: 5,
+      member: "Robert Wilson",
+      amount: 80000,
+      type: "late",
+      time: "2024-06-25T16:45:00",
+    },
+    {
+      id: 6,
+      member: "Sarah Brown",
+      amount: 55000,
+      type: "normal",
+      time: "2024-07-01T09:30:00",
+    },
+    {
+      id: 7,
+      member: "David Taylor",
+      amount: 70000,
+      type: "normal",
+      time: "2024-07-05T10:45:00",
+    },
+    {
+      id: 8,
+      member: "Jennifer Martinez",
+      amount: 65000,
+      type: "normal",
+      time: "2024-07-10T14:00:00",
+    },
+    {
+      id: 9,
+      member: "Thomas Anderson",
+      amount: 90000,
+      type: "late",
+      time: "2024-07-15T15:30:00",
+    },
+    {
+      id: 10,
+      member: "Lisa Jackson",
+      amount: 50000,
+      type: "normal",
+      time: "2024-07-20T11:30:00",
+    },
+  ];
 
   const StatCard = ({ title, value, icon: Icon, color, bgColor }: any) => (
     <div className="bg-white overflow-hidden shadow rounded-lg">
@@ -31,6 +198,42 @@ const Dashboard = () => {
     </div>
   );
 
+  const DatePickerButton = ({
+    selected,
+    onChange,
+  }: {
+    selected: Date | null;
+    onChange: (date: Date | null) => void;
+  }) => {
+    const [isOpen, setIsOpen] = useState(false);
+
+    return (
+      <div className="relative">
+        <Button
+          variant="outline"
+          className="h-9 text-sm"
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          {selected ? format(selected, "PPP") : "Select date"}
+          <CalendarIcon className="ml-2 h-4 w-4" />
+        </Button>
+
+        {isOpen && (
+          <div className="absolute z-50 mt-1 bg-white border rounded-md shadow-lg">
+            <CustomDatePicker
+              selectedDate={selected}
+              onDateChange={(date) => {
+                onChange(date);
+                setIsOpen(false);
+              }}
+              inline
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <Layout userRole={userRole}>
       <div className="space-y-6">
@@ -48,28 +251,28 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
             title="Active Members"
-            value={stats.usersNotApproved}
+            value={81}
             icon={Users}
             color="text-yellow-600"
             bgColor="bg-yellow-100"
           />
           <StatCard
             title="Total Groups"
-            value={stats.fullyPaidLoans}
+            value={25}
             icon={CheckCircle}
             color="text-green-600"
             bgColor="bg-green-100"
           />
           <StatCard
             title="Daily Total Income"
-            value={stats.doublePayments}
+            value={545000}
             icon={TrendingUp}
             color="text-blue-600"
             bgColor="bg-blue-100"
           />
           <StatCard
             title="Weekly Total Income"
-            value={stats.advancePayments}
+            value={2684000}
             icon={DollarSign}
             color="text-purple-600"
             bgColor="bg-purple-100"
@@ -99,6 +302,15 @@ const Dashboard = () => {
           </div>
         </div>
 
+        <div className="bg-white shadow rounded-lg p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            Daily Income Overview
+          </h2>
+          <div className="h-[400px]">
+            <DailyIncomeChart />
+          </div>
+        </div>
+
         {/* Disbursement Chart (Full Width Below) */}
         <div className="bg-white shadow rounded-lg p-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">
@@ -108,6 +320,160 @@ const Dashboard = () => {
             <DisbursementChart height={400} />
           </div>
         </div>
+
+        {/* New Registrations Card with Date Filter and Pagination */}
+        <Card>
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              <CardTitle>New Registered Members</CardTitle>
+              <div className="flex items-center space-x-2">
+                <DatePickerButton
+                  selected={regDateFilter}
+                  onChange={setRegDateFilter}
+                />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Member Name</TableHead>
+                  <TableHead>Group Name</TableHead>
+                  <TableHead>Registration Time</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sampleRegistrations
+                  .filter(
+                    (reg) =>
+                      !regDateFilter ||
+                      new Date(reg.time).toDateString() ===
+                        regDateFilter.toDateString()
+                  )
+                  .slice(0, showAllRegistrations ? undefined : 5)
+                  .map((registration) => (
+                    <TableRow key={registration.id}>
+                      <TableCell className="font-medium">
+                        {registration.name}
+                      </TableCell>
+                      <TableCell>{registration.groupName}</TableCell>
+                      <TableCell>
+                        {new Date(registration.time).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                {sampleRegistrations.filter(
+                  (reg) =>
+                    !regDateFilter ||
+                    new Date(reg.time).toDateString() ===
+                      regDateFilter.toDateString()
+                ).length === 0 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={3}
+                      className="text-center py-4 text-muted-foreground"
+                    >
+                      No registrations found
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+            {sampleRegistrations.length > 5 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAllRegistrations(!showAllRegistrations)}
+                className="border boredr-gray-300 hover:border-gray-500 text-gray-700 hover:text-gray-900"
+              >
+                {showAllRegistrations ? "Show Less" : "Show More"}
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Payments Collected Card with Date Filter and Pagination */}
+        <Card>
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              <CardTitle>Payments Collected</CardTitle>
+              <div className="flex items-center space-x-2">
+                <DatePickerButton
+                  selected={paymentDateFilter}
+                  onChange={setPaymentDateFilter}
+                />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Member</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Payment Type</TableHead>
+                  <TableHead>Time</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {samplePayments
+                  .filter(
+                    (payment) =>
+                      !paymentDateFilter ||
+                      new Date(payment.time).toDateString() ===
+                        paymentDateFilter.toDateString()
+                  )
+                  .slice(0, showAllPayments ? undefined : 5)
+                  .map((payment) => (
+                    <TableRow key={payment.id}>
+                      <TableCell className="font-medium">
+                        {payment.member}
+                      </TableCell>
+                      <TableCell>Tsh {payment.amount.toFixed(2)}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            payment.type === "normal" ? "default" : "secondary"
+                          }
+                        >
+                          {payment.type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {new Date(payment.time).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                {samplePayments.filter(
+                  (payment) =>
+                    !paymentDateFilter ||
+                    new Date(payment.time).toDateString() ===
+                      paymentDateFilter.toDateString()
+                ).length === 0 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="text-center py-4 text-muted-foreground"
+                    >
+                      No payments found
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+            {samplePayments.length > 5 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAllPayments(!showAllPayments)}
+                className="border boredr-gray-300 hover:border-gray-500 text-gray-700 hover:text-gray-900"
+              >
+                {showAllPayments ? "Show Less" : "Show More"}
+              </Button>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </Layout>
   );
