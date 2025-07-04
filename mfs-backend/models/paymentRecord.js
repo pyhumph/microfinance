@@ -1,5 +1,16 @@
 export default (sequelize, DataTypes) => {
     const PaymentRecord = sequelize.define('PaymentRecord', {
+      id: {
+        type: DataTypes.INTEGER,
+        primaryKey: true,
+        autoIncrement: true
+      },
+      payment_id: {
+        type: DataTypes.STRING,
+        unique: true,
+        allowNull: false,
+        defaultValue: () => `PAY-${Date.now()}-${Math.floor(Math.random() * 1000)}`
+      },
       loan_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
@@ -47,7 +58,13 @@ export default (sequelize, DataTypes) => {
       collector_name: {
         type: DataTypes.STRING
       }
-    }, {
+    },  {
+      hooks: {
+        beforeCreate: (record) => {
+          // Generate unique payment_id
+          record.payment_id = `PAY-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        }
+      },
       indexes: [
         {
           fields: ['loan_id']
@@ -67,8 +84,10 @@ export default (sequelize, DataTypes) => {
   
     PaymentRecord.associate = (models) => {
       PaymentRecord.belongsTo(models.Loan, {
-        foreignKey: 'loan_id',
-        as: 'loan',
+        foreignKey: {
+          name: 'loan_id',
+          allowNull: false
+        },
         onDelete: 'CASCADE'
       });
     };

@@ -11,7 +11,10 @@ export default (sequelize, DataTypes) => {
       },
       member_name: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: false,
+        validate: {
+          notEmpty: true
+        }
       },
       principal_amount: {
         type: DataTypes.DECIMAL(10, 2),
@@ -35,7 +38,11 @@ export default (sequelize, DataTypes) => {
       },
       repayment_start_date: {
         type: DataTypes.DATEONLY,
-        allowNull: false
+        allowNull: false,
+        validate: {
+          isDate: true,
+          notEmpty: true
+        }
       },
       duration_weeks: {
         type: DataTypes.INTEGER,
@@ -52,7 +59,16 @@ export default (sequelize, DataTypes) => {
       reason: {
         type: DataTypes.STRING
       }
+    }, {
+      validate: {
+        checkDates() {
+          if (new Date(this.repayment_start_date) < new Date(this.disbursed_date)) {
+            throw new Error('Repayment start date must be after disbursement date');
+          }
+        }
+      }
     });
+
 
     Loan.associate = (models) => {
       // Association with PaymentRecord
