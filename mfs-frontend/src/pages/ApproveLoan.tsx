@@ -80,7 +80,7 @@ const ApproveLoan = () => {
           ...prev,
           memberName: ''
         }));
-        setFormError('Member not found');
+       setFormError('Member not found'); 
       }
     }
   };
@@ -151,13 +151,13 @@ const ApproveLoan = () => {
           </Button>
         </div>
 
-        {(error || formError) && (
+        {/* {(error || formError) && (
           <Alert variant="destructive">
             <ExclamationTriangleIcon className="h-4 w-4" />
             <AlertTitle>Error</AlertTitle>
             <AlertDescription>{error || formError}</AlertDescription>
           </Alert>
-        )}
+        )} */}
 
         {showForm && (
           <Card>
@@ -269,7 +269,8 @@ const ApproveLoan = () => {
             {isLoading && !loans.length ? (
               <div className="flex justify-center py-8">Loading loans...</div>
             ) : (
-              <Table>
+              <Table>        setFormError(null);
+
                 <TableHeader>
                   <TableRow>
                     <TableHead>Loan Number</TableHead>
@@ -332,4 +333,4 @@ const ApproveLoan = () => {
   );
 };
 
-export default ApproveLoan;
+export default ApproveLoan;        setFormError(null);
