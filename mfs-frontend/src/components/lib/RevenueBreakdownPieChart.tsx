@@ -2,10 +2,10 @@ import { PieChart } from "@mui/x-charts/PieChart";
 
 // Custom data for microfinance revenue breakdown
 const revenueData = [
-  { id: 0, value: 65, label: "Loan Interest" },
-  { id: 1, value: 20, label: "Service Fees" },
-  { id: 2, value: 10, label: "Late Penalties" },
-  { id: 3, value: 5, label: "Other Income" },
+  { id: 0, value: 65000, label: "Form Fee Income" },
+  { id: 1, value: 20000, label: "Loan Interest" },
+  { id: 2, value: 10000, label: "Interest Fee" },
+  { id: 3, value: 5000, label: "Other Income" },
 ];
 
 // Format values as currency
