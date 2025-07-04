@@ -27,8 +27,14 @@ groupsApi.interceptors.response.use(
 
 export const fetchLoans = async (): Promise<Loan[]> => {
     const response = await axios.get(`${API_BASE_URL}/loans`);
-    return response.data;
-  };
+  // Validate response data
+  return response.data.map((loan: any) => ({
+    ...loan,
+    principal_amount: Number(loan.principal_amount) || 0,
+    expected_payment: Number(loan.expected_payment) || 0,
+    processing_fee: Number(loan.processing_fee) || 0
+  }));
+};
 
 export const fetchMemberDetails = async (memberId: string): Promise<Member> => {
   const response = await axios.get(`${API_BASE_URL}/loans/member/${memberId}`);

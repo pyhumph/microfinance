@@ -269,8 +269,7 @@ const ApproveLoan = () => {
             {isLoading && !loans.length ? (
               <div className="flex justify-center py-8">Loading loans...</div>
             ) : (
-              <Table>        setFormError(null);
-
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Loan Number</TableHead>
@@ -333,4 +332,4 @@ const ApproveLoan = () => {
   );
 };
 
-export default ApproveLoan;        setFormError(null);
+export default ApproveLoan;
