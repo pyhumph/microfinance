@@ -55,3 +55,4 @@ export const createLoan = async (loanData: {
 export const deleteLoan = async (loanId: number): Promise<void> => {
   await axios.delete(`${API_BASE_URL}/loans/${loanId}`);
 };
+

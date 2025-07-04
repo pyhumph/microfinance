@@ -64,12 +64,12 @@ const navigationItems = [
     icon: HandCoins,
     roles: ["admin", "loan-officer"],
   },
-  {
-    name: "Daily Records",
-    href: "/daily-records",
-    icon: Calendar,
-    roles: ["admin", "loan-officer"],
-  },
+  // {
+  //   name: "Daily Records",
+  //   href: "/daily-records",
+  //   icon: Calendar,
+  //   roles: ["admin", "loan-officer"],
+  // },
   {
     name: "Loan Records",
     href: "/loan-records",

@@ -10,6 +10,7 @@ import { fetchLoanStatements, fetchLoanStatementDetail } from '../components/api
 import type { Loan, LoanStatement } from '../components/types';
 import { format } from 'date-fns';
 
+
 const LoanStatement = () => {
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loanStatement, setLoanStatement] = useState<LoanStatement | null>(null);
@@ -58,18 +59,25 @@ const LoanStatement = () => {
     return matchesStatus && matchesYear && matchesSearch;
   });
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string, dueDate?: string) => {
     switch (status) {
-      case 'active': return 'bg-green-100 text-green-800';
-      case 'completed': return 'bg-blue-100 text-blue-800';
-      case 'overdue': return 'bg-red-100 text-red-800';
-      case 'pending': return 'bg-yellow-100 text-yellow-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'paid': 
+        return 'bg-green-100 text-green-800';
+      case 'overdue': 
+        return 'bg-red-100 text-red-800';
+      case 'pending':
+        // Check if dueDate is provided and if it's in the past
+        if (dueDate && new Date(dueDate) < new Date()) {
+          return 'bg-yellow-100 text-yellow-800';
+        }
+        return 'bg-blue-100 text-blue-800';
+      default: 
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
-  const handleLoanClick = (loanId: number) => {
-    navigate(`/loan-statements/${loanId}`);
+  const handleLoanClick = (loanNumber: string) => {
+    navigate(`/loan-statements/${loanNumber}`);
   };
 
   const handleBackToList = () => {
@@ -176,13 +184,16 @@ const LoanStatement = () => {
                           <TableCell>Tsh {payment.amount_due.toFixed(2)}</TableCell>
                           <TableCell>
                             {payment.amount_paid > 0 
-                              ? `Tsh ${payment.amount_paid.toFixed(2)}` 
+                              ? `Tsh ${typeof payment.amount_paid === 'number'
+                                  ? payment.amount_paid.toFixed(2)
+                                  : parseFloat(payment.amount_paid).toFixed(2)}` 
                               : '-'}
                           </TableCell>
                           <TableCell>
-                            <Badge className={getStatusColor(payment.status)}>
-                              {payment.status}
-                            </Badge>
+                          <Badge className={getStatusColor(payment.status, payment.due_date)}>
+                            {payment.status}
+                            {payment.status === 'pending' && new Date(payment.due_date) < new Date() && ' (Overdue)'}
+                          </Badge>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -284,8 +295,11 @@ const LoanStatement = () => {
                           {loan.loan_number}
                         </TableCell>
                         <TableCell>{loan.member_name}</TableCell>
-                        <TableCell>Tsh {loan.principal_amount.toFixed(2)}</TableCell>
                         <TableCell>
+                        Tsh {typeof loan.principal_amount === 'number' 
+                          ? loan.principal_amount.toFixed(2)
+                          : parseFloat(loan.principal_amount).toFixed(2)}
+                      </TableCell>                        <TableCell>
                           {format(new Date(loan.disbursed_date), 'MMM dd, yyyy')}
                         </TableCell>
                         <TableCell>{loan.duration_weeks} weeks</TableCell>

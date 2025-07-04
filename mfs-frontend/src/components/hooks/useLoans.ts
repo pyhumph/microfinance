@@ -6,6 +6,11 @@ import {
   createLoan, 
   deleteLoan 
 } from '../api/loanApi';
+import { 
+  fetchLoanStatements, 
+  fetchLoanStatementDetail,
+  recordPayment
+} from '../api/lStatementApi';
 
 export const useLoans = () => {
   const [loans, setLoans] = useState<Loan[]>([]);
@@ -71,6 +76,45 @@ export const useLoans = () => {
     }
   };
 
+  const getActiveLoans = async () => {
+    try {
+      setIsLoading(true);
+      const response = await fetchLoanStatements();
+      return response.filter(loan => loan.status === 'active');
+    } catch (err) {
+      setError(err.message);
+      return [];
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getLoanDetails = async (loanNumber: string) => {
+    try {
+      setIsLoading(true);
+      return await fetchLoanStatementDetail(loanNumber);
+    } catch (err) {
+      setError(err.message);
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const collectPayment = async (paymentData) => {
+    try {
+      setIsLoading(true);
+      await recordPayment(paymentData);
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+
   useEffect(() => {
     loadLoans();
   }, []);
@@ -82,6 +126,9 @@ export const useLoans = () => {
     addLoan,
     removeLoan,
     getMemberDetails,
-    loadLoans
+    loadLoans,
+    getActiveLoans,
+    getLoanDetails,
+    collectPayment
   };
 };
