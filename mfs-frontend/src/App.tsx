@@ -17,6 +17,7 @@ import FullyPaidLoans from "./pages/FullyPaidLoans";
 import NotFound from "./pages/NotFound";
 import "./index.css";
 import { ToastProvider } from "./components/ui/Toast.tsx";
+import GroupManagement from "./pages/Groups.tsx";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +41,14 @@ const App = () => (
               element={
                 // <ProtectedRoute>
                 <RegisterMember />
+                // </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/groups"
+              element={
+                // <ProtectedRoute>
+                <GroupManagement />
                 // </ProtectedRoute>
               }
             />

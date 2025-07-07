@@ -1,4 +1,5 @@
 import React from "react";
+import { Users } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Home,
@@ -29,9 +30,15 @@ const navigationItems = [
     roles: ["admin", "loan-officer"],
   },
   {
-    name: "Register New Member",
+    name: "Members",
     href: "/register-member",
     icon: UserPlus,
+    roles: ["admin", "loan-officer"],
+  },
+  {
+    name: "Groups",
+    href: "/groups",
+    icon: Users,
     roles: ["admin", "loan-officer"],
   },
   {
@@ -88,7 +95,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
   const location = useLocation();
 
   const filteredItems = navigationItems.filter((item) =>
-    item.roles.includes(userRole.toLowerCase()),
+    item.roles.includes(userRole.toLowerCase())
   );
 
   return (
@@ -141,7 +148,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
                 <Icon
                   className={`
                   mr-3 flex-shrink-0 h-5 w-5
-                  ${isActive ? "text-blue-500" : "text-gray-400 group-hover:text-gray-500"}
+                  ${
+                    isActive
+                      ? "text-blue-500"
+                      : "text-gray-400 group-hover:text-gray-500"
+                  }
                 `}
                 />
                 {item.name}

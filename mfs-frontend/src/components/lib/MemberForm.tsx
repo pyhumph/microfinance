@@ -126,7 +126,7 @@ export const MemberForm = ({
             </div>
           )}
 
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Group
             </label>
@@ -143,7 +143,7 @@ export const MemberForm = ({
                 </option>
               ))}
             </select>
-          </div>
+          </div> */}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -222,7 +222,7 @@ export const MemberForm = ({
             />
           </div>
 
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Status
             </label>
@@ -236,6 +236,20 @@ export const MemberForm = ({
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
+          </div> */}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Registration Date
+            </label>
+            <input
+              type="date"
+              name="registrationDate"
+              required
+              className="w-full px-3 py-2 border border-gray-300 rounded-md"
+              value={formData.registrationDate}
+              onChange={handleChange}
+            />
           </div>
         </div>
 
@@ -243,13 +257,17 @@ export const MemberForm = ({
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" className="flex items-center" disabled={isSubmitting}>
+          <Button
+            type="submit"
+            className="flex items-center"
+            disabled={isSubmitting}
+          >
             <Save className="h-4 w-4 mr-2" />
             {isSubmitting
               ? "Processing..."
               : member
-                ? "Update Member"
-                : "Register Member"}
+              ? "Update Member"
+              : "Register Member"}
           </Button>
         </div>
       </form>
