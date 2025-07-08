@@ -157,30 +157,6 @@ export const deleteForm = async (req, res) => {
   }
 };
 
-export const searchMembers = async (req, res) => {
-  try {
-    const { query } = req.query;
-    const members = await db.Member.findAll({
-      where: {
-        [Op.or]: [
-          { member_id: { [Op.like]: `%${query}%` } },
-          { name: { [Op.like]: `%${query}%` } },
-        ],
-      },
-      limit: 10,
-      attributes: ["member_id", "name"],
-    });
-    res.json(
-      members.map((member) => ({
-        id: member.member_id,
-        name: member.name,
-      })),
-    );
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
 // Function to check and expire forms (to be called periodically)
 export const checkExpiredForms = async () => {
   try {
@@ -199,4 +175,3 @@ export const checkExpiredForms = async () => {
     console.error("Error checking expired forms:", error);
   }
 };
-

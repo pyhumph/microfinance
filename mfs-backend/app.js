@@ -1,12 +1,6 @@
 import express from "express";
 import cors from "cors";
-import groupsRouter from "./routes/groups.js";
-import membersRouter from "./routes/member.js"
-import formRouter from './routes/form.js';
-import loanRouter from './routes/loanApplication.js';
-import loanStatementRouter from "./routes/loanStatement.js";
-import paymentRouter from './routes/payment.js';
-
+import formRouter from "./routes/formRouter.js";
 
 const app = express();
 
@@ -21,17 +15,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true })); // Add this line
 
 // Routes
-app.use("/api/groups", groupsRouter);
-app.use('/api/members', membersRouter);
-app.use('/api/forms', formRouter);
-app.use('/api/loans', loanRouter);
-app.use('/api/loan-statements', loanStatementRouter);
-app.use('/api/payments', paymentRouter);
-
-
-setInterval(() => {
-  checkExpiredForms();
-}, 24 * 60 * 60 * 1000);
+app.use("/api/forms", formRouter);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
