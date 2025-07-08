@@ -21,10 +21,53 @@ export interface Member {
     id: number;
     group_number: string;
     name: string;
-  };
-  createdAt?: string;
-  updatedAt?: string;
+    createdAt?: string;
+    updatedAt?: string;
 }
+  
+export interface MemberFormData {
+    groupId: string;
+    memberId: string;
+    name: string;
+    gender: string;
+    dob: string;
+    phone: string;
+    address: string;
+    dateRegistered: string;
+  }
+  
+  export interface GroupFormData {
+    number: string;
+    name: string;
+  }
+  
+  export interface Form {
+    id: number;
+    form_number: string;
+    full_name: string;
+    phone_number: string;
+    address: string;
+    gender: 'Male' | 'Female';
+    issued_by: string;
+    date_issued: string;
+    form_price: number;
+    status: 'issued' | 'returned' | 'expired';
+    reason?: string;
+    createdAt?: string;
+    updatedAt?: string;
+  }
+  
+  export interface CreateFormData {
+    full_name: string;
+    phone_number: string;
+    address: string;
+    gender: 'Male' | 'Female' | 'Other' | '';
+    form_price: string | number;
+    reason?: string;
+    issued_by?: string;
+    date_issued?: string;
+  }
+
 
 export interface MemberFormData {
   groupId: string;
@@ -40,23 +83,6 @@ export interface MemberFormData {
 export interface GroupFormData {
   number: string;
   name: string;
-}
-
-export interface Form {
-  id: number;
-  form_number: string;
-  full_name: string;
-  phone_number: string;
-  address: string;
-  gender: "Male" | "Female" | "Other";
-  issued_by: string;
-  date_issued: string;
-  form_price: number;
-  loan_amount: number;
-  status: "issued" | "returned" | "expired";
-  reason?: string;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export interface CreateFormData {
@@ -99,26 +125,7 @@ export interface GroupFormData {
   name: string;
 }
 
-export interface Form {
-  id: number;
-  form_number: string;
-  member_id: string;
-  issued_to: string;
-  issued_by: string;
-  date_issued: string;
-  form_price: number;
-  loan_amount: number;
-  status: "issued" | "returned" | "expired";
-  reason?: string;
-}
 
-export interface CreateFormData {
-  member_id: string;
-  loan_amount: string | number;
-  reason?: string;
-  issued_by?: string;
-  date_issued?: string;
-}
 
 export interface MemberOption {
   id: string;

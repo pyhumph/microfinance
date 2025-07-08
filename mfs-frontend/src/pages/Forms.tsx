@@ -47,10 +47,10 @@ const Forms = () => {
     phone_number: "",
     address: "",
     gender: "",
-    loan_amount: "",
     form_price: "",
     reason: "",
     issued_by: "",
+    date_issued: new Date().toISOString().split("T")[0],
   });
 
   useEffect(() => {
@@ -106,20 +106,79 @@ const Forms = () => {
     filterFormsByStatus(activeStatus);
   };
 
+  const validateForm = () => {
+    const requiredFields = [
+      "full_name",
+      "phone_number",
+      "address",
+      "gender",
+      "form_price",
+    ];
+    const missingFields = requiredFields.filter((field) => !formData[field]);
+
+    if (missingFields.length > 0) {
+      alert(`Please fill in all required fields: ${missingFields.join(", ")}`);
+      return false;
+    }
+
+    if (isNaN(Number(formData.form_price))) {
+      alert("Form price must be a valid number");
+      return false;
+    }
+
+    return true;
+  };
+
   const handleAddForm = async () => {
-    const newForm = await createForm(formData);
-    setForms((prev) => [...prev, newForm]);
-    setFormData({
-      full_name: "",
-      phone_number: "",
-      address: "",
-      gender: "",
-      loan_amount: "",
-      form_price: "",
-      reason: "",
-      issued_by: "",
-    });
-    setShowAddModal(false);
+    try {
+      // Validate form data
+      if (
+        !formData.full_name ||
+        !formData.phone_number ||
+        !formData.address ||
+        !formData.gender ||
+        !formData.form_price
+      ) {
+        alert("Please fill in all required fields");
+        return;
+      }
+
+      // Convert form price to number
+      const price = Number(formData.form_price);
+      if (isNaN(price)) {
+        alert("Please enter a valid form price");
+        return;
+      }
+
+      // Prepare submission data
+      const submissionData = {
+        ...formData,
+        form_price: price,
+        issued_by: formData.issued_by || "System",
+        date_issued:
+          formData.date_issued || new Date().toISOString().split("T")[0],
+      };
+
+      // Submit to API
+      const newForm = await createForm(submissionData);
+
+      // Update state and reset form
+      setForms((prev) => [...prev, newForm]);
+      setFormData({
+        full_name: "",
+        phone_number: "",
+        address: "",
+        gender: "",
+        form_price: "",
+        reason: "",
+        issued_by: "System",
+        date_issued: new Date().toISOString().split("T")[0],
+      });
+      setShowAddModal(false);
+    } catch (error) {
+      console.error("Form submission error:", error);
+      alert(`Failed to create form: ${error.message}`);
+    }
   };
 
   const handleViewForm = (form: Form) => {
@@ -308,9 +367,6 @@ const Forms = () => {
                       Gender
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Loan Amount
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Form Price
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -338,9 +394,6 @@ const Forms = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                         {form.gender}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                        {formatCurrency(Number(form.loan_amount))}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                         {formatCurrency(Number(form.form_price))}
@@ -402,7 +455,7 @@ const Forms = () => {
 
           {/* Add Form Modal */}
           {showAddModal && (
-            <div className="fixed inset-0 bg-gray-900 bg-opacity-30 flex items-center justify-center p-4 z-50">
+            <div className="fixed inset-0 bg-gray-50  bg-opacity-20 flex items-center justify-center p-4 z-50">
               <div className="bg-white rounded-lg max-w-md w-full p-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Add New Form</h3>
@@ -468,7 +521,7 @@ const Forms = () => {
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          gender: e.target.value as "Male" | "Female" | "Other",
+                          gender: e.target.value as "Male" | "Female",
                         })
                       }
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -476,24 +529,22 @@ const Forms = () => {
                       <option value="">Select gender</option>
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
-                      <option value="Other">Other</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Loan Amount (TZS)
+                      Date Issued
                     </label>
                     <input
-                      type="number"
-                      value={formData.loan_amount}
+                      type="date"
+                      value={formData.date_issued}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          loan_amount: e.target.value,
+                          date_issued: e.target.value,
                         })
                       }
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter loan amount"
                     />
                   </div>
                   <div>
@@ -520,8 +571,8 @@ const Forms = () => {
                       !formData.phone_number ||
                       !formData.address ||
                       !formData.gender ||
-                      !formData.loan_amount ||
-                      !formData.form_price
+                      !formData.form_price ||
+                      !formData.date_issued
                     }
                   >
                     Save
@@ -539,7 +590,7 @@ const Forms = () => {
 
           {/* View Form Modal */}
           {showViewModal && selectedForm && (
-            <div className="fixed inset-0 bg-gray-900 bg-opacity-30 flex items-center justify-center p-4 z-50">
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
               <div className="bg-white rounded-lg max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center mb-6">
                   <h3 className="text-xl font-semibold">Form Details</h3>
@@ -588,14 +639,6 @@ const Forms = () => {
                         Gender
                       </label>
                       <p className="text-lg">{selectedForm.gender}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Loan Amount
-                      </label>
-                      <p className="text-lg">
-                        {formatCurrency(Number(selectedForm.loan_amount))}
-                      </p>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700">
@@ -673,7 +716,7 @@ const Forms = () => {
 
           {/* Reason Modal */}
           {showReasonModal && (
-            <div className="fixed inset-0 bg-gray-900 bg-opacity-30 flex items-center justify-center p-4 z-50">
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
               <div className="bg-white rounded-lg max-w-md w-full p-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">

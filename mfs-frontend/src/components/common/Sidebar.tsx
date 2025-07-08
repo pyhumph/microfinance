@@ -6,12 +6,10 @@ import {
   UserPlus,
   Calculator,
   FileText,
-  CheckSquare,
   DollarSign,
   HandCoins,
   Calendar,
   FileSpreadsheet,
-  CheckCircle,
   LogOut,
   X,
 } from "lucide-react";
@@ -86,7 +84,7 @@ const navigationItems = [
   // },
 ];
 
-const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
+const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
   const location = useLocation();
 
   return (

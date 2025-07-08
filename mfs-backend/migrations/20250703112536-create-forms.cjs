@@ -1,72 +1,68 @@
-'use strict';
+"use strict";
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   up: async (queryInterface, Sequelize) => {
-    await queryInterface.createTable('Forms', {
+    await queryInterface.createTable("forms", {
       id: {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
       form_number: {
         type: Sequelize.STRING,
         allowNull: false,
-        unique: true
+        unique: true,
       },
-      member_id: {
+      full_name: {
         type: Sequelize.STRING,
         allowNull: false,
-        references: {
-          model: 'Members',
-          key: 'member_id'
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT'
+      },
+      phone_number: {
+        type: Sequelize.STRING,
+        allowNull: false,
+      },
+      address: {
+        type: Sequelize.STRING,
+        allowNull: false,
+      },
+      gender: {
+        type: Sequelize.ENUM("Male", "Female"),
+        allowNull: false,
       },
       issued_by: {
         type: Sequelize.STRING,
-        allowNull: false
+        allowNull: false,
       },
       date_issued: {
         type: Sequelize.DATEONLY,
-        allowNull: false
+        allowNull: false,
       },
       form_price: {
         type: Sequelize.DECIMAL(10, 2),
-        allowNull: false
-      },
-      loan_amount: {
-        type: Sequelize.DECIMAL(10, 2),
-        allowNull: false
+        allowNull: false,
       },
       reason: {
         type: Sequelize.TEXT,
-        allowNull: true
+        allowNull: true,
       },
       status: {
-        type: Sequelize.ENUM('issued', 'returned', 'expired'),
-        defaultValue: 'issued'
-      },
-      file_path: {
-        type: Sequelize.STRING,
-        allowNull: true
+        type: Sequelize.ENUM("issued", "returned", "expired"),
+        defaultValue: "issued",
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
-
-    // Add index for member_id
-    await queryInterface.addIndex('Forms', ['member_id']);
   },
 
   down: async (queryInterface, Sequelize) => {
-    await queryInterface.dropTable('Forms');
-  }
+    await queryInterface.dropTable("forms");
+  },
 };
+
