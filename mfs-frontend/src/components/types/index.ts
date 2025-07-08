@@ -22,7 +22,58 @@ export interface Member {
     group_number: string;
     name: string;
   };
+  createdAt?: string;
+  updatedAt?: string;
 }
+
+export interface MemberFormData {
+  groupId: string;
+  memberId: string;
+  name: string;
+  gender: string;
+  dob: string;
+  phone: string;
+  address: string;
+  dateRegistered: string;
+}
+
+export interface GroupFormData {
+  number: string;
+  name: string;
+}
+
+export interface Form {
+  id: number;
+  form_number: string;
+  full_name: string;
+  phone_number: string;
+  address: string;
+  gender: "Male" | "Female" | "Other";
+  issued_by: string;
+  date_issued: string;
+  form_price: number;
+  loan_amount: number;
+  status: "issued" | "returned" | "expired";
+  reason?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateFormData {
+  full_name: string;
+  phone_number: string;
+  address: string;
+  gender: "Male" | "Female" | "Other" | "";
+  loan_amount: string | number;
+  form_price: string | number;
+  reason?: string;
+  issued_by?: string;
+}
+
+export type UpdateFormStatus = {
+  status: "issued" | "returned" | "expired";
+  reason?: string;
+};
 
 export interface GroupMember {
   id: number;
@@ -68,7 +119,6 @@ export interface CreateFormData {
   issued_by?: string;
   date_issued?: string;
 }
-export type UpdateFormStatus = "issued" | "returned" | "expired";
 
 export interface MemberOption {
   id: string;

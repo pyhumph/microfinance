@@ -5,8 +5,20 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         unique: true
       },
-      member_id: {
+      full_name: {
         type: DataTypes.STRING,
+        allowNull: false
+      },
+      phone_number: {
+        type: DataTypes.STRING,
+        allowNull: false
+      },
+      address: {
+        type: DataTypes.STRING,
+        allowNull: false
+      },
+      gender: {
+        type: DataTypes.ENUM('Male', 'Female', 'Other'),
         allowNull: false
       },
       issued_by: {
@@ -33,7 +45,6 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.ENUM('issued', 'returned', 'expired'),
         defaultValue: 'issued'
       }
-      // Remove file_path from here if not needed
     }, {
       hooks: {
         beforeValidate: async (form) => {
@@ -41,7 +52,6 @@ export default (sequelize, DataTypes) => {
             const lastForm = await Form.findOne({
               order: [['createdAt', 'DESC']],
             });
-            
             let nextNumber = 1;
             if (lastForm?.form_number) {
               const lastNumber = parseInt(lastForm.form_number.replace('FID', ''));
@@ -49,10 +59,8 @@ export default (sequelize, DataTypes) => {
                 nextNumber = lastNumber + 1;
               }
             }
-            
             form.form_number = `FID${nextNumber.toString().padStart(3, '0')}`;
           }
-          
           if (form.loan_amount) {
             const amount = parseFloat(form.loan_amount);
             if (amount <= 599999) {
@@ -66,14 +74,6 @@ export default (sequelize, DataTypes) => {
         }
       }
     });
-  
-    Form.associate = (models) => {
-      Form.belongsTo(models.Member, {
-        foreignKey: 'member_id',
-        targetKey: 'member_id',
-        as: 'member'
-      });
-    };
-  
+    // No associations, form is independent
     return Form;
-  };
+};

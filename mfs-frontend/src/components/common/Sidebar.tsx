@@ -24,64 +24,59 @@ interface SidebarProps {
 
 const navigationItems = [
   {
-    name: "Dashboard",
+    name: "Overview",
     href: "/",
     icon: Home,
-    roles: ["admin", "loan-officer"],
+  },
+  {
+    name: "Forms",
+    href: "/forms",
+    icon: FileText,
   },
   {
     name: "Members",
-    href: "/register-member",
+    href: "/members",
     icon: UserPlus,
-    roles: ["admin", "loan-officer"],
   },
   {
     name: "Groups",
     href: "/groups",
     icon: Users,
-    roles: ["admin", "loan-officer"],
   },
   {
     name: "Loan Calculator",
     href: "/loan-calculator",
     icon: Calculator,
-    roles: ["admin", "loan-officer"],
   },
-  {
-    name: "Form Management",
-    href: "/form-management",
-    icon: FileText,
-    roles: ["admin", "loan-officer"],
-  },
-  {
-    name: "Form Review",
-    href: "/form-review",
-    icon: CheckSquare,
-    roles: ["admin"],
-  },
+  // {
+  //   name: "Form Review",
+  //   href: "/form-review",
+  //   icon: CheckSquare,
+  // },
   {
     name: "Loan Application",
     href: "/approve-loan",
     icon: DollarSign,
-    roles: ["admin"],
   },
   {
     name: "Loan Collection",
     href: "/loan-collection",
     icon: HandCoins,
-    roles: ["admin", "loan-officer"],
   },
-  // {
-  //   name: "Daily Records",
-  //   href: "/daily-records",
-  //   icon: Calendar,
-  //   roles: ["admin", "loan-officer"],
-  // },
   {
     name: "Loan Records",
     href: "/loan-records",
     icon: FileSpreadsheet,
-    roles: ["admin", "loan-officer"],
+  },
+  {
+    name: "Daily Records",
+    href: "/daily-records",
+    icon: Calendar,
+  },
+  {
+    name: "Loan Calculator",
+    href: "/loan-calculator",
+    icon: Calculator,
   },
   // {
   //   name: "Fully Paid Loans",
@@ -93,10 +88,6 @@ const navigationItems = [
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
   const location = useLocation();
-
-  const filteredItems = navigationItems.filter((item) =>
-    item.roles.includes(userRole.toLowerCase())
-  );
 
   return (
     <>
@@ -127,7 +118,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, userRole }) => {
         </div>
 
         <nav className="mt-5 flex-1 px-2 space-y-1">
-          {filteredItems.map((item) => {
+          {navigationItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.href;
 

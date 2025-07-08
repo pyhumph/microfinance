@@ -7,7 +7,7 @@ import "react-toastify/dist/ReactToastify.css";
 import Dashboard from "./pages/Dashboard";
 import RegisterMember from "./pages/RegisterMember";
 import LoanCalculator from "./pages/LoanCalculator";
-import FormManagement from "./pages/FormManagement";
+import Forms from "./pages/Forms.tsx";
 import FormReview from "./pages/FormReview";
 import ApproveLoan from "./pages/ApproveLoan";
 import LoanCollection from "./pages/LoanCollection";
@@ -61,10 +61,10 @@ const App = () => (
               }
             />
             <Route
-              path="/form-management"
+              path="/forms"
               element={
                 // <ProtectedRoute>
-                <FormManagement />
+                <Forms />
                 // </ProtectedRoute>
               }
             />
