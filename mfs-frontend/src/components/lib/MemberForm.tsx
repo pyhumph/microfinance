@@ -1,36 +1,40 @@
-// components/members/MemberForm.tsx
 import { useState, useEffect } from "react";
 import { Button } from "../ui/Button";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Search, Users, X } from "lucide-react";
 import type { Group, Member } from "../types/index";
 import { createMember, updateMember } from "../api/memberApi";
+import { mockGroups } from "../api/mockData";
 
 interface MemberFormProps {
   member?: Member | null;
-  groups: Group[];
+  groups?: Group[];
   onCancel: () => void;
   onSuccess: () => void;
 }
 
 export const MemberForm = ({
   member,
-  groups,
+  groups = mockGroups,
   onCancel,
   onSuccess,
 }: MemberFormProps) => {
   const [formData, setFormData] = useState({
-    name: member?.name || "",
-    gender: member?.gender || "",
-    dob: member?.dob || "",
-    phone: member?.phone || "",
-    address: member?.address || "",
-    groupId: member?.groupId || "",
-    status: member?.status || "active",
+    name: "",
+    gender: "",
+    dob: "",
+    phone: "",
+    address: "",
+    groupId: "",
+    status: "active",
+    registrationDate: new Date().toISOString().split("T")[0],
   });
 
+  const [showGroupAssignment, setShowGroupAssignment] = useState(false);
+  const [groupSearchTerm, setGroupSearchTerm] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Initialize form data
   useEffect(() => {
     if (member) {
       setFormData({
@@ -41,19 +45,17 @@ export const MemberForm = ({
         address: member.address,
         groupId: member.groupId?.toString() || "",
         status: member.status,
-      });
-    } else {
-      setFormData({
-        name: "",
-        gender: "",
-        dob: "",
-        phone: "",
-        address: "",
-        groupId: "",
-        status: "active",
+        registrationDate:
+          member.registrationDate || new Date().toISOString().split("T")[0],
       });
     }
   }, [member]);
+
+  const filteredGroups = groups.filter(
+    (group) =>
+      group.name.toLowerCase().includes(groupSearchTerm.toLowerCase()) ||
+      group.group_number.toLowerCase().includes(groupSearchTerm.toLowerCase())
+  );
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -70,7 +72,7 @@ export const MemberForm = ({
     try {
       const memberData = {
         ...formData,
-        groupId: formData.groupId ? parseInt(formData.groupId) : undefined,
+        groupId: formData.groupId ? parseInt(formData.groupId) : null,
       };
 
       if (member) {
@@ -86,11 +88,24 @@ export const MemberForm = ({
     }
   };
 
+  const handleGroupSelect = (groupId: string) => {
+    setFormData((prev) => ({ ...prev, groupId }));
+    setShowGroupAssignment(false);
+  };
+
+  const selectedGroupName = groups.find(
+    (g) => g.id.toString() === formData.groupId
+  )?.name;
+
   return (
     <div className="bg-white shadow rounded-lg p-6">
       <div className="mb-6">
         <div className="flex items-center space-x-2 text-sm text-gray-500 mb-2">
-          <ArrowLeft className="h-4 w-4 cursor-pointer" onClick={onCancel} />
+          <ArrowLeft
+            className="h-4 w-4 cursor-pointer"
+            onClick={onCancel}
+            aria-label="Back"
+          />
           <span className="cursor-pointer" onClick={onCancel}>
             Member Management
           </span>
@@ -114,10 +129,14 @@ export const MemberForm = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {member && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="memberId"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Member No
               </label>
               <input
+                id="memberId"
                 type="text"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
                 value={member.member_id}
@@ -126,30 +145,46 @@ export const MemberForm = ({
             </div>
           )}
 
-          {/* <div>
+          <div className="md:col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Group
+              Group Assignment
             </label>
-            <select
-              name="groupId"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md"
-              value={formData.groupId}
-              onChange={handleChange}
-            >
-              <option value="">Select Group</option>
-              {groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.group_number} - {group.name}
-                </option>
-              ))}
-            </select>
-          </div> */}
+            {formData.groupId ? (
+              <div className="flex items-center space-x-2">
+                <span className="px-3 py-2 bg-blue-50 text-blue-800 rounded-md">
+                  {selectedGroupName || "Unknown Group"}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleGroupSelect("")}
+                >
+                  Change Group
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setShowGroupAssignment(true)}
+              >
+                <Users className="h-4 w-4 mr-2" />
+                Assign to Group
+              </Button>
+            )}
+          </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="name"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Full Name
             </label>
             <input
+              id="name"
               type="text"
               name="name"
               required
@@ -161,10 +196,14 @@ export const MemberForm = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="gender"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Gender
             </label>
             <select
+              id="gender"
               name="gender"
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
@@ -179,10 +218,14 @@ export const MemberForm = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="dob"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Date of Birth
             </label>
             <input
+              id="dob"
               type="date"
               name="dob"
               required
@@ -193,10 +236,14 @@ export const MemberForm = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="phone"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Phone Number
             </label>
             <input
+              id="phone"
               type="tel"
               name="phone"
               required
@@ -207,11 +254,15 @@ export const MemberForm = ({
             />
           </div>
 
-          <div className="md:col-span-1">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          <div className="md:col-span-2">
+            <label
+              htmlFor="address"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Address
             </label>
             <input
+              id="address"
               type="text"
               name="address"
               required
@@ -222,27 +273,15 @@ export const MemberForm = ({
             />
           </div>
 
-          {/* <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Status
-            </label>
-            <select
-              name="status"
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-md"
-              value={formData.status}
-              onChange={handleChange}
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div> */}
-
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="registrationDate"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Registration Date
             </label>
             <input
+              id="registrationDate"
               type="date"
               name="registrationDate"
               required
@@ -271,6 +310,59 @@ export const MemberForm = ({
           </Button>
         </div>
       </form>
+
+      {showGroupAssignment && (
+        <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Select Group</h3>
+              <button
+                onClick={() => setShowGroupAssignment(false)}
+                className="text-gray-500 hover:text-gray-700"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mb-4 relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search groups..."
+                className="pl-10 w-full p-2 border border-gray-300 rounded-md"
+                value={groupSearchTerm}
+                onChange={(e) => setGroupSearchTerm(e.target.value)}
+              />
+            </div>
+
+            <div className="max-h-60 overflow-y-auto">
+              {filteredGroups.length > 0 ? (
+                <ul className="space-y-2">
+                  {filteredGroups.map((group) => (
+                    <li key={group.id}>
+                      <button
+                        type="button"
+                        className="w-full text-left p-2 hover:bg-blue-50 rounded-md"
+                        onClick={() => handleGroupSelect(group.id.toString())}
+                      >
+                        <div className="font-medium">{group.name}</div>
+                        <div className="text-sm text-gray-500">
+                          {group.group_number}
+                        </div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center py-4 text-gray-500">
+                  No groups found
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

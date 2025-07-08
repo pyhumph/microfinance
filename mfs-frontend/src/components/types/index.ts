@@ -1,105 +1,110 @@
 // types/index.ts
 export interface Group {
+  id: number;
+  group_number: string;
+  name: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Member {
+  id: number;
+  member_id: string;
+  name: string;
+  gender: string;
+  dob: string;
+  phone: string;
+  address: string;
+  status: string;
+  groupId?: string;
+  group?: {
     id: number;
     group_number: string;
     name: string;
-    createdAt?: string;
-    updatedAt?: string;
-  }
-  
-  export interface Member {
-    id: number;
-    member_id: string;
-    name: string;
-    gender: string;
-    dob: string;
-    phone: string;
-    address: string;
-    status: string;
-    groupId?: string;
-    group?: {
-      id: number;
-      group_number: string;
-      name: string;
-    };
-  }
-  
-  export interface MemberFormData {
-    groupId: string;
-    memberId: string;
-    name: string;
-    gender: string;
-    dob: string;
-    phone: string;
-    address: string;
-    dateRegistered: string;
-  }
-  
-  export interface GroupFormData {
-    number: string;
-    name: string;
-  }
-  
-  export interface Form {
-    id: number;
-    form_number: string;
-    member_id: string;
-    issued_to: string;
-    issued_by: string;
-    date_issued: string;
-    form_price: number;
-    loan_amount: number;
-    status: 'issued' | 'returned' | 'expired';
-    reason?: string;
-  }
-  
-  export interface CreateFormData {
-    member_id: string;
-    loan_amount: string | number;
-    reason?: string;
-    issued_by?: string;
-    date_issued?: string;
-  }
-  export type UpdateFormStatus = 'issued' | 'returned' | 'expired';
+  };
+}
 
+export interface GroupMember {
+  id: number;
+  member_id: string;
+  name: string;
+  groupId: string;
+  group_name: string;
+}
 
-  export interface MemberOption {
-    id: string;
-    name: string;
-  }
+export interface MemberFormData {
+  groupId: string;
+  memberId: string;
+  name: string;
+  gender: string;
+  dob: string;
+  phone: string;
+  address: string;
+  dateRegistered: string;
+}
 
+export interface GroupFormData {
+  number: string;
+  name: string;
+}
 
-  export interface Loan {
-    id: number;
-    loan_number: string;
-    member_id: string;
-    member_name: string;
-    principal_amount: number;
-    processing_fee: number;
-    interest_rate: number;
-    expected_payment: number;
-    disbursed_date: string;
-    repayment_start_date: string;
-    duration_weeks: number;
-    status: 'pending' | 'active' | 'completed';
-    issued_by: string;
-    reason?: string;
-    createdAt?: string;
-    updatedAt?: string;
-  }
+export interface Form {
+  id: number;
+  form_number: string;
+  member_id: string;
+  issued_to: string;
+  issued_by: string;
+  date_issued: string;
+  form_price: number;
+  loan_amount: number;
+  status: "issued" | "returned" | "expired";
+  reason?: string;
+}
 
+export interface CreateFormData {
+  member_id: string;
+  loan_amount: string | number;
+  reason?: string;
+  issued_by?: string;
+  date_issued?: string;
+}
+export type UpdateFormStatus = "issued" | "returned" | "expired";
 
-  export interface LoanFormData {
-    memberNumber: string;
-    memberName: string;
-    amount: string;
-    reason: string;
-    repaymentStartDate: string;
-    processingFee: number;
-    interest: number;
-    totalPayment: number;
-    paymentSchedule: PaymentScheduleItem[];
-  }
+export interface MemberOption {
+  id: string;
+  name: string;
+}
+
+export interface Loan {
+  id: number;
+  loan_number: string;
+  member_id: string;
+  member_name: string;
+  principal_amount: number;
+  processing_fee: number;
+  interest_rate: number;
+  expected_payment: number;
+  disbursed_date: string;
+  repayment_start_date: string;
+  duration_weeks: number;
+  status: "pending" | "active" | "completed";
+  issued_by: string;
+  reason?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface LoanFormData {
+  memberNumber: string;
+  memberName: string;
+  amount: string;
+  reason: string;
+  repaymentStartDate: string;
+  processingFee: number;
+  interest: number;
+  totalPayment: number;
+  paymentSchedule: PaymentScheduleItem[];
+}
 
 export interface PaymentScheduleItem {
   week: number;
@@ -115,7 +120,7 @@ export interface PaymentRecord {
   amount_due: number;
   amount_paid: number;
   payment_date?: string;
-  status: 'pending' | 'paid' | 'overdue';
+  status: "pending" | "paid" | "overdue";
   collector_id?: string;
   collector_name?: string;
 }

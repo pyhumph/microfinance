@@ -1,4 +1,3 @@
-// components/pages/MemberManagement.tsx
 import React, { useState, useCallback } from "react";
 import Layout from "../components/common/Layout";
 import { Plus, Users, Search, X } from "lucide-react";
@@ -7,13 +6,16 @@ import { MembersTable } from "../components/lib/MembersTable";
 import { MemberForm } from "../components/lib/MemberForm";
 import { useGroups } from "../components/hooks/useGroups";
 import { useMembers } from "../components/hooks/useMember";
+import { Input } from "../components/ui/Input";
+import type { Member } from "../types/index";
 
 const MemberManagement = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [memberIdFilter, setMemberIdFilter] = useState("");
-  const [editingMember, setEditingMember] = useState(null);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const { groups } = useGroups();
 
@@ -28,15 +30,43 @@ const MemberManagement = () => {
     getGroupName,
     getStatusColor,
     refreshMembers,
-  } = useMembers(groups, searchQuery, memberIdFilter);
+  } = useMembers({ groups, searchQuery, memberIdFilter });
 
   const handleMemberSuccess = useCallback(() => {
     refreshMembers();
+    setError(null);
   }, [refreshMembers]);
+
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query);
+  }, []);
+
+  const handleFilter = useCallback((filter: string) => {
+    setMemberIdFilter(filter);
+  }, []);
+
+  const handleDelete = useCallback(
+    async (id: number) => {
+      try {
+        await handleDeleteMember(id);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Failed to delete member"
+        );
+      }
+    },
+    [handleDeleteMember]
+  );
 
   return (
     <Layout userRole={userRole}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {error && (
+          <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-md">
+            {error}
+          </div>
+        )}
+
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
@@ -46,8 +76,11 @@ const MemberManagement = () => {
           </div>
           <div className="flex space-x-3">
             <Button
-              onClick={() => setShowMemberModal(true)}
-              className="flex items-center border border-white/20 hover:border-blue-300/30 bg-white/80 hover:bg-blue-50/70 backdrop-blur-sm transition-all duration-200 shadow-sm hover:shadow-md"
+              onClick={() => {
+                setEditingMember(null);
+                setShowMemberModal(true);
+              }}
+              className="flex items-center border border-blue-500 hover:border-blue-700 hover:bg-blue-50 transition-colors duration-200"
             >
               <Plus className="h-4 w-4 mr-2" />
               Register Member
@@ -57,22 +90,23 @@ const MemberManagement = () => {
 
         <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              className="pl-10 w-full p-2 border border-gray-300 rounded-md"
-              placeholder="Search members by name, phone, or group..."
+            <Input
+              id="memberSearch"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                handleSearch(e.target.value)
+              }
+              placeholder="Search members by name, phone, or group..."
             />
+            <Search className="absolute right-3 top-3 h-4 w-4 text-gray-400" />
           </div>
           <div className="relative">
-            <input
-              type="text"
-              className="w-full p-2 border border-gray-300 rounded-md"
-              placeholder="Filter by Member No (e.g., MID001)"
+            <Input
               value={memberIdFilter}
-              onChange={(e) => setMemberIdFilter(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                handleFilter(e.target.value)
+              }
+              placeholder="Filter by Member No (e.g., MID001)"
             />
           </div>
         </div>
@@ -87,11 +121,11 @@ const MemberManagement = () => {
               members={paginatedMembers}
               currentPage={currentMemberPage}
               totalPages={memberPages}
-              onEdit={(member) => {
+              onEdit={(member: Member) => {
                 setEditingMember(member);
                 setShowMemberModal(true);
               }}
-              onDelete={handleDeleteMember}
+              onDelete={handleDelete}
               onPageChange={handleMemberPageChange}
               getGroupName={getGroupName}
               getStatusColor={getStatusColor}
@@ -112,6 +146,7 @@ const MemberManagement = () => {
                     setEditingMember(null);
                   }}
                   className="text-blue-500 hover:text-blue-700"
+                  aria-label="Close modal"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -124,11 +159,7 @@ const MemberManagement = () => {
                     setShowMemberModal(false);
                     setEditingMember(null);
                   }}
-                  onSuccess={() => {
-                    setShowMemberModal(false);
-                    setEditingMember(null);
-                    handleMemberSuccess();
-                  }}
+                  onSuccess={handleMemberSuccess}
                 />
               </div>
             </div>
