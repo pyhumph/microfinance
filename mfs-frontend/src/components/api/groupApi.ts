@@ -1,4 +1,4 @@
-// api/groupsApi.ts
+// api/groupApi.ts
 import axios from "axios";
 import type { Group } from "../types";
 
@@ -28,13 +28,18 @@ export const getGroups = async (): Promise<Group[]> => {
   return response.data;
 };
 
-export const createGroup = async (name: string): Promise<Group> => {
-  const response = await groupsApi.post("/", { name });
+export const getGroupById = async (id: number): Promise<Group> => {
+  const response = await groupsApi.get(`/${id}`);
   return response.data;
 };
 
-export const updateGroup = async (id: number, name: string): Promise<Group> => {
-  const response = await groupsApi.put(`/${id}`, { name });
+export const createGroup = async (groupData: Omit<Group, "id" | "group_number" | "createdAt" | "updatedAt">): Promise<Group> => {
+  const response = await groupsApi.post("/", groupData);
+  return response.data;
+};
+
+export const updateGroup = async (id: number, groupData: Partial<Group>): Promise<Group> => {
+  const response = await groupsApi.put(`/${id}`, groupData);
   return response.data;
 };
 

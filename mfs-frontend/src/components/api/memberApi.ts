@@ -46,3 +46,13 @@ export const searchMembers = async (query: string): Promise<Member[]> => {
   const response = await membersApi.get("/search", { params: { query } });
   return response.data;
 };
+
+export const addMemberToGroup = async (memberId: number, groupId: number): Promise<Member> => {
+  const response = await membersApi.post("/add-to-group", { memberId, groupId });
+  return response.data;
+};
+
+export const removeMemberFromGroup = async (memberId: number): Promise<Member> => {
+  const response = await membersApi.delete(`/${memberId}/group`);
+  return response.data;
+};

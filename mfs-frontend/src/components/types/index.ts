@@ -16,13 +16,15 @@ export interface Member {
   phone: string;
   address: string;
   status: string;
-  groupId?: string;
+  registrationDate: string;
+  groupId?: number;
   group?: {
     id: number;
     group_number: string;
     name: string;
     createdAt?: string;
     updatedAt?: string;
+  };
 }
   
 export interface MemberFormData {

@@ -103,7 +103,7 @@
 
 // src/components/hooks/useMember.ts
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { mockMembers } from "../api/mockData";
+import { getMembers, deleteMember, searchMembers } from "../api/memberApi";
 import type { Member, Group } from "../types/index";
 
 interface UseMembersParams {
@@ -123,22 +123,23 @@ export const useMembers = ({
   const [error, setError] = useState<string | null>(null);
   const itemsPerPage = 10;
 
-  // Initialize with mock data
+  // Initialize with real API data
   useEffect(() => {
+    fetchMembers();
+  }, []);
+
+  const fetchMembers = useCallback(async () => {
     setLoading(true);
     setError(null);
-
-    const timer = setTimeout(() => {
-      try {
-        setMembers([...mockMembers]);
-      } catch (err) {
-        setError("Failed to load members data");
-      } finally {
-        setLoading(false);
-      }
-    }, 500);
-
-    return () => clearTimeout(timer);
+    try {
+      const data = await getMembers();
+      setMembers(data);
+      setFilteredMembers(data);
+    } catch (err) {
+      setError("Failed to load members data");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   // Filter members based on search query
@@ -171,16 +172,8 @@ export const useMembers = ({
   const totalPages = Math.ceil(filteredMembers.length / itemsPerPage);
 
   const refreshMembers = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    try {
-      setMembers([...(mockMembers as unknown as Member[])]);
-    } catch (err) {
-      setError("Failed to refresh members data");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    fetchMembers();
+  }, [fetchMembers]);
 
   const handleMemberPageChange = useCallback((page: number) => {
     setCurrentPage(page);
@@ -189,14 +182,14 @@ export const useMembers = ({
   const handleDeleteMember = useCallback(async (memberId: number) => {
     try {
       setLoading(true);
-      // In a real app, you would call delete API here
-      setMembers((prev) => prev.filter((m) => m.id !== memberId));
+      await deleteMember(memberId);
+      await fetchMembers(); // Refresh the list after deletion
     } catch (err) {
       setError("Failed to delete member");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchMembers]);
 
   const getGroupName = useCallback(
     (groupId: number | null) => {

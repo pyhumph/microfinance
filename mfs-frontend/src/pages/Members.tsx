@@ -1,170 +1,471 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import Layout from "../components/common/Layout";
-import { Plus, Users, Search, X } from "lucide-react";
-import { Button } from "../components/ui/Button";
-import { MembersTable } from "../components/lib/MembersTable";
-import { MemberForm } from "../components/lib/MemberForm";
+import { Plus, Search, X, Edit, Trash2, UserPlus, ChevronLeft, ChevronRight } from "lucide-react";
 import { useGroups } from "../components/hooks/useGroups";
 import { useMembers } from "../components/hooks/useMember";
-import { Input } from "../components/ui/Input";
-import type { Member } from "../types/index";
+import type { Member } from "../components/types/index";
+import { getMembers, searchMembers, addMemberToGroup } from "../components/api/memberApi";
 
 const MemberManagement = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
   const [showMemberModal, setShowMemberModal] = useState(false);
+  const [showAddToGroupModal, setShowAddToGroupModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [memberIdFilter, setMemberIdFilter] = useState("");
+  const [searchSuggestions, setSearchSuggestions] = useState<Member[]>([]);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [selectedMemberForGroup, setSelectedMemberForGroup] = useState<Member | null>(null);
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [filteredMembers, setFilteredMembers] = useState<Member[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
 
   const { groups } = useGroups();
 
   const {
-    members,
-    currentMemberPage,
-    memberPages,
-    paginatedMembers,
-    filteredMembers,
-    handleMemberPageChange,
     handleDeleteMember,
     getGroupName,
     getStatusColor,
-    refreshMembers,
-  } = useMembers({ groups, searchQuery, memberIdFilter });
+  } = useMembers({ groups, searchQuery: "", memberIdFilter: "" });
 
-  const handleMemberSuccess = useCallback(() => {
-    refreshMembers();
-    setError(null);
-  }, [refreshMembers]);
-
-  const handleSearch = useCallback((query: string) => {
-    setSearchQuery(query);
+  // Fetch members on component mount
+  useEffect(() => {
+    fetchMembers();
   }, []);
 
-  const handleFilter = useCallback((filter: string) => {
-    setMemberIdFilter(filter);
-  }, []);
+  // Filter members based on search query
+  useEffect(() => {
+    if (searchQuery) {
+      const suggestions = members
+        .filter(
+          (member) =>
+            member.member_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            member.name.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+        .slice(0, 5);
+      setSearchSuggestions(suggestions);
+    } else {
+      setSearchSuggestions([]);
+    }
+  }, [searchQuery, members]);
+
+  const fetchMembers = async () => {
+    setLoading(true);
+    try {
+      const data = await getMembers();
+      setMembers(data);
+      setFilteredMembers(data);
+    } catch (error) {
+      console.error('Error fetching members:', error);
+      setError('Failed to fetch members');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearch = async (selectedMember?: Member) => {
+    if (selectedMember) {
+      setSearchQuery(`${selectedMember.member_id} - ${selectedMember.name}`);
+      setFilteredMembers([selectedMember]);
+      setSearchSuggestions([]);
+      setCurrentPage(1);
+    } else if (searchQuery.trim()) {
+      setLoading(true);
+      try {
+        const results = await searchMembers(searchQuery);
+        setFilteredMembers(results);
+        setCurrentPage(1);
+      } catch (error) {
+        console.error('Error searching members:', error);
+        setError('Failed to search members');
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchQuery("");
+    setSearchSuggestions([]);
+    setFilteredMembers(members);
+    setCurrentPage(1);
+  };
+
+
 
   const handleDelete = useCallback(
     async (id: number) => {
       try {
         await handleDeleteMember(id);
+        await fetchMembers(); // Refresh the list
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed to delete member"
+          err instanceof Error ? err.message : "Failed to delete member",
         );
       }
     },
-    [handleDeleteMember]
+    [handleDeleteMember],
   );
+
+  const handleAddToGroup = useCallback(async () => {
+    if (!selectedMemberForGroup || !selectedGroupId) {
+      setError("Please select both member and group");
+      return;
+    }
+
+    try {
+      await addMemberToGroup(selectedMemberForGroup.id, parseInt(selectedGroupId));
+      await fetchMembers(); // Refresh the list
+      setShowAddToGroupModal(false);
+      setSelectedMemberForGroup(null);
+      setSelectedGroupId("");
+    } catch {
+      setError("Failed to add member to group");
+    }
+  }, [selectedMemberForGroup, selectedGroupId, fetchMembers]);
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  // Pagination
+  const totalPages = Math.ceil(filteredMembers.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentMembers = filteredMembers.slice(startIndex, endIndex);
 
   return (
     <Layout userRole={userRole}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {error && (
-          <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-md">
-            {error}
-          </div>
-        )}
+      <div className="min-h-screen bg-gray-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          {error && (
+            <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-md">
+              {error}
+            </div>
+          )}
 
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
               Member Management
             </h1>
-            <p className="text-gray-600">View and manage all members</p>
+            <p className="text-gray-600">
+              View and manage all members
+            </p>
           </div>
-          <div className="flex space-x-3">
-            <Button
-              onClick={() => {
-                setEditingMember(null);
-                setShowMemberModal(true);
-              }}
-              className="flex items-center border border-blue-500 hover:border-blue-700 hover:bg-blue-50 transition-colors duration-200"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Register Member
-            </Button>
-          </div>
-        </div>
 
-        <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="relative">
-            <Input
-              id="memberSearch"
-              value={searchQuery}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                handleSearch(e.target.value)
-              }
-              placeholder="Search members by name, phone, or group..."
-            />
-            <Search className="absolute right-3 top-3 h-4 w-4 text-gray-400" />
-          </div>
-          <div className="relative">
-            <Input
-              value={memberIdFilter}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                handleFilter(e.target.value)
-              }
-              placeholder="Filter by Member No (e.g., MID001)"
-            />
-          </div>
-        </div>
-
-        <div className="bg-white shadow rounded-lg overflow-hidden">
-          <div className="p-6">
-            <h2 className="text-lg font-semibold mb-4 flex items-center">
-              <Users className="h-5 w-5 mr-2" />
-              All Members ({filteredMembers.length})
-            </h2>
-            <MembersTable
-              members={paginatedMembers}
-              currentPage={currentMemberPage}
-              totalPages={memberPages}
-              onEdit={(member: Member) => {
-                setEditingMember(member);
-                setShowMemberModal(true);
-              }}
-              onDelete={handleDelete}
-              onPageChange={handleMemberPageChange}
-              getGroupName={getGroupName}
-              getStatusColor={getStatusColor}
-            />
-          </div>
-        </div>
-
-        {showMemberModal && (
-          <div className="fixed inset-0 bg-blue-50/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white/95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-blue-100/40">
-              <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
-                <h3 className="text-lg font-semibold text-blue-800">
-                  {editingMember ? "Edit Member" : "Register New Member"}
-                </h3>
+          {/* Controls */}
+          <div className="bg-white rounded-lg shadow-sm mb-6 p-6">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+              {/* Search and Add Button */}
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <input
+                      type="text"
+                      placeholder="Search by Member ID or Name..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                      className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={clearSearch}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  {searchSuggestions.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg mt-1 shadow-lg z-10">
+                      {searchSuggestions.map((suggestion) => (
+                        <div
+                          key={suggestion.id}
+                          onClick={() => handleSearch(suggestion)}
+                          className="px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                        >
+                          <div className="font-medium">
+                            {suggestion.member_id}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            {suggestion.name}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <button
                   onClick={() => {
-                    setShowMemberModal(false);
                     setEditingMember(null);
+                    setShowMemberModal(true);
                   }}
-                  className="text-blue-500 hover:text-blue-700"
-                  aria-label="Close modal"
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
                 >
-                  <X className="h-5 w-5" />
+                  <Plus className="h-4 w-4" />
+                  Register Member
                 </button>
-              </div>
-              <div className="p-4 bg-white/95">
-                <MemberForm
-                  member={editingMember}
-                  groups={groups}
-                  onCancel={() => {
-                    setShowMemberModal(false);
-                    setEditingMember(null);
-                  }}
-                  onSuccess={handleMemberSuccess}
-                />
               </div>
             </div>
           </div>
-        )}
+
+          {/* Loading State */}
+          {loading && (
+            <div className="text-center py-8">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <p className="mt-2 text-gray-600">Loading...</p>
+            </div>
+          )}
+
+          {/* Table */}
+          {!loading && (
+            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Member ID
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Full Name
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Phone Number
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Gender
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Birth Date
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Registration Date
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Address
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Group
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {currentMembers.map((member) => (
+                      <tr key={member.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
+                          {member.member_id}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {member.name}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {member.phone}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900 capitalize">
+                          {member.gender}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {formatDate(member.dob)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {formatDate(member.registrationDate)}
+                        </td>
+                        <td className="px-6 py-4 text-gray-900">
+                          {member.address}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {getGroupName(member.groupId || null)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(member.status)}`}
+                          >
+                            {member.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setSelectedMemberForGroup(member);
+                                setShowAddToGroupModal(true);
+                              }}
+                              className="text-green-600 hover:text-green-900 flex items-center gap-1"
+                            >
+                              <UserPlus className="h-4 w-4" />
+                              Add to Group
+                            </button>
+                            <button
+                              onClick={() => {
+                                setEditingMember(member);
+                                setShowMemberModal(true);
+                              }}
+                              className="text-blue-600 hover:text-blue-900 flex items-center gap-1"
+                            >
+                              <Edit className="h-4 w-4" />
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDelete(member.id)}
+                              className="text-red-600 hover:text-red-900 flex items-center gap-1"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination */}
+              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                <div className="text-sm text-gray-700">
+                  Showing {startIndex + 1} to{" "}
+                  {Math.min(endIndex, filteredMembers.length)} of{" "}
+                  {filteredMembers.length} results
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(prev - 1, 1))
+                    }
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="px-4 py-2 text-sm text-gray-700">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Add to Group Modal */}
+          {showAddToGroupModal && selectedMemberForGroup && (
+            <div className="fixed inset-0 bg-gray-50 bg-opacity-20 flex items-center justify-center p-4 z-50">
+              <div className="bg-white rounded-lg max-w-md w-full p-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-semibold">Add Member to Group</h3>
+                  <button
+                    onClick={() => {
+                      setShowAddToGroupModal(false);
+                      setSelectedMemberForGroup(null);
+                      setSelectedGroupId("");
+                    }}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Member
+                    </label>
+                    <p className="text-gray-900 font-medium">
+                      {selectedMemberForGroup.member_id} - {selectedMemberForGroup.name}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Select Group
+                    </label>
+                    <select
+                      value={selectedGroupId}
+                      onChange={(e) => setSelectedGroupId(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="">Select a group</option>
+                      {groups.map((group) => (
+                        <option key={group.id} value={group.id}>
+                          {group.group_number} - {group.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="flex gap-3 mt-6">
+                  <button
+                    onClick={handleAddToGroup}
+                    className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors"
+                    disabled={!selectedGroupId}
+                  >
+                    Add to Group
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowAddToGroupModal(false);
+                      setSelectedMemberForGroup(null);
+                      setSelectedGroupId("");
+                    }}
+                    className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Member Form Modal */}
+          {showMemberModal && (
+            <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
+              <div className="bg-white/95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-blue-100/40">
+                <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
+                  <h3 className="text-lg font-semibold text-blue-800">
+                    {editingMember ? "Edit Member" : "Register New Member"}
+                  </h3>
+                  <button
+                    onClick={() => {
+                      setShowMemberModal(false);
+                      setEditingMember(null);
+                    }}
+                    className="text-blue-500 hover:text-blue-700"
+                    aria-label="Close modal"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                <div className="p-4 bg-white/95">
+                  {/* MemberForm component would go here */}
+                  <div className="text-center py-8">
+                    <p className="text-gray-600">Member form component will be implemented here</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </Layout>
   );
