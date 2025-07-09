@@ -1,10 +1,27 @@
 import React, { useState, useCallback, useEffect } from "react";
 import Layout from "../components/common/Layout";
-import { Plus, Search, X, Edit, Trash2, UserPlus, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Plus,
+  Search,
+  X,
+  Trash2,
+  UserPlus,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  Phone,
+  MapPin,
+  User,
+} from "lucide-react";
 import { useGroups } from "../components/hooks/useGroups";
 import { useMembers } from "../components/hooks/useMember";
 import type { Member } from "../components/types/index";
-import { getMembers, searchMembers, addMemberToGroup } from "../components/api/memberApi";
+import {
+  getMembers,
+  searchMembers,
+  addMemberToGroup,
+  createMember,
+} from "../components/api/memberApi";
 
 const MemberManagement = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
@@ -13,7 +30,8 @@ const MemberManagement = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchSuggestions, setSearchSuggestions] = useState<Member[]>([]);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
-  const [selectedMemberForGroup, setSelectedMemberForGroup] = useState<Member | null>(null);
+  const [selectedMemberForGroup, setSelectedMemberForGroup] =
+    useState<Member | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -22,13 +40,24 @@ const MemberManagement = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
 
+  // Member form state
+  const [memberFormData, setMemberFormData] = useState({
+    member_id: "",
+    name: "",
+    phone: "",
+    address: "",
+    gender: "",
+    dob: "",
+    registrationDate: new Date().toISOString().split("T")[0],
+  });
+
   const { groups } = useGroups();
 
-  const {
-    handleDeleteMember,
-    getGroupName,
-    getStatusColor,
-  } = useMembers({ groups, searchQuery: "", memberIdFilter: "" });
+  const { handleDeleteMember, getGroupName, getStatusColor } = useMembers({
+    groups,
+    searchQuery: "",
+    memberIdFilter: "",
+  });
 
   // Fetch members on component mount
   useEffect(() => {
@@ -41,8 +70,10 @@ const MemberManagement = () => {
       const suggestions = members
         .filter(
           (member) =>
-            member.member_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            member.name.toLowerCase().includes(searchQuery.toLowerCase())
+            member.member_id
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase()) ||
+            member.name.toLowerCase().includes(searchQuery.toLowerCase()),
         )
         .slice(0, 5);
       setSearchSuggestions(suggestions);
@@ -58,8 +89,8 @@ const MemberManagement = () => {
       setMembers(data);
       setFilteredMembers(data);
     } catch (error) {
-      console.error('Error fetching members:', error);
-      setError('Failed to fetch members');
+      console.error("Error fetching members:", error);
+      setError("Failed to fetch members");
     } finally {
       setLoading(false);
     }
@@ -78,8 +109,8 @@ const MemberManagement = () => {
         setFilteredMembers(results);
         setCurrentPage(1);
       } catch (error) {
-        console.error('Error searching members:', error);
-        setError('Failed to search members');
+        console.error("Error searching members:", error);
+        setError("Failed to search members");
       } finally {
         setLoading(false);
       }
@@ -93,7 +124,55 @@ const MemberManagement = () => {
     setCurrentPage(1);
   };
 
+  const handleAddMember = async () => {
+    try {
+      // Validate form data
+      if (
+        !memberFormData.member_id ||
+        !memberFormData.name ||
+        !memberFormData.phone ||
+        !memberFormData.address ||
+        !memberFormData.gender ||
+        !memberFormData.dob
+      ) {
+        alert("Please fill in all required fields");
+        return;
+      }
 
+      // Create member data
+      const newMemberData = {
+        member_id: memberFormData.member_id,
+        name: memberFormData.name,
+        phone: memberFormData.phone,
+        address: memberFormData.address,
+        gender: memberFormData.gender,
+        dob: memberFormData.dob,
+        registrationDate: memberFormData.registrationDate,
+        status: "active",
+      };
+
+      // Submit to API
+      const newMember = await createMember(newMemberData);
+
+      // Update state and reset form
+      setMembers((prev) => [...prev, newMember]);
+      setMemberFormData({
+        member_id: "",
+        name: "",
+        phone: "",
+        address: "",
+        gender: "",
+        dob: "",
+        registrationDate: new Date().toISOString().split("T")[0],
+      });
+      setShowMemberModal(false);
+    } catch (error) {
+      console.error("Member creation error:", error);
+      alert(
+        `Failed to create member: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
+    }
+  };
 
   const handleDelete = useCallback(
     async (id: number) => {
@@ -116,7 +195,10 @@ const MemberManagement = () => {
     }
 
     try {
-      await addMemberToGroup(selectedMemberForGroup.id, parseInt(selectedGroupId));
+      await addMemberToGroup(
+        selectedMemberForGroup.id,
+        parseInt(selectedGroupId),
+      );
       await fetchMembers(); // Refresh the list
       setShowAddToGroupModal(false);
       setSelectedMemberForGroup(null);
@@ -127,10 +209,10 @@ const MemberManagement = () => {
   }, [selectedMemberForGroup, selectedGroupId, fetchMembers]);
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
@@ -155,9 +237,7 @@ const MemberManagement = () => {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
               Member Management
             </h1>
-            <p className="text-gray-600">
-              View and manage all members
-            </p>
+            <p className="text-gray-600">View and manage all members</p>
           </div>
 
           {/* Controls */}
@@ -173,7 +253,7 @@ const MemberManagement = () => {
                       placeholder="Search by Member ID or Name..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                      onKeyPress={(e) => e.key === "Enter" && handleSearch()}
                       className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64"
                     />
                     {searchQuery && (
@@ -306,27 +386,17 @@ const MemberManagement = () => {
                                 setSelectedMemberForGroup(member);
                                 setShowAddToGroupModal(true);
                               }}
-                              className="text-green-600 hover:text-green-900 flex items-center gap-1"
+                              className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+                              title="Add to Group"
                             >
                               <UserPlus className="h-4 w-4" />
-                              Add to Group
-                            </button>
-                            <button
-                              onClick={() => {
-                                setEditingMember(member);
-                                setShowMemberModal(true);
-                              }}
-                              className="text-blue-600 hover:text-blue-900 flex items-center gap-1"
-                            >
-                              <Edit className="h-4 w-4" />
-                              Edit
                             </button>
                             <button
                               onClick={() => handleDelete(member.id)}
-                              className="text-red-600 hover:text-red-900 flex items-center gap-1"
+                              className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
+                              title="Delete"
                             >
                               <Trash2 className="h-4 w-4" />
-                              Delete
                             </button>
                           </div>
                         </td>
@@ -372,66 +442,71 @@ const MemberManagement = () => {
 
           {/* Add to Group Modal */}
           {showAddToGroupModal && selectedMemberForGroup && (
-            <div className="fixed inset-0 bg-gray-50 bg-opacity-20 flex items-center justify-center p-4 z-50">
-              <div className="bg-white rounded-lg max-w-md w-full p-6">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold">Add Member to Group</h3>
+            <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
+              <div className="bg-white/95 rounded-lg shadow-xl max-w-md w-full border border-blue-100/40">
+                <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
+                  <h3 className="text-lg font-semibold text-blue-800">
+                    Add Member to Group
+                  </h3>
                   <button
                     onClick={() => {
                       setShowAddToGroupModal(false);
                       setSelectedMemberForGroup(null);
                       setSelectedGroupId("");
                     }}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-blue-500 hover:text-blue-700"
                   >
                     <X className="h-6 w-6" />
                   </button>
                 </div>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Member
-                    </label>
-                    <p className="text-gray-900 font-medium">
-                      {selectedMemberForGroup.member_id} - {selectedMemberForGroup.name}
-                    </p>
+                <div className="p-4 bg-white/95">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Member
+                      </label>
+                      <p className="text-gray-900 font-medium">
+                        {selectedMemberForGroup.member_id} -{" "}
+                        {selectedMemberForGroup.name}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Select Group
+                      </label>
+                      <select
+                        value={selectedGroupId}
+                        onChange={(e) => setSelectedGroupId(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      >
+                        <option value="">Select a group</option>
+                        {groups.map((group) => (
+                          <option key={group.id} value={group.id}>
+                            {group.group_number} - {group.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Select Group
-                    </label>
-                    <select
-                      value={selectedGroupId}
-                      onChange={(e) => setSelectedGroupId(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  <div className="flex gap-3 mt-6">
+                    <button
+                      onClick={handleAddToGroup}
+                      className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors"
+                      disabled={!selectedGroupId}
                     >
-                      <option value="">Select a group</option>
-                      {groups.map((group) => (
-                        <option key={group.id} value={group.id}>
-                          {group.group_number} - {group.name}
-                        </option>
-                      ))}
-                    </select>
+                      Add to Group
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowAddToGroupModal(false);
+                        setSelectedMemberForGroup(null);
+                        setSelectedGroupId("");
+                      }}
+                      className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
                   </div>
-                </div>
-                <div className="flex gap-3 mt-6">
-                  <button
-                    onClick={handleAddToGroup}
-                    className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors"
-                    disabled={!selectedGroupId}
-                  >
-                    Add to Group
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowAddToGroupModal(false);
-                      setSelectedMemberForGroup(null);
-                      setSelectedGroupId("");
-                    }}
-                    className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
                 </div>
               </div>
             </div>
@@ -457,9 +532,172 @@ const MemberManagement = () => {
                   </button>
                 </div>
                 <div className="p-4 bg-white/95">
-                  {/* MemberForm component would go here */}
-                  <div className="text-center py-8">
-                    <p className="text-gray-600">Member form component will be implemented here</p>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Member ID
+                        </label>
+                        <div className="relative">
+                          <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <input
+                            type="text"
+                            value={memberFormData.member_id}
+                            onChange={(e) =>
+                              setMemberFormData({
+                                ...memberFormData,
+                                member_id: e.target.value,
+                              })
+                            }
+                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Enter member ID"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Full Name
+                        </label>
+                        <input
+                          type="text"
+                          value={memberFormData.name}
+                          onChange={(e) =>
+                            setMemberFormData({
+                              ...memberFormData,
+                              name: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="Enter full name"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Phone Number
+                        </label>
+                        <div className="relative">
+                          <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <input
+                            type="tel"
+                            value={memberFormData.phone}
+                            onChange={(e) =>
+                              setMemberFormData({
+                                ...memberFormData,
+                                phone: e.target.value,
+                              })
+                            }
+                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="+255 XXX XXX XXX"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Gender
+                        </label>
+                        <select
+                          value={memberFormData.gender}
+                          onChange={(e) =>
+                            setMemberFormData({
+                              ...memberFormData,
+                              gender: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                          <option value="">Select gender</option>
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Address
+                      </label>
+                      <div className="relative">
+                        <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <input
+                          type="text"
+                          value={memberFormData.address}
+                          onChange={(e) =>
+                            setMemberFormData({
+                              ...memberFormData,
+                              address: e.target.value,
+                            })
+                          }
+                          className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="Enter address"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Date of Birth
+                        </label>
+                        <div className="relative">
+                          <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <input
+                            type="date"
+                            value={memberFormData.dob}
+                            onChange={(e) =>
+                              setMemberFormData({
+                                ...memberFormData,
+                                dob: e.target.value,
+                              })
+                            }
+                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Registration Date
+                        </label>
+                        <div className="relative">
+                          <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <input
+                            type="date"
+                            value={memberFormData.registrationDate}
+                            onChange={(e) =>
+                              setMemberFormData({
+                                ...memberFormData,
+                                registrationDate: e.target.value,
+                              })
+                            }
+                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-3 mt-6">
+                    <button
+                      onClick={handleAddMember}
+                      className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+                      disabled={
+                        !memberFormData.member_id ||
+                        !memberFormData.name ||
+                        !memberFormData.phone ||
+                        !memberFormData.address ||
+                        !memberFormData.gender ||
+                        !memberFormData.dob
+                      }
+                    >
+                      Save
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowMemberModal(false);
+                        setEditingMember(null);
+                      }}
+                      className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
                   </div>
                 </div>
               </div>

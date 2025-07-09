@@ -26,50 +26,54 @@ export interface Member {
     updatedAt?: string;
   };
 }
-  
-export interface MemberFormData {
-    groupId: string;
-    memberId: string;
-    name: string;
-    gender: string;
-    dob: string;
-    phone: string;
-    address: string;
-    dateRegistered: string;
-  }
-  
-  export interface GroupFormData {
-    number: string;
-    name: string;
-  }
-  
-  export interface Form {
-    id: number;
-    form_number: string;
-    full_name: string;
-    phone_number: string;
-    address: string;
-    gender: 'Male' | 'Female';
-    issued_by: string;
-    date_issued: string;
-    form_price: number;
-    status: 'issued' | 'returned' | 'expired';
-    reason?: string;
-    createdAt?: string;
-    updatedAt?: string;
-  }
-  
-  export interface CreateFormData {
-    full_name: string;
-    phone_number: string;
-    address: string;
-    gender: 'Male' | 'Female' | 'Other' | '';
-    form_price: string | number;
-    reason?: string;
-    issued_by?: string;
-    date_issued?: string;
-  }
 
+export interface MemberFormData {
+  groupId: string;
+  memberId: string;
+  name: string;
+  gender: string;
+  dob: string;
+  phone: string;
+  address: string;
+  dateRegistered: string;
+}
+
+export interface GroupFormData {
+  number: string;
+  name: string;
+}
+
+export interface Form {
+  id: number;
+  form_number: string;
+  full_name: string;
+  phone_number: string;
+  address: string;
+  gender: "Male" | "Female";
+  issued_by: string;
+  date_issued: string;
+  form_price: number;
+  status: "issued" | "returned" | "expired" | "approved";
+  reason?: string;
+  status_date?: string;
+  approved_by?: string;
+  approved_date?: string;
+  returned_date?: string;
+  expired_date?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateFormData {
+  full_name: string;
+  phone_number: string;
+  address: string;
+  gender: "Male" | "Female" | "Other" | "";
+  form_price: string | number;
+  reason?: string;
+  issued_by?: string;
+  date_issued?: string;
+}
 
 export interface MemberFormData {
   groupId: string;
@@ -99,8 +103,12 @@ export interface CreateFormData {
 }
 
 export type UpdateFormStatus = {
-  status: "issued" | "returned" | "expired";
+  status: "issued" | "returned" | "expired" | "approved";
   reason?: string;
+  approved_by?: string;
+  approved_date?: string;
+  returned_date?: string;
+  expired_date?: string;
 };
 
 export interface GroupMember {
@@ -126,8 +134,6 @@ export interface GroupFormData {
   number: string;
   name: string;
 }
-
-
 
 export interface MemberOption {
   id: string;

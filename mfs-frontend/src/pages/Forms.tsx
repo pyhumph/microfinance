@@ -11,6 +11,8 @@ import {
   XCircle,
   Edit,
   Trash2,
+  Calendar,
+  User,
 } from "lucide-react";
 import {
   getForms,
@@ -31,7 +33,7 @@ const Forms = () => {
   const [forms, setForms] = useState<Form[]>([]);
   const [filteredForms, setFilteredForms] = useState<Form[]>([]);
   const [activeStatus, setActiveStatus] = useState<
-    "issued" | "returned" | "expired"
+    "issued" | "returned" | "expired" | "approved"
   >("issued");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
@@ -44,6 +46,10 @@ const Forms = () => {
     "",
   );
   const [reason, setReason] = useState("");
+  const [approverName, setApproverName] = useState("");
+  const [approvalDate, setApprovalDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
   const [loading, setLoading] = useState(false);
   const itemsPerPage = 12;
 
@@ -84,26 +90,65 @@ const Forms = () => {
     }
   }, [searchQuery, forms]);
 
+  // Auto-expire forms after 30 days
+  useEffect(() => {
+    const checkExpiredForms = async () => {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      const formsToExpire = forms.filter((form) => {
+        if (form.status !== "issued") return false;
+        const issuedDate = new Date(form.date_issued);
+        return issuedDate < thirtyDaysAgo;
+      });
+
+      for (const form of formsToExpire) {
+        try {
+          await updateFormStatus(form.id, {
+            status: "expired",
+            reason: "Auto-expired after 30 days",
+            expired_date: new Date().toISOString().split("T")[0],
+          });
+        } catch (error) {
+          console.error(
+            `Failed to auto-expire form ${form.form_number}:`,
+            error,
+          );
+        }
+      }
+
+      if (formsToExpire.length > 0) {
+        await fetchForms(); // Refresh the list
+      }
+    };
+
+    checkExpiredForms();
+  }, [forms]);
+
   const fetchForms = async () => {
     setLoading(true);
     try {
       const data = await getForms();
       setForms(data);
     } catch (error) {
-      console.error('Error fetching forms:', error);
-      alert('Failed to fetch forms');
+      console.error("Error fetching forms:", error);
+      alert("Failed to fetch forms");
     } finally {
       setLoading(false);
     }
   };
 
-  const filterFormsByStatus = (status: "issued" | "returned" | "expired") => {
+  const filterFormsByStatus = (
+    status: "issued" | "returned" | "expired" | "approved",
+  ) => {
     const filtered = forms.filter((form) => form.status === status);
     setFilteredForms(filtered);
     setCurrentPage(1);
   };
 
-  const handleStatusFilter = (status: "issued" | "returned" | "expired") => {
+  const handleStatusFilter = (
+    status: "issued" | "returned" | "expired" | "approved",
+  ) => {
     setActiveStatus(status);
   };
 
@@ -120,8 +165,8 @@ const Forms = () => {
         setFilteredForms(results);
         setCurrentPage(1);
       } catch (error) {
-        console.error('Error searching forms:', error);
-        alert('Failed to search forms');
+        console.error("Error searching forms:", error);
+        alert("Failed to search forms");
       } finally {
         setLoading(false);
       }
@@ -141,6 +186,7 @@ const Forms = () => {
       "address",
       "gender",
       "form_price",
+      "issued_by",
     ];
     const missingFields = requiredFields.filter((field) => !formData[field]);
 
@@ -165,7 +211,8 @@ const Forms = () => {
         !formData.phone_number ||
         !formData.address ||
         !formData.gender ||
-        !formData.form_price
+        !formData.form_price ||
+        !formData.issued_by
       ) {
         alert("Please fill in all required fields");
         return;
@@ -182,7 +229,7 @@ const Forms = () => {
       const submissionData = {
         ...formData,
         form_price: price,
-        issued_by: formData.issued_by || "System",
+        issued_by: formData.issued_by,
         date_issued:
           formData.date_issued || new Date().toISOString().split("T")[0],
       };
@@ -199,7 +246,7 @@ const Forms = () => {
         gender: "",
         form_price: "",
         reason: "",
-        issued_by: "System",
+        issued_by: "",
         date_issued: new Date().toISOString().split("T")[0],
       });
       setShowAddModal(false);
@@ -215,14 +262,14 @@ const Forms = () => {
   };
 
   const handleDeleteForm = async (formId: number) => {
-    if (confirm('Are you sure you want to delete this form?')) {
+    if (confirm("Are you sure you want to delete this form?")) {
       try {
         await deleteForm(formId);
-        setForms(prev => prev.filter(f => f.id !== formId));
-        alert('Form deleted successfully');
+        setForms((prev) => prev.filter((f) => f.id !== formId));
+        alert("Form deleted successfully");
       } catch (error) {
-        console.error('Error deleting form:', error);
-        alert('Failed to delete form');
+        console.error("Error deleting form:", error);
+        alert("Failed to delete form");
       }
     }
   };
@@ -232,33 +279,57 @@ const Forms = () => {
     try {
       const updated = await updateFormStatus(selectedForm.id, {
         status: "returned",
+        returned_date: new Date().toISOString().split("T")[0],
       });
       setForms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
       setShowViewModal(false);
     } catch (error) {
-      console.error('Error updating form status:', error);
-      alert('Failed to update form status');
+      console.error("Error updating form status:", error);
+      alert("Failed to update form status");
     }
   };
 
   const handleApprovalAction = (action: "approve" | "reject") => {
     setReasonAction(action);
+    setApproverName("");
+    setApprovalDate(new Date().toISOString().split("T")[0]);
+    setReason("");
     setShowReasonModal(true);
   };
 
   const handleReasonSubmit = async () => {
     if (!selectedForm) return;
+
+    if (!approverName.trim()) {
+      alert("Please enter the approver name");
+      return;
+    }
+
     try {
       const status: UpdateFormStatus["status"] =
-        reasonAction === "approve" ? "expired" : "returned";
-      const updated = await updateFormStatus(selectedForm.id, { status, reason });
+        reasonAction === "approve" ? "approved" : "returned";
+
+      const updateData: UpdateFormStatus = {
+        status,
+        reason,
+        approved_by: approverName,
+        approved_date: approvalDate,
+      };
+
+      if (reasonAction === "reject") {
+        updateData.returned_date = approvalDate;
+      }
+
+      const updated = await updateFormStatus(selectedForm.id, updateData);
       setForms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
       setShowReasonModal(false);
       setShowViewModal(false);
       setReason("");
+      setApproverName("");
+      setApprovalDate(new Date().toISOString().split("T")[0]);
     } catch (error) {
-      console.error('Error updating form status:', error);
-      alert('Failed to update form status');
+      console.error("Error updating form status:", error);
+      alert("Failed to update form status");
     }
   };
 
@@ -270,6 +341,8 @@ const Forms = () => {
         return "bg-yellow-100 text-yellow-800";
       case "expired":
         return "bg-red-100 text-red-800";
+      case "approved":
+        return "bg-green-100 text-green-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -285,6 +358,10 @@ const Forms = () => {
         return activeStatus === status
           ? "bg-red-500 text-white"
           : "bg-red-100 text-red-700 hover:bg-red-200";
+      case "approved":
+        return activeStatus === status
+          ? "bg-green-500 text-white"
+          : "bg-green-100 text-green-700 hover:bg-green-200";
       default:
         return activeStatus === status
           ? "bg-blue-500 text-white"
@@ -298,6 +375,19 @@ const Forms = () => {
       currency: "TZS",
       minimumFractionDigits: 0,
     }).format(amount);
+  };
+
+  const getStatusDate = (form: Form) => {
+    switch (form.status) {
+      case "approved":
+        return form.approved_date || form.status_date;
+      case "returned":
+        return form.returned_date || form.status_date;
+      case "expired":
+        return form.expired_date || form.status_date;
+      default:
+        return form.date_issued;
+    }
   };
 
   // Pagination
@@ -332,6 +422,12 @@ const Forms = () => {
                   Issued
                 </button>
                 <button
+                  onClick={() => handleStatusFilter("approved")}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${getButtonColor("approved")}`}
+                >
+                  Approved
+                </button>
+                <button
                   onClick={() => handleStatusFilter("returned")}
                   className={`px-4 py-2 rounded-lg font-medium transition-colors ${getButtonColor("returned")}`}
                 >
@@ -355,7 +451,7 @@ const Forms = () => {
                       placeholder="Search by Form Number or Name..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                      onKeyPress={(e) => e.key === "Enter" && handleSearch()}
                       className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64"
                     />
                     {searchQuery && (
@@ -431,7 +527,13 @@ const Forms = () => {
                         Form Price
                       </th>
                       <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Issue Date
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Status
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status Date
                       </th>
                       <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Actions
@@ -459,12 +561,18 @@ const Forms = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                           {formatCurrency(Number(form.form_price))}
                         </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {form.date_issued}
+                        </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span
                             className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(form.status)}`}
                           >
                             {form.status}
                           </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {getStatusDate(form)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center gap-2">
@@ -526,134 +634,166 @@ const Forms = () => {
 
           {/* Add Form Modal */}
           {showAddModal && (
-            <div className="fixed inset-0 bg-gray-50 bg-opacity-20 flex items-center justify-center p-4 z-50">
-              <div className="bg-white rounded-lg max-w-md w-full p-6">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold">Add New Form</h3>
+            <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
+              <div className="bg-white/95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-blue-100/40">
+                <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
+                  <h3 className="text-lg font-semibold text-blue-800">
+                    Add New Form
+                  </h3>
                   <button
                     onClick={() => setShowAddModal(false)}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-blue-500 hover:text-blue-700"
                   >
                     <X className="h-6 w-6" />
                   </button>
                 </div>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.full_name}
-                      onChange={(e) =>
-                        setFormData({ ...formData, full_name: e.target.value })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter full name"
-                    />
+                <div className="p-4 bg-white/95">
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Full Name
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.full_name}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              full_name: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="Enter full name"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Phone Number
+                        </label>
+                        <input
+                          type="tel"
+                          value={formData.phone_number}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              phone_number: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="+255 XXX XXX XXX"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Address
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.address}
+                        onChange={(e) =>
+                          setFormData({ ...formData, address: e.target.value })
+                        }
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter address"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Gender
+                        </label>
+                        <select
+                          value={formData.gender}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              gender: e.target.value as "Male" | "Female",
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                          <option value="">Select gender</option>
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Date Issued
+                        </label>
+                        <input
+                          type="date"
+                          value={formData.date_issued}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              date_issued: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Form Price (TZS)
+                        </label>
+                        <input
+                          type="number"
+                          value={formData.form_price}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              form_price: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="Enter form price"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Issued By
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.issued_by}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            issued_by: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter issuer name"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Phone Number
-                    </label>
-                    <input
-                      type="tel"
-                      value={formData.phone_number}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          phone_number: e.target.value,
-                        })
+                  <div className="flex gap-3 mt-6">
+                    <button
+                      onClick={handleAddForm}
+                      className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+                      disabled={
+                        !formData.full_name ||
+                        !formData.phone_number ||
+                        !formData.address ||
+                        !formData.gender ||
+                        !formData.form_price ||
+                        !formData.issued_by ||
+                        !formData.date_issued
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="+255 XXX XXX XXX"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Address
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.address}
-                      onChange={(e) =>
-                        setFormData({ ...formData, address: e.target.value })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter address"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Gender
-                    </label>
-                    <select
-                      value={formData.gender}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          gender: e.target.value as "Male" | "Female",
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="">Select gender</option>
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                    </select>
+                      Save
+                    </button>
+                    <button
+                      onClick={() => setShowAddModal(false)}
+                      className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Date Issued
-                    </label>
-                    <input
-                      type="date"
-                      value={formData.date_issued}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          date_issued: e.target.value,
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Form Price (TZS)
-                    </label>
-                    <input
-                      type="number"
-                      value={formData.form_price}
-                      onChange={(e) =>
-                        setFormData({ ...formData, form_price: e.target.value })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter form price"
-                    />
-                  </div>
-                </div>
-                <div className="flex gap-3 mt-6">
-                  <button
-                    onClick={handleAddForm}
-                    className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
-                    disabled={
-                      !formData.full_name ||
-                      !formData.phone_number ||
-                      !formData.address ||
-                      !formData.gender ||
-                      !formData.form_price ||
-                      !formData.date_issued
-                    }
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={() => setShowAddModal(false)}
-                    className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
                 </div>
               </div>
             </div>
@@ -661,124 +801,128 @@ const Forms = () => {
 
           {/* View Form Modal */}
           {showViewModal && selectedForm && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-              <div className="bg-white rounded-lg max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-xl font-semibold">Form Details</h3>
+            <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
+              <div className="bg-white/95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-blue-100/40">
+                <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
+                  <h3 className="text-xl font-semibold text-blue-800">
+                    Form Details
+                  </h3>
                   <button
                     onClick={() => setShowViewModal(false)}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-blue-500 hover:text-blue-700"
                   >
                     <X className="h-6 w-6" />
                   </button>
                 </div>
-                {/* Section 1: General Information */}
-                <div className="mb-6">
-                  <h4 className="text-lg font-medium mb-4 flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    General Information
-                  </h4>
-                  <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Form Number
-                      </label>
-                      <p className="text-lg font-semibold">
-                        {selectedForm.form_number}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Full Name
-                      </label>
-                      <p className="text-lg">{selectedForm.full_name}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Phone Number
-                      </label>
-                      <p className="text-lg">{selectedForm.phone_number}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Address
-                      </label>
-                      <p className="text-lg">{selectedForm.address}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Gender
-                      </label>
-                      <p className="text-lg">{selectedForm.gender}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Form Price
-                      </label>
-                      <p className="text-lg">
-                        {formatCurrency(Number(selectedForm.form_price))}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Status
-                      </label>
-                      <p className="text-lg">{selectedForm.status}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Issued By
-                      </label>
-                      <p className="text-lg">{selectedForm.issued_by}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Date Issued
-                      </label>
-                      <p className="text-lg">{selectedForm.date_issued}</p>
-                    </div>
-                    {selectedForm.reason && (
+                <div className="p-4 bg-white/95">
+                  {/* Section 1: General Information */}
+                  <div className="mb-6">
+                    <h4 className="text-lg font-medium mb-4 flex items-center gap-2">
+                      <FileText className="h-5 w-5" />
+                      General Information
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
                       <div>
                         <label className="block text-sm font-medium text-gray-700">
-                          Reason
+                          Form Number
                         </label>
-                        <p className="text-lg">{selectedForm.reason}</p>
+                        <p className="text-lg font-semibold">
+                          {selectedForm.form_number}
+                        </p>
                       </div>
-                    )}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Full Name
+                        </label>
+                        <p className="text-lg">{selectedForm.full_name}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Phone Number
+                        </label>
+                        <p className="text-lg">{selectedForm.phone_number}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Address
+                        </label>
+                        <p className="text-lg">{selectedForm.address}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Gender
+                        </label>
+                        <p className="text-lg">{selectedForm.gender}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Form Price
+                        </label>
+                        <p className="text-lg">
+                          {formatCurrency(Number(selectedForm.form_price))}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Status
+                        </label>
+                        <p className="text-lg">{selectedForm.status}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Issued By
+                        </label>
+                        <p className="text-lg">{selectedForm.issued_by}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">
+                          Date Issued
+                        </label>
+                        <p className="text-lg">{selectedForm.date_issued}</p>
+                      </div>
+                      {selectedForm.reason && (
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700">
+                            Reason
+                          </label>
+                          <p className="text-lg">{selectedForm.reason}</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <hr className="my-6" />
-                {/* Section 2: Status Actions */}
-                <div className="mb-6">
-                  <h4 className="text-lg font-medium mb-4 flex items-center gap-2">
-                    <Check className="h-5 w-5" />
-                    Status Actions
-                  </h4>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => handleApprovalAction("approve")}
-                      className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
-                      disabled={selectedForm.status !== "issued"}
-                    >
-                      <Check className="h-4 w-4" />
-                      Approve (Expire)
-                    </button>
-                    <button
-                      onClick={() => handleApprovalAction("reject")}
-                      className="flex-1 bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
-                      disabled={selectedForm.status !== "issued"}
-                    >
-                      <XCircle className="h-4 w-4" />
-                      Reject (Return)
-                    </button>
-                    <button
-                      onClick={handleReceived}
-                      className="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-lg hover:bg-yellow-700 transition-colors flex items-center justify-center gap-2"
-                      disabled={selectedForm.status !== "issued"}
-                    >
-                      <Check className="h-4 w-4" />
-                      Mark as Returned
-                    </button>
+                  <hr className="my-6" />
+                  {/* Section 2: Status Actions */}
+                  <div className="mb-6">
+                    <h4 className="text-lg font-medium mb-4 flex items-center gap-2">
+                      <Check className="h-5 w-5" />
+                      Status Actions
+                    </h4>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => handleApprovalAction("approve")}
+                        className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
+                        disabled={selectedForm.status !== "issued"}
+                      >
+                        <Check className="h-4 w-4" />
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => handleApprovalAction("reject")}
+                        className="flex-1 bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
+                        disabled={selectedForm.status !== "issued"}
+                      >
+                        <XCircle className="h-4 w-4" />
+                        Reject
+                      </button>
+                      <button
+                        onClick={handleReceived}
+                        className="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-lg hover:bg-yellow-700 transition-colors flex items-center justify-center gap-2"
+                        disabled={selectedForm.status !== "issued"}
+                      >
+                        <Check className="h-4 w-4" />
+                        Mark as Returned
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -787,52 +931,90 @@ const Forms = () => {
 
           {/* Reason Modal */}
           {showReasonModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-              <div className="bg-white rounded-lg max-w-md w-full p-6">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold">
+            <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
+              <div className="bg-white/95 rounded-lg shadow-xl max-w-md w-full border border-blue-100/40">
+                <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
+                  <h3 className="text-lg font-semibold text-blue-800">
                     {reasonAction === "approve"
-                      ? "Approval Reason"
-                      : "Rejection Reason"}
+                      ? "Approval Details"
+                      : "Rejection Details"}
                   </h3>
                   <button
                     onClick={() => setShowReasonModal(false)}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-blue-500 hover:text-blue-700"
                   >
                     <X className="h-6 w-6" />
                   </button>
                 </div>
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {reasonAction === "approve"
-                      ? "Reason for Approval"
-                      : "Reason for Rejection"}
-                  </label>
-                  <textarea
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                    placeholder={`Enter ${reasonAction === "approve" ? "approval" : "rejection"} reason...`}
-                  />
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleReasonSubmit}
-                    className={`flex-1 text-white py-2 px-4 rounded-lg transition-colors ${
-                      reasonAction === "approve"
-                        ? "bg-green-600 hover:bg-green-700"
-                        : "bg-red-600 hover:bg-red-700"
-                    }`}
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={() => setShowReasonModal(false)}
-                    className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
+                <div className="p-4 bg-white/95">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        {reasonAction === "approve"
+                          ? "Approver Name"
+                          : "Rejector Name"}
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <input
+                          type="text"
+                          value={approverName}
+                          onChange={(e) => setApproverName(e.target.value)}
+                          className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder={`Enter ${reasonAction === "approve" ? "approver" : "rejector"} name`}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        {reasonAction === "approve"
+                          ? "Approval Date"
+                          : "Rejection Date"}
+                      </label>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <input
+                          type="date"
+                          value={approvalDate}
+                          onChange={(e) => setApprovalDate(e.target.value)}
+                          className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {reasonAction === "approve"
+                          ? "Reason for Approval"
+                          : "Reason for Rejection"}
+                      </label>
+                      <textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        rows={4}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                        placeholder={`Enter ${reasonAction === "approve" ? "approval" : "rejection"} reason...`}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-3 mt-6">
+                    <button
+                      onClick={handleReasonSubmit}
+                      className={`flex-1 text-white py-2 px-4 rounded-lg transition-colors ${
+                        reasonAction === "approve"
+                          ? "bg-green-600 hover:bg-green-700"
+                          : "bg-red-600 hover:bg-red-700"
+                      }`}
+                      disabled={!approverName.trim()}
+                    >
+                      Save
+                    </button>
+                    <button
+                      onClick={() => setShowReasonModal(false)}
+                      className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
