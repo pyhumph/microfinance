@@ -5,7 +5,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 // import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
-import RegisterMember from "./pages/RegisterMember";
+import Members from "./pages/Members";
 import LoanCalculator from "./pages/LoanCalculator";
 import Forms from "./pages/Forms.tsx";
 import FormReview from "./pages/FormReview";
@@ -17,7 +17,7 @@ import FullyPaidLoans from "./pages/FullyPaidLoans";
 import NotFound from "./pages/NotFound";
 import "./index.css";
 import { ToastProvider } from "./components/ui/Toast.tsx";
-import GroupManagement from "./pages/Groups.tsx";
+import Groups from "./pages/Groups.tsx";
 
 const queryClient = new QueryClient();
 
@@ -37,10 +37,10 @@ const App = () => (
               }
             />
             <Route
-              path="/register-member"
+              path="/members"
               element={
                 // <ProtectedRoute>
-                <RegisterMember />
+                <Members />
                 // </ProtectedRoute>
               }
             />
@@ -48,7 +48,7 @@ const App = () => (
               path="/groups"
               element={
                 // <ProtectedRoute>
-                <GroupManagement />
+                <Groups />
                 // </ProtectedRoute>
               }
             />

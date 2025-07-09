@@ -41,11 +41,6 @@ const navigationItems = [
     href: "/groups",
     icon: Users,
   },
-  {
-    name: "Loan Calculator",
-    href: "/loan-calculator",
-    icon: Calculator,
-  },
   // {
   //   name: "Form Review",
   //   href: "/form-review",
