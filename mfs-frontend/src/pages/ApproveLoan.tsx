@@ -1,11 +1,5 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/common/Layout";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Label } from "../components/ui/Label";
@@ -46,8 +40,6 @@ const ApproveLoan = () => {
   const { isLoading } = useLoans();
   const [formData, setFormData] =
     useState<EnhancedLoanFormData>(initialFormData);
-  const [selectedMember, setSelectedMember] =
-    useState<MemberSearchResult | null>(null);
   const [showRepaymentSchedule, setShowRepaymentSchedule] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const userRole = localStorage.getItem("userRole") || "admin";
@@ -110,7 +102,6 @@ const ApproveLoan = () => {
   };
 
   const handleMemberSelect = (member: MemberSearchResult | null) => {
-    setSelectedMember(member);
     if (member) {
       setFormData((prev) => ({
         ...prev,
@@ -206,7 +197,6 @@ const ApproveLoan = () => {
 
       // Reset form
       setFormData(initialFormData);
-      setSelectedMember(null);
       setShowRepaymentSchedule(false);
       setFormError(null);
 
@@ -230,26 +220,29 @@ const ApproveLoan = () => {
 
   return (
     <Layout userRole={userRole}>
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Loan Application Form
-          </h1>
-        </div>
+      <div className="min-h-screen bg-gray-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              Loan Application
+            </h1>
+            <p className="text-gray-600">
+              Approve and disburse loans to members
+            </p>
+          </div>
 
-        {formError && (
-          <Alert variant="destructive">
-            <ExclamationTriangleIcon className="h-4 w-4" />
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{formError}</AlertDescription>
-          </Alert>
-        )}
+          {/* Error Alert */}
+          {formError && (
+            <Alert variant="destructive" className="mb-6">
+              <ExclamationTriangleIcon className="h-4 w-4" />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
+          )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Loan Disbursement Form</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
+          {/* Form Card */}
+          <div className="bg-white rounded-lg shadow-sm mb-6 p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <Label htmlFor="loanId">Loan ID</Label>
@@ -414,12 +407,11 @@ const ApproveLoan = () => {
                 {isLoading ? "Processing..." : "Approve & Disburse"}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        {showRepaymentSchedule && formData.repaymentSchedule.length > 0 && (
-          <Card>
-            <CardContent className="pt-6">
+          {/* Repayment Schedule Card */}
+          {showRepaymentSchedule && formData.repaymentSchedule.length > 0 && (
+            <div className="bg-white rounded-lg shadow-sm p-6">
               <RepaymentScheduleTable
                 loanId={formData.loanId}
                 memberId={formData.memberId}
@@ -431,10 +423,11 @@ const ApproveLoan = () => {
                 processingFee={formData.processingFee}
                 issuedDate={formData.loanIssuedDate}
                 issuedBy={formData.issuedBy}
+                repaymentStartDate={formData.repaymentStartDate}
               />
-            </CardContent>
-          </Card>
-        )}
+            </div>
+          )}
+        </div>
       </div>
     </Layout>
   );
