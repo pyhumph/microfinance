@@ -1,0 +1,445 @@
+import models from "../models/index.js";
+import { Op } from "sequelize";
+
+export const getAllMembers = async (req, res) => {
+  try {
+    const members = await models.member.findAll({
+      include: [
+        {
+          model: models.group,
+          as: "group",
+          attributes: ["id", "group_number", "name"],
+        },
+      ],
+      order: [["registrationDate", "DESC"]],
+    });
+
+    res.json(
+      members.map((member) => ({
+        id: member.id,
+        member_id: member.member_id,
+        name: member.name,
+        gender: member.gender,
+        dob: member.dob,
+        phone: member.phone,
+        address: member.address,
+        status: member.status,
+        registrationDate: member.registrationDate,
+        groupId: member.groupId,
+        group: member.group ? {
+          id: member.group.id,
+          group_number: member.group.group_number,
+          name: member.group.name,
+        } : null,
+        createdAt: member.createdAt,
+        updatedAt: member.updatedAt,
+      })),
+    );
+  } catch (error) {
+    console.error("Error fetching members:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getMemberById = async (req, res) => {
+  try {
+    const member = await models.member.findByPk(req.params.id, {
+      include: [
+        {
+          model: models.group,
+          as: "group",
+          attributes: ["id", "group_number", "name"],
+        },
+      ],
+    });
+
+    if (!member) {
+      return res.status(404).json({ message: "Member not found" });
+    }
+
+    res.json({
+      id: member.id,
+      member_id: member.member_id,
+      name: member.name,
+      gender: member.gender,
+      dob: member.dob,
+      phone: member.phone,
+      address: member.address,
+      status: member.status,
+      registrationDate: member.registrationDate,
+      groupId: member.groupId,
+      group: member.group ? {
+        id: member.group.id,
+        group_number: member.group.group_number,
+        name: member.group.name,
+      } : null,
+      createdAt: member.createdAt,
+      updatedAt: member.updatedAt,
+    });
+  } catch (error) {
+    console.error("Error fetching member:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const createMember = async (req, res) => {
+  try {
+    const {
+      name,
+      gender,
+      dob,
+      phone,
+      address,
+      status,
+      registrationDate,
+      groupId,
+    } = req.body;
+
+    // Validate required fields
+    if (!name || !gender || !dob || !phone || !address) {
+      return res.status(400).json({
+        message: "Name, gender, date of birth, phone, and address are required",
+      });
+    }
+
+    // Validate gender
+    if (!["male", "female"].includes(gender)) {
+      return res.status(400).json({
+        message: "Gender must be either 'male' or 'female'",
+      });
+    }
+
+    // Validate status if provided
+    if (status && !["active", "inactive"].includes(status)) {
+      return res.status(400).json({
+        message: "Status must be either 'active' or 'inactive'",
+      });
+    }
+
+    // Check if group exists if groupId is provided
+    if (groupId) {
+      const group = await models.group.findByPk(groupId);
+      if (!group) {
+        return res.status(400).json({ message: "Group not found" });
+      }
+    }
+
+    const member = await models.member.create({
+      name,
+      gender,
+      dob,
+      phone,
+      address,
+      status: status || "active",
+      registrationDate: registrationDate || new Date().toISOString().split("T")[0],
+      groupId,
+    });
+
+    // Fetch the created member with group information
+    const createdMember = await models.member.findByPk(member.id, {
+      include: [
+        {
+          model: models.group,
+          as: "group",
+          attributes: ["id", "group_number", "name"],
+        },
+      ],
+    });
+
+    res.status(201).json({
+      id: createdMember.id,
+      member_id: createdMember.member_id,
+      name: createdMember.name,
+      gender: createdMember.gender,
+      dob: createdMember.dob,
+      phone: createdMember.phone,
+      address: createdMember.address,
+      status: createdMember.status,
+      registrationDate: createdMember.registrationDate,
+      groupId: createdMember.groupId,
+      group: createdMember.group ? {
+        id: createdMember.group.id,
+        group_number: createdMember.group.group_number,
+        name: createdMember.group.name,
+      } : null,
+      createdAt: createdMember.createdAt,
+      updatedAt: createdMember.updatedAt,
+    });
+  } catch (error) {
+    console.error("Error creating member:", error);
+    res.status(400).json({
+      message: error.errors?.[0]?.message || "Failed to create member",
+      details: error.errors,
+    });
+  }
+};
+
+export const updateMember = async (req, res) => {
+  try {
+    const member = await models.member.findByPk(req.params.id);
+    if (!member) {
+      return res.status(404).json({ message: "Member not found" });
+    }
+
+    const {
+      name,
+      gender,
+      dob,
+      phone,
+      address,
+      status,
+      registrationDate,
+      groupId,
+    } = req.body;
+
+    // Validate gender if provided
+    if (gender && !["male", "female"].includes(gender)) {
+      return res.status(400).json({
+        message: "Gender must be either 'male' or 'female'",
+      });
+    }
+
+    // Validate status if provided
+    if (status && !["active", "inactive"].includes(status)) {
+      return res.status(400).json({
+        message: "Status must be either 'active' or 'inactive'",
+      });
+    }
+
+    // Check if group exists if groupId is provided
+    if (groupId) {
+      const group = await models.group.findByPk(groupId);
+      if (!group) {
+        return res.status(400).json({ message: "Group not found" });
+      }
+    }
+
+    await member.update({
+      name,
+      gender,
+      dob,
+      phone,
+      address,
+      status,
+      registrationDate,
+      groupId,
+    });
+
+    // Fetch the updated member with group information
+    const updatedMember = await models.member.findByPk(member.id, {
+      include: [
+        {
+          model: models.group,
+          as: "group",
+          attributes: ["id", "group_number", "name"],
+        },
+      ],
+    });
+
+    res.json({
+      id: updatedMember.id,
+      member_id: updatedMember.member_id,
+      name: updatedMember.name,
+      gender: updatedMember.gender,
+      dob: updatedMember.dob,
+      phone: updatedMember.phone,
+      address: updatedMember.address,
+      status: updatedMember.status,
+      registrationDate: updatedMember.registrationDate,
+      groupId: updatedMember.groupId,
+      group: updatedMember.group ? {
+        id: updatedMember.group.id,
+        group_number: updatedMember.group.group_number,
+        name: updatedMember.group.name,
+      } : null,
+      createdAt: updatedMember.createdAt,
+      updatedAt: updatedMember.updatedAt,
+    });
+  } catch (error) {
+    console.error("Error updating member:", error);
+    res.status(400).json({
+      message: error.message || "Failed to update member",
+      error: error.toString(),
+    });
+  }
+};
+
+export const deleteMember = async (req, res) => {
+  try {
+    const member = await models.member.findByPk(req.params.id);
+    if (!member) {
+      return res.status(404).json({ message: "Member not found" });
+    }
+
+    await member.destroy();
+    res.json({ message: "Member deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting member:", error);
+    res.status(400).json({ message: error.message });
+  }
+};
+
+export const searchMembers = async (req, res) => {
+  try {
+    const { query } = req.query;
+
+    if (!query) {
+      return res.status(400).json({ message: "Search query is required" });
+    }
+
+    const whereClause = {
+      [Op.or]: [
+        { member_id: { [Op.like]: `%${query}%` } },
+        { name: { [Op.like]: `%${query}%` } },
+        { phone: { [Op.like]: `%${query}%` } },
+        { address: { [Op.like]: `%${query}%` } },
+      ],
+    };
+
+    const members = await models.member.findAll({
+      where: whereClause,
+      include: [
+        {
+          model: models.group,
+          as: "group",
+          attributes: ["id", "group_number", "name"],
+        },
+      ],
+      order: [["registrationDate", "DESC"]],
+    });
+
+    res.json(
+      members.map((member) => ({
+        id: member.id,
+        member_id: member.member_id,
+        name: member.name,
+        gender: member.gender,
+        dob: member.dob,
+        phone: member.phone,
+        address: member.address,
+        status: member.status,
+        registrationDate: member.registrationDate,
+        groupId: member.groupId,
+        group: member.group ? {
+          id: member.group.id,
+          group_number: member.group.group_number,
+          name: member.group.name,
+        } : null,
+        createdAt: member.createdAt,
+        updatedAt: member.updatedAt,
+      })),
+    );
+  } catch (error) {
+    console.error("Error searching members:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const addMemberToGroup = async (req, res) => {
+  try {
+    const { memberId, groupId } = req.body;
+
+    if (!memberId || !groupId) {
+      return res.status(400).json({
+        message: "Member ID and Group ID are required",
+      });
+    }
+
+    const member = await models.member.findByPk(memberId);
+    if (!member) {
+      return res.status(404).json({ message: "Member not found" });
+    }
+
+    const group = await models.group.findByPk(groupId);
+    if (!group) {
+      return res.status(404).json({ message: "Group not found" });
+    }
+
+    await member.update({ groupId });
+
+    // Fetch the updated member with group information
+    const updatedMember = await models.member.findByPk(memberId, {
+      include: [
+        {
+          model: models.group,
+          as: "group",
+          attributes: ["id", "group_number", "name"],
+        },
+      ],
+    });
+
+    res.json({
+      id: updatedMember.id,
+      member_id: updatedMember.member_id,
+      name: updatedMember.name,
+      gender: updatedMember.gender,
+      dob: updatedMember.dob,
+      phone: updatedMember.phone,
+      address: updatedMember.address,
+      status: updatedMember.status,
+      registrationDate: updatedMember.registrationDate,
+      groupId: updatedMember.groupId,
+      group: updatedMember.group ? {
+        id: updatedMember.group.id,
+        group_number: updatedMember.group.group_number,
+        name: updatedMember.group.name,
+      } : null,
+      createdAt: updatedMember.createdAt,
+      updatedAt: updatedMember.updatedAt,
+    });
+  } catch (error) {
+    console.error("Error adding member to group:", error);
+    res.status(400).json({
+      message: error.message || "Failed to add member to group",
+    });
+  }
+};
+
+export const removeMemberFromGroup = async (req, res) => {
+  try {
+    const { memberId } = req.params;
+
+    const member = await models.member.findByPk(memberId);
+    if (!member) {
+      return res.status(404).json({ message: "Member not found" });
+    }
+
+    await member.update({ groupId: null });
+
+    // Fetch the updated member with group information
+    const updatedMember = await models.member.findByPk(memberId, {
+      include: [
+        {
+          model: models.group,
+          as: "group",
+          attributes: ["id", "group_number", "name"],
+        },
+      ],
+    });
+
+    res.json({
+      id: updatedMember.id,
+      member_id: updatedMember.member_id,
+      name: updatedMember.name,
+      gender: updatedMember.gender,
+      dob: updatedMember.dob,
+      phone: updatedMember.phone,
+      address: updatedMember.address,
+      status: updatedMember.status,
+      registrationDate: updatedMember.registrationDate,
+      groupId: updatedMember.groupId,
+      group: updatedMember.group ? {
+        id: updatedMember.group.id,
+        group_number: updatedMember.group.group_number,
+        name: updatedMember.group.name,
+      } : null,
+      createdAt: updatedMember.createdAt,
+      updatedAt: updatedMember.updatedAt,
+    });
+  } catch (error) {
+    console.error("Error removing member from group:", error);
+    res.status(400).json({
+      message: error.message || "Failed to remove member from group",
+    });
+  }
+}; 
