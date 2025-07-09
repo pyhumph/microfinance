@@ -1,6 +1,6 @@
 // api/membersApi.ts
 import axios from "axios";
-import type { Member } from "../types";
+import type { Member, MemberSearchResult } from "../types";
 
 const API_URL = "http://localhost:8080/api/members";
 
@@ -45,6 +45,16 @@ export const deleteMember = async (id: number): Promise<void> => {
 export const searchMembers = async (query: string): Promise<Member[]> => {
   const response = await membersApi.get("/search", { params: { query } });
   return response.data;
+};
+
+export const searchMembersForLoan = async (query: string): Promise<MemberSearchResult[]> => {
+  const response = await membersApi.get("/search", { params: { query } });
+  return response.data.map((member: Member) => ({
+    id: member.member_id,
+    name: member.name,
+    phone: member.phone,
+    member_id: member.member_id
+  }));
 };
 
 export const addMemberToGroup = async (memberId: number, groupId: number): Promise<Member> => {

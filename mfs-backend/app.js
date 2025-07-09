@@ -3,6 +3,7 @@ import cors from "cors";
 import formRouter from "./routes/formRouter.js";
 import memberRouter from "./routes/memberRouter.js";
 import groupRouter from "./routes/groupRouter.js";
+import loanRouter from "./routes/loanRouter.js";
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use(express.urlencoded({ extended: true })); // Add this line
 app.use("/api/forms", formRouter);
 app.use("/api/members", memberRouter);
 app.use("/api/groups", groupRouter);
+app.use("/api/loans", loanRouter);
 
 // Error handling middleware
 app.use((err, req, res, next) => {

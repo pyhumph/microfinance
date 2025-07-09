@@ -1,335 +1,444 @@
-import { useState, useEffect } from 'react';
-import Layout from '../components/common/Layout';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Label } from '../components/ui/Label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
-import { Badge } from '../components/ui/Badge';
-import { useLoans } from '../components/hooks/useLoans';
-import type { Loan, LoanFormData, PaymentScheduleItem } from '../components/types';
-import { format, addWeeks } from 'date-fns';
-import { Alert, AlertDescription, AlertTitle } from '../components/ui/Alert';
-import { ExclamationTriangleIcon } from '@radix-ui/react-icons';
+import { useState, useEffect } from "react";
+import Layout from "../components/common/Layout";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/Card";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { Label } from "../components/ui/Label";
+import { Textarea } from "../components/ui/Textarea";
+import { MemberSearch } from "../components/lib/MemberSearch";
+import { RepaymentScheduleTable } from "../components/lib/RepaymentScheduleTable";
+import { useLoans } from "../components/hooks/useLoans";
+import type {
+  EnhancedLoanFormData,
+  RepaymentScheduleItem,
+  MemberSearchResult,
+} from "../components/types";
+import { format, addWeeks } from "date-fns";
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/Alert";
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
+import { createLoan } from "../components/api/loanApi";
 
-const initialFormData: LoanFormData = {
-  memberNumber: '',
-  memberName: '',
-  amount: '',
-  reason: '',
-  repaymentStartDate: '',
+const getTodayDateString = () => format(new Date(), "yyyy-MM-dd");
+
+const initialFormData: EnhancedLoanFormData = {
+  loanId: "",
+  memberId: "",
+  memberName: "",
+  memberPhone: "",
+  principalAmount: 0,
+  interestRate: 17.5,
+  totalRepayment: 0,
   processingFee: 0,
-  interest: 0,
-  totalPayment: 0,
-  paymentSchedule: []
+  loanIssuedDate: getTodayDateString(),
+  issuedBy: "",
+  repaymentStartDate: "",
+  status: "active",
+  reason: "",
+  repaymentSchedule: [],
 };
 
 const ApproveLoan = () => {
-  const { loans, isLoading, error, addLoan, removeLoan, getMemberDetails } = useLoans();
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState<LoanFormData>(initialFormData);
+  const { isLoading } = useLoans();
+  const [formData, setFormData] =
+    useState<EnhancedLoanFormData>(initialFormData);
+  const [selectedMember, setSelectedMember] =
+    useState<MemberSearchResult | null>(null);
+  const [showRepaymentSchedule, setShowRepaymentSchedule] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const userRole = localStorage.getItem('userRole') || 'admin';
+  const userRole = localStorage.getItem("userRole") || "admin";
 
-  const calculateLoanDetails = (amount: string, startDate: string) => {
-    if (!amount) return;
-    
-    const principal = parseFloat(amount);
-    if (isNaN(principal)) return;
+  // Generate next loan ID
+  useEffect(() => {
+    const generateNextLoanId = () => {
+      // In a real application, this would be fetched from the backend
+      // For now, we'll use a simple counter approach
+      const lastId = localStorage.getItem("lastLoanId") || "LID000";
+      const lastNumber = parseInt(lastId.replace("LID", ""));
+      const nextNumber = lastNumber + 1;
+      const newId = `LID${nextNumber.toString().padStart(3, "0")}`;
+      setFormData((prev) => ({
+        ...prev,
+        loanId: newId,
+        loanIssuedDate: getTodayDateString(),
+      }));
+    };
 
-    const processingFee = principal * 0.07;
-    const interest = principal * 0.175;
-    const totalPayment = principal + interest;
-    
-    const paymentSchedule: PaymentScheduleItem[] = [];
-    if (startDate) {
-      const start = new Date(startDate);
-      for (let i = 0; i < 20; i++) {
-        const paymentDate = addWeeks(start, i + 1);
-        paymentSchedule.push({
-          week: i + 1,
-          date: format(paymentDate, 'yyyy-MM-dd'),
-          amount: (totalPayment / 20).toFixed(2)
-        });
-      }
+    generateNextLoanId();
+  }, []);
+
+  const calculateLoanDetails = () => {
+    if (!formData.principalAmount || !formData.repaymentStartDate) return;
+
+    const principal = formData.principalAmount;
+    const interest = principal * (formData.interestRate / 100);
+    const totalRepayment = principal + interest;
+    const processingFee = principal * 0.07; // 7% processing fee
+
+    // Calculate repayment schedule
+    const repaymentSchedule: RepaymentScheduleItem[] = [];
+    const weeklyPayment = totalRepayment / 20;
+    let remainingBalance = totalRepayment;
+
+    for (let i = 0; i < 20; i++) {
+      const paymentDate = addWeeks(
+        new Date(formData.repaymentStartDate),
+        i + 1,
+      );
+      remainingBalance -= weeklyPayment;
+
+      repaymentSchedule.push({
+        weekNo: i + 1,
+        repaymentDate: format(paymentDate, "yyyy-MM-dd"),
+        amountPaid: weeklyPayment,
+        remainingBalance: Math.max(0, remainingBalance),
+        totalAmount: totalRepayment,
+        status: "pending",
+      });
     }
-    
-    setFormData(prev => ({
+
+    setFormData((prev) => ({
       ...prev,
-      processingFee: parseFloat(processingFee.toFixed(2)),
-      interest: parseFloat(interest.toFixed(2)),
-      totalPayment: parseFloat(totalPayment.toFixed(2)),
-      paymentSchedule
+      totalRepayment,
+      processingFee,
+      repaymentSchedule,
     }));
   };
 
-  const handleMemberNumberChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const memberNumber = e.target.value;
-    setFormData(prev => ({ ...prev, memberNumber }));
-    
-    if (memberNumber) {
-      try {
-        const member = await getMemberDetails(memberNumber);
-        setFormData(prev => ({
-          ...prev,
-          memberName: member.name
-        }));
-        setFormError(null);
-      } catch (err) {
-        setFormData(prev => ({
-          ...prev,
-          memberName: ''
-        }));
-       setFormError('Member not found'); 
-      }
+  const handleMemberSelect = (member: MemberSearchResult | null) => {
+    setSelectedMember(member);
+    if (member) {
+      setFormData((prev) => ({
+        ...prev,
+        memberId: member.member_id,
+        memberName: member.name,
+        memberPhone: member.phone,
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        memberId: "",
+        memberName: "",
+        memberPhone: "",
+      }));
     }
   };
 
-  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const amount = e.target.value;
-    setFormData(prev => ({ ...prev, amount }));
-    calculateLoanDetails(amount, formData.repaymentStartDate);
+  const handlePrincipalAmountChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const amount = parseFloat(e.target.value) || 0;
+    setFormData((prev) => ({ ...prev, principalAmount: amount }));
   };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const date = e.target.value;
-    setFormData(prev => ({ ...prev, repaymentStartDate: date }));
-    calculateLoanDetails(formData.amount, date);
+    setFormData((prev) => ({ ...prev, repaymentStartDate: date }));
+  };
+
+  const handleIssuedDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const date = e.target.value;
+    setFormData((prev) => ({ ...prev, loanIssuedDate: date }));
+  };
+
+  const handleIssuedByChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const issuedBy = e.target.value;
+    setFormData((prev) => ({ ...prev, issuedBy }));
+  };
+
+  const handleReasonChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const reason = e.target.value;
+    setFormData((prev) => ({ ...prev, reason }));
+  };
+
+  const validateForm = () => {
+    if (!formData.memberId) {
+      setFormError("Please select a member");
+      return false;
+    }
+    if (!formData.principalAmount || formData.principalAmount <= 0) {
+      setFormError("Please enter a valid principal amount");
+      return false;
+    }
+    if (!formData.repaymentStartDate) {
+      setFormError("Please select a repayment start date");
+      return false;
+    }
+    if (!formData.loanIssuedDate) {
+      setFormError("Please select a loan issued date");
+      return false;
+    }
+    if (!formData.issuedBy) {
+      setFormError("Please enter the name of the issuer");
+      return false;
+    }
+    return true;
+  };
+
+  const handleCalculateSchedule = () => {
+    if (!validateForm()) return;
+
+    calculateLoanDetails();
+    setShowRepaymentSchedule(true);
+    setFormError(null);
   };
 
   const handleSubmit = async () => {
-    if (!formData.memberNumber || !formData.amount || !formData.repaymentStartDate) {
-      setFormError('Please fill all required fields');
-      return;
-    }
+    if (!validateForm()) return;
 
     try {
-      await addLoan({
-        member_id: formData.memberNumber,
+      // Create loan in backend
+      await createLoan({
+        member_id: formData.memberId,
         member_name: formData.memberName,
-        principal_amount: parseFloat(formData.amount),
+        member_phone: formData.memberPhone,
+        principal_amount: formData.principalAmount,
+        interest_rate: formData.interestRate,
+        loan_issued_date: formData.loanIssuedDate,
+        issued_by: formData.issuedBy,
         repayment_start_date: formData.repaymentStartDate,
-        reason: formData.reason
+        reason: formData.reason,
       });
+
+      // Reset form
       setFormData(initialFormData);
-      setShowForm(false);
+      setSelectedMember(null);
+      setShowRepaymentSchedule(false);
       setFormError(null);
+
+      // Generate new loan ID
+      const lastNumber = parseInt(formData.loanId.replace("LID", ""));
+      const nextNumber = lastNumber + 1;
+      const newId = `LID${nextNumber.toString().padStart(3, "0")}`;
+      setFormData((prev) => ({ ...prev, loanId: newId }));
+
+      alert("Loan approved and disbursed successfully!");
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to create loan');
+      setFormError(
+        err instanceof Error ? err.message : "Failed to create loan",
+      );
     }
   };
 
-  const handleDeleteLoan = async (loanId: number) => {
-    if (!window.confirm('Are you sure you want to delete this loan?')) return;
-    try {
-      await removeLoan(loanId);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to delete loan');
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active':
-        return 'bg-green-100 text-green-800';
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'completed':
-        return 'bg-blue-100 text-blue-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
+  const formatCurrency = (amount: number) => {
+    return `Tsh ${amount.toFixed(2)}`;
   };
 
   return (
     <Layout userRole={userRole}>
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-gray-900">Loan Management</h1>
-          <Button onClick={() => setShowForm(true)} disabled={isLoading}>
-            New Loan Approval
-          </Button>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Loan Application Form
+          </h1>
         </div>
 
-        {/* {(error || formError) && (
+        {formError && (
           <Alert variant="destructive">
             <ExclamationTriangleIcon className="h-4 w-4" />
             <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{error || formError}</AlertDescription>
+            <AlertDescription>{formError}</AlertDescription>
           </Alert>
-        )} */}
-
-        {showForm && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Loan Disbursement Form</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="memberNumber">Member Number *</Label>
-                  <Input
-                    id="memberNumber"
-                    value={formData.memberNumber}
-                    onChange={handleMemberNumberChange}
-                    placeholder="Enter member number"
-                    disabled={isLoading}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="memberName">Member Name</Label>
-                  <Input
-                    id="memberName"
-                    value={formData.memberName}
-                    readOnly
-                    placeholder="Will auto-populate"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="amount">Loan Amount (Tsh) *</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    value={formData.amount}
-                    onChange={handleAmountChange}
-                    placeholder="0.00"
-                    disabled={isLoading}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="repaymentStartDate">Repayment Start Date *</Label>
-                  <Input
-                    id="repaymentStartDate"
-                    type="date"
-                    value={formData.repaymentStartDate}
-                    onChange={handleDateChange}
-                    disabled={isLoading}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="reason">Reason for Loan</Label>
-                  <Input
-                    id="reason"
-                    value={formData.reason}
-                    onChange={(e) => setFormData(prev => ({ ...prev, reason: e.target.value }))}
-                    placeholder="Business expansion, etc."
-                    disabled={isLoading}
-                  />
-                </div>
-              </div>
-
-              {formData.amount && (
-                <div className="mt-4 p-4 border rounded-lg bg-gray-50">
-                  <h3 className="font-medium mb-2">Loan Summary</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div>
-                      <Label>Principal Amount</Label>
-                      <div className="font-medium">Tsh {parseFloat(formData.amount).toFixed(2)}</div>
-                    </div>
-                    <div>
-                      <Label>Processing Fee (7%)</Label>
-                      <div className="font-medium">Tsh {formData.processingFee.toFixed(2)}</div>
-                    </div>
-                    <div>
-                      <Label>Interest (17.5%)</Label>
-                      <div className="font-medium">Tsh {formData.interest.toFixed(2)}</div>
-                    </div>
-                    <div>
-                      <Label>Total Payment</Label>
-                      <div className="font-medium">Tsh {formData.totalPayment.toFixed(2)}</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-4">
-                <Button onClick={handleSubmit} disabled={isLoading}>
-                  {isLoading ? 'Processing...' : 'Approve & Disburse'}
-                </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    setShowForm(false);
-                    setFormError(null);
-                  }}
-                  disabled={isLoading}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
         )}
 
         <Card>
           <CardHeader>
-            <CardTitle>Recent Loan Approvals</CardTitle>
+            <CardTitle>Loan Disbursement Form</CardTitle>
           </CardHeader>
-          <CardContent>
-            {isLoading && !loans.length ? (
-              <div className="flex justify-center py-8">Loading loans...</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Loan Number</TableHead>
-                    <TableHead>Member ID</TableHead>
-                    <TableHead>Member Name</TableHead>
-                    <TableHead>Principal Amount</TableHead>
-                    <TableHead>Expected Payment</TableHead>
-                    <TableHead>Disbursed Date</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Issued By</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loans.map((loan) => (
-                    <TableRow key={loan.id}>
-                      <TableCell className="font-medium">
-                        {loan.loan_number}
-                      </TableCell>
-                      <TableCell>{loan.member_id}</TableCell>
-                      <TableCell>{loan.member_name}</TableCell>
-                      <TableCell>
-                        Tsh {typeof loan.principal_amount === 'number' 
-                          ? loan.principal_amount.toFixed(2)
-                          : 'Invalid amount'}
-                      </TableCell>                      
-                      <TableCell>
-                        Tsh {typeof loan.expected_payment === 'number'
-                          ? loan.expected_payment.toFixed(2)
-                          : 'Invalid amount'}
-                     </TableCell>                      
-                      <TableCell>{loan.disbursed_date}</TableCell>
-                      <TableCell>
-                        <Badge className={getStatusColor(loan.status)}>
-                          {loan.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{loan.issued_by}</TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button 
-                            variant="destructive" 
-                            size="sm"
-                            onClick={() => handleDeleteLoan(loan.id)}
-                            disabled={isLoading}
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <Label htmlFor="loanId">Loan ID</Label>
+                <Input
+                  id="loanId"
+                  value={formData.loanId}
+                  readOnly
+                  className="bg-gray-50"
+                />
+              </div>
+
+              <div>
+                <MemberSearch
+                  onMemberSelect={handleMemberSelect}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="memberName">Member Name</Label>
+                <Input
+                  id="memberName"
+                  value={formData.memberName}
+                  readOnly
+                  className="bg-gray-50"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="memberPhone">Phone Number</Label>
+                <Input
+                  id="memberPhone"
+                  value={formData.memberPhone}
+                  readOnly
+                  className="bg-gray-50"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="principalAmount">
+                  Principal Amount (Tsh) *
+                </Label>
+                <Input
+                  id="principalAmount"
+                  type="number"
+                  value={formData.principalAmount || ""}
+                  onChange={handlePrincipalAmountChange}
+                  placeholder="0.00"
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="interestRate">Interest Rate (%)</Label>
+                <Input
+                  id="interestRate"
+                  value={formData.interestRate}
+                  readOnly
+                  className="bg-gray-50"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="loanIssuedDate">Loan Issued Date *</Label>
+                <Input
+                  id="loanIssuedDate"
+                  type="date"
+                  value={formData.loanIssuedDate}
+                  onChange={handleIssuedDateChange}
+                  disabled={isLoading}
+                  min={getTodayDateString()}
+                  max={getTodayDateString()}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="issuedBy">Issued By *</Label>
+                <Input
+                  id="issuedBy"
+                  value={formData.issuedBy}
+                  onChange={handleIssuedByChange}
+                  placeholder="Enter issuer name"
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="repaymentStartDate">
+                  Repayment Start Date *
+                </Label>
+                <Input
+                  id="repaymentStartDate"
+                  type="date"
+                  value={formData.repaymentStartDate}
+                  onChange={handleDateChange}
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="reason">Reason for Loan</Label>
+                <Textarea
+                  id="reason"
+                  value={formData.reason}
+                  onChange={handleReasonChange}
+                  placeholder="Business expansion, education, etc."
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
+            {formData.principalAmount > 0 && (
+              <div className="mt-6 p-4 border rounded-lg bg-gray-50">
+                <h3 className="font-medium mb-4">Loan Summary</h3>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <Label>Principal Amount</Label>
+                    <div className="font-medium">
+                      {formatCurrency(formData.principalAmount)}
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Processing Fee (7%)</Label>
+                    <div className="font-medium">
+                      {formatCurrency(formData.processingFee)}
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Interest (17.5%)</Label>
+                    <div className="font-medium">
+                      {formatCurrency(
+                        formData.principalAmount *
+                          (formData.interestRate / 100),
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Total Repayment</Label>
+                    <div className="font-medium">
+                      {formatCurrency(formData.totalRepayment)}
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
+
+            <div className="flex gap-4 pt-4">
+              <Button
+                onClick={handleCalculateSchedule}
+                disabled={
+                  isLoading ||
+                  !formData.principalAmount ||
+                  !formData.repaymentStartDate
+                }
+              >
+                Calculate Repayment Schedule
+              </Button>
+              <Button
+                onClick={handleSubmit}
+                disabled={isLoading || !showRepaymentSchedule}
+              >
+                {isLoading ? "Processing..." : "Approve & Disburse"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
+
+        {showRepaymentSchedule && formData.repaymentSchedule.length > 0 && (
+          <Card>
+            <CardContent className="pt-6">
+              <RepaymentScheduleTable
+                loanId={formData.loanId}
+                memberId={formData.memberId}
+                memberName={formData.memberName}
+                memberPhone={formData.memberPhone}
+                repaymentSchedule={formData.repaymentSchedule}
+                principalAmount={formData.principalAmount}
+                totalRepayment={formData.totalRepayment}
+                processingFee={formData.processingFee}
+                issuedDate={formData.loanIssuedDate}
+                issuedBy={formData.issuedBy}
+              />
+            </CardContent>
+          </Card>
+        )}
       </div>
     </Layout>
   );
 };
 
 export default ApproveLoan;
+

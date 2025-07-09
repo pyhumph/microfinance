@@ -171,6 +171,39 @@ export interface LoanFormData {
   paymentSchedule: PaymentScheduleItem[];
 }
 
+export interface EnhancedLoanFormData {
+  loanId: string;
+  memberId: string;
+  memberName: string;
+  memberPhone: string;
+  principalAmount: number;
+  interestRate: number;
+  totalRepayment: number;
+  processingFee: number;
+  loanIssuedDate: string;
+  issuedBy: string;
+  repaymentStartDate: string;
+  status: "active" | "completed";
+  reason?: string;
+  repaymentSchedule: RepaymentScheduleItem[];
+}
+
+export interface RepaymentScheduleItem {
+  weekNo: number;
+  repaymentDate: string;
+  amountPaid: number;
+  remainingBalance: number;
+  totalAmount: number;
+  status: "pending" | "paid" | "overdue";
+}
+
+export interface MemberSearchResult {
+  id: string;
+  name: string;
+  phone: string;
+  member_id: string;
+}
+
 export interface PaymentScheduleItem {
   week: number;
   date: string;
