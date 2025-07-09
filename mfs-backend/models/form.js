@@ -48,7 +48,7 @@ export default (sequelize, DataTypes) => {
       hooks: {
         beforeValidate: async (form) => {
           if (!form.id && !form.form_number) {
-            const lastForm = await Form.findOne({
+            const lastForm = await form.constructor.findOne({
               order: [["createdAt", "DESC"]],
             });
             let nextNumber = 1;

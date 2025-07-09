@@ -57,5 +57,4 @@ Object.keys(db).forEach((modelName) => {
 console.log('Available models:', Object.keys(db));
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
-
 export default db;
