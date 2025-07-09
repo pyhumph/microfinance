@@ -9,11 +9,16 @@ import {
   FileText,
   Check,
   XCircle,
+  Edit,
+  Trash2,
 } from "lucide-react";
 import {
   getForms,
   createForm,
+  updateForm,
+  deleteForm,
   updateFormStatus,
+  searchForms,
 } from "../components/api/formApi";
 import type {
   Form,
@@ -39,6 +44,7 @@ const Forms = () => {
     "",
   );
   const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(false);
   const itemsPerPage = 12;
 
   // Add form modal state
@@ -79,8 +85,16 @@ const Forms = () => {
   }, [searchQuery, forms]);
 
   const fetchForms = async () => {
-    const data = await getForms();
-    setForms(data);
+    setLoading(true);
+    try {
+      const data = await getForms();
+      setForms(data);
+    } catch (error) {
+      console.error('Error fetching forms:', error);
+      alert('Failed to fetch forms');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const filterFormsByStatus = (status: "issued" | "returned" | "expired") => {
@@ -93,11 +107,25 @@ const Forms = () => {
     setActiveStatus(status);
   };
 
-  const handleSearch = (selectedForm: Form) => {
-    setSearchQuery(`${selectedForm.form_number} - ${selectedForm.full_name}`);
-    setFilteredForms([selectedForm]);
-    setSearchSuggestions([]);
-    setCurrentPage(1);
+  const handleSearch = async (selectedForm?: Form) => {
+    if (selectedForm) {
+      setSearchQuery(`${selectedForm.form_number} - ${selectedForm.full_name}`);
+      setFilteredForms([selectedForm]);
+      setSearchSuggestions([]);
+      setCurrentPage(1);
+    } else if (searchQuery.trim()) {
+      setLoading(true);
+      try {
+        const results = await searchForms(searchQuery, activeStatus);
+        setFilteredForms(results);
+        setCurrentPage(1);
+      } catch (error) {
+        console.error('Error searching forms:', error);
+        alert('Failed to search forms');
+      } finally {
+        setLoading(false);
+      }
+    }
   };
 
   const clearSearch = () => {
@@ -186,13 +214,31 @@ const Forms = () => {
     setShowViewModal(true);
   };
 
+  const handleDeleteForm = async (formId: number) => {
+    if (confirm('Are you sure you want to delete this form?')) {
+      try {
+        await deleteForm(formId);
+        setForms(prev => prev.filter(f => f.id !== formId));
+        alert('Form deleted successfully');
+      } catch (error) {
+        console.error('Error deleting form:', error);
+        alert('Failed to delete form');
+      }
+    }
+  };
+
   const handleReceived = async () => {
     if (!selectedForm) return;
-    const updated = await updateFormStatus(selectedForm.id, {
-      status: "returned",
-    });
-    setForms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
-    setShowViewModal(false);
+    try {
+      const updated = await updateFormStatus(selectedForm.id, {
+        status: "returned",
+      });
+      setForms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+      setShowViewModal(false);
+    } catch (error) {
+      console.error('Error updating form status:', error);
+      alert('Failed to update form status');
+    }
   };
 
   const handleApprovalAction = (action: "approve" | "reject") => {
@@ -202,13 +248,18 @@ const Forms = () => {
 
   const handleReasonSubmit = async () => {
     if (!selectedForm) return;
-    const status: UpdateFormStatus["status"] =
-      reasonAction === "approve" ? "expired" : "returned";
-    const updated = await updateFormStatus(selectedForm.id, { status, reason });
-    setForms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
-    setShowReasonModal(false);
-    setShowViewModal(false);
-    setReason("");
+    try {
+      const status: UpdateFormStatus["status"] =
+        reasonAction === "approve" ? "expired" : "returned";
+      const updated = await updateFormStatus(selectedForm.id, { status, reason });
+      setForms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+      setShowReasonModal(false);
+      setShowViewModal(false);
+      setReason("");
+    } catch (error) {
+      console.error('Error updating form status:', error);
+      alert('Failed to update form status');
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -304,6 +355,7 @@ const Forms = () => {
                       placeholder="Search by Form Number or Name..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                       className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64"
                     />
                     {searchQuery && (
@@ -345,117 +397,136 @@ const Forms = () => {
             </div>
           </div>
 
-          {/* Table */}
-          <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Form Number
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Full Name
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Phone Number
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Address
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Gender
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Form Price
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {currentForms.map((form) => (
-                    <tr key={form.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
-                        {form.form_number}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                        {form.full_name}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                        {form.phone_number}
-                      </td>
-                      <td className="px-6 py-4 text-gray-900">
-                        {form.address}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                        {form.gender}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                        {formatCurrency(Number(form.form_price))}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(form.status)}`}
-                        >
-                          {form.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <button
-                          onClick={() => handleViewForm(form)}
-                          className="text-blue-600 hover:text-blue-900 flex items-center gap-1"
-                        >
-                          <Eye className="h-4 w-4" />
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Loading State */}
+          {loading && (
+            <div className="text-center py-8">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <p className="mt-2 text-gray-600">Loading...</p>
             </div>
+          )}
 
-            {/* Pagination */}
-            <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-              <div className="text-sm text-gray-700">
-                Showing {startIndex + 1} to{" "}
-                {Math.min(endIndex, filteredForms.length)} of{" "}
-                {filteredForms.length} results
+          {/* Table */}
+          {!loading && (
+            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Form Number
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Full Name
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Phone Number
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Address
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Gender
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Form Price
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {currentForms.map((form) => (
+                      <tr key={form.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
+                          {form.form_number}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {form.full_name}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {form.phone_number}
+                        </td>
+                        <td className="px-6 py-4 text-gray-900">
+                          {form.address}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {form.gender}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {formatCurrency(Number(form.form_price))}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(form.status)}`}
+                          >
+                            {form.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleViewForm(form)}
+                              className="text-blue-600 hover:text-blue-900 flex items-center gap-1"
+                            >
+                              <Eye className="h-4 w-4" />
+                              View
+                            </button>
+                            <button
+                              onClick={() => handleDeleteForm(form.id)}
+                              className="text-red-600 hover:text-red-900 flex items-center gap-1"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="px-4 py-2 text-sm text-gray-700">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <button
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
+
+              {/* Pagination */}
+              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                <div className="text-sm text-gray-700">
+                  Showing {startIndex + 1} to{" "}
+                  {Math.min(endIndex, filteredForms.length)} of{" "}
+                  {filteredForms.length} results
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(prev - 1, 1))
+                    }
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="px-4 py-2 text-sm text-gray-700">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Add Form Modal */}
           {showAddModal && (
-            <div className="fixed inset-0 bg-gray-50  bg-opacity-20 flex items-center justify-center p-4 z-50">
+            <div className="fixed inset-0 bg-gray-50 bg-opacity-20 flex items-center justify-center p-4 z-50">
               <div className="bg-white rounded-lg max-w-md w-full p-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Add New Form</h3>

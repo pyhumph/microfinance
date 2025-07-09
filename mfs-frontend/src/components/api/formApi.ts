@@ -30,19 +30,20 @@ export const getForms = async (): Promise<Form[]> => {
 };
 
 export const createForm = async (formData: CreateFormData): Promise<Form> => {
-  try {
-    const response = await formsApi.post("/", formData);
-    return response.data;
-  } catch (error) {
-    if (error.response?.data?.details) {
-      // Handle validation errors from backend
-      const errorMessages = error.response.data.details
-        .map((err) => err.message)
-        .join("\n");
-      throw new Error(errorMessages);
-    }
-    throw error;
-  }
+  const response = await formsApi.post("/", formData);
+  return response.data;
+};
+
+export const updateForm = async (
+  id: number,
+  formData: Partial<CreateFormData>,
+): Promise<Form> => {
+  const response = await formsApi.patch(`/${id}`, formData);
+  return response.data;
+};
+
+export const deleteForm = async (id: number): Promise<void> => {
+  await formsApi.delete(`/${id}`);
 };
 
 export const updateFormStatus = async (
@@ -53,3 +54,14 @@ export const updateFormStatus = async (
   return response.data;
 };
 
+export const searchForms = async (
+  query?: string,
+  status?: string,
+): Promise<Form[]> => {
+  const params = new URLSearchParams();
+  if (query) params.append("query", query);
+  if (status) params.append("status", status);
+
+  const response = await formsApi.get(`/search?${params.toString()}`);
+  return response.data;
+};
