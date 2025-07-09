@@ -156,6 +156,24 @@ const GroupManagement = () => {
     fetchMembers();
   }, []);
 
+  const generateGroupId = () => {
+    const lastGroup = groups.sort((a, b) => {
+      const aNum = parseInt(a.group_number.replace('GRP', ''));
+      const bNum = parseInt(b.group_number.replace('GRP', ''));
+      return bNum - aNum;
+    })[0];
+
+    let nextNumber = 1;
+    if (lastGroup && lastGroup.group_number) {
+      const lastNumber = parseInt(lastGroup.group_number.replace('GRP', ''));
+      if (!isNaN(lastNumber)) {
+        nextNumber = lastNumber + 1;
+      }
+    }
+
+    return `GRP${nextNumber.toString().padStart(3, '0')}`;
+  };
+
   const fetchGroups = async () => {
     setLoading(true);
     try {
@@ -180,14 +198,17 @@ const GroupManagement = () => {
 
   const handleCreateGroup = async () => {
     try {
-      if (!groupFormData.name || !groupFormData.group_number) {
-        alert("Please fill in all required fields");
+      if (!groupFormData.name) {
+        alert("Please fill in the group name");
         return;
       }
 
+      // Generate group ID
+      const groupId = generateGroupId();
+
       const newGroupData = {
         name: groupFormData.name,
-        group_number: groupFormData.group_number,
+        group_number: groupId,
       };
 
       const newGroup = await createGroup(newGroupData);
@@ -204,8 +225,8 @@ const GroupManagement = () => {
     if (!editingGroup) return;
     
     try {
-      if (!groupFormData.name || !groupFormData.group_number) {
-        alert("Please fill in all required fields");
+      if (!groupFormData.name) {
+        alert("Please fill in the group name");
         return;
       }
 
@@ -261,12 +282,18 @@ const GroupManagement = () => {
   );
 
   const handleSearchGroups = useCallback((query: string) => {
+    if (!query.trim()) {
+      setGroups(groups); // Show all groups when search is empty
+      return;
+    }
+
     const filtered = groups.filter(group => 
       group.name.toLowerCase().includes(query.toLowerCase()) ||
       group.group_number.toLowerCase().includes(query.toLowerCase())
     );
-    // In a real implementation, you would update the displayed groups
-    console.log("Searching for:", query, "Found:", filtered.length);
+    
+    // Update the displayed groups with filtered results
+    setGroups(filtered);
   }, [groups]);
 
   // Pagination
@@ -466,18 +493,19 @@ const GroupManagement = () => {
                 </div>
                 <div className="p-4 bg-white/95">
                   <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Group Number
-                      </label>
-                      <input
-                        type="text"
-                        value={groupFormData.group_number}
-                        onChange={(e) => setGroupFormData({ ...groupFormData, group_number: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        placeholder="Enter group number"
-                      />
-                    </div>
+                    {!editingGroup && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Group ID (Auto-generated)
+                        </label>
+                        <input
+                          type="text"
+                          value={generateGroupId()}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed"
+                          disabled
+                        />
+                      </div>
+                    )}
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
                         Group Name
@@ -495,7 +523,7 @@ const GroupManagement = () => {
                     <button
                       onClick={editingGroup ? handleUpdateGroup : handleCreateGroup}
                       className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
-                      disabled={!groupFormData.name || !groupFormData.group_number}
+                      disabled={!groupFormData.name}
                     >
                       {editingGroup ? "Update" : "Create"}
                     </button>

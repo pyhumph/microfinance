@@ -149,6 +149,15 @@ export const updateFormStatus = async (req, res) => {
       return res.status(400).json({ message: "Status is required" });
     }
 
+    // Validate status transitions
+    if (status === "approved" || status === "rejected") {
+      if (form.status !== "returned") {
+        return res.status(400).json({ 
+          message: "Only returned forms can be approved or rejected" 
+        });
+      }
+    }
+
     // Update status and related fields
     form.status = status;
     if (reason !== undefined) form.reason = reason;

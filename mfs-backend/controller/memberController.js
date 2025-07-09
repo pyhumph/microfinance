@@ -85,6 +85,7 @@ export const getMemberById = async (req, res) => {
 export const createMember = async (req, res) => {
   try {
     const {
+      member_id,
       name,
       gender,
       dob,
@@ -125,6 +126,7 @@ export const createMember = async (req, res) => {
     }
 
     const member = await models.member.create({
+      member_id,
       name,
       gender,
       dob,

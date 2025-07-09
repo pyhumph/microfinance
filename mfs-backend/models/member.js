@@ -60,7 +60,7 @@ export default (sequelize, DataTypes) => {
                 nextNumber = lastNumber + 1;
               }
             }
-            member.member_id = `MEM${nextNumber.toString().padStart(3, "0")}`;
+            member.member_id = `MID${nextNumber.toString().padStart(3, "0")}`;
           }
           
           // Set registration date if not provided

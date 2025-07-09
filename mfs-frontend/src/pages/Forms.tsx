@@ -9,15 +9,14 @@ import {
   FileText,
   Check,
   XCircle,
-  Edit,
   Trash2,
   Calendar,
   User,
+  AlertCircle,
 } from "lucide-react";
 import {
   getForms,
   createForm,
-  updateForm,
   deleteForm,
   updateFormStatus,
   searchForms,
@@ -38,6 +37,7 @@ const Forms = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [showReasonModal, setShowReasonModal] = useState(false);
+  const [showReturnModal, setShowReturnModal] = useState(false);
   const [selectedForm, setSelectedForm] = useState<Form | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchSuggestions, setSearchSuggestions] = useState<Form[]>([]);
@@ -47,9 +47,9 @@ const Forms = () => {
   );
   const [reason, setReason] = useState("");
   const [approverName, setApproverName] = useState("");
-  const [approvalDate, setApprovalDate] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [approvalDate, setApprovalDate] = useState(new Date().toISOString().split("T")[0]);
+  const [returnerName, setReturnerName] = useState("");
+  const [returnDate, setReturnDate] = useState(new Date().toISOString().split("T")[0]);
   const [loading, setLoading] = useState(false);
   const itemsPerPage = 12;
 
@@ -63,6 +63,7 @@ const Forms = () => {
     reason: "",
     issued_by: "",
     date_issued: new Date().toISOString().split("T")[0],
+    loan_amount: "",
   });
 
   useEffect(() => {
@@ -95,9 +96,9 @@ const Forms = () => {
     const checkExpiredForms = async () => {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-      const formsToExpire = forms.filter((form) => {
-        if (form.status !== "issued") return false;
+      
+      const formsToExpire = forms.filter(form => {
+        if (form.status !== 'issued') return false;
         const issuedDate = new Date(form.date_issued);
         return issuedDate < thirtyDaysAgo;
       });
@@ -107,13 +108,10 @@ const Forms = () => {
           await updateFormStatus(form.id, {
             status: "expired",
             reason: "Auto-expired after 30 days",
-            expired_date: new Date().toISOString().split("T")[0],
+            expired_date: new Date().toISOString().split("T")[0]
           });
         } catch (error) {
-          console.error(
-            `Failed to auto-expire form ${form.form_number}:`,
-            error,
-          );
+          console.error(`Failed to auto-expire form ${form.form_number}:`, error);
         }
       }
 
@@ -131,24 +129,20 @@ const Forms = () => {
       const data = await getForms();
       setForms(data);
     } catch (error) {
-      console.error("Error fetching forms:", error);
-      alert("Failed to fetch forms");
+      console.error('Error fetching forms:', error);
+      alert('Failed to fetch forms');
     } finally {
       setLoading(false);
     }
   };
 
-  const filterFormsByStatus = (
-    status: "issued" | "returned" | "expired" | "approved",
-  ) => {
+  const filterFormsByStatus = (status: "issued" | "returned" | "expired" | "approved") => {
     const filtered = forms.filter((form) => form.status === status);
     setFilteredForms(filtered);
     setCurrentPage(1);
   };
 
-  const handleStatusFilter = (
-    status: "issued" | "returned" | "expired" | "approved",
-  ) => {
+  const handleStatusFilter = (status: "issued" | "returned" | "expired" | "approved") => {
     setActiveStatus(status);
   };
 
@@ -165,8 +159,8 @@ const Forms = () => {
         setFilteredForms(results);
         setCurrentPage(1);
       } catch (error) {
-        console.error("Error searching forms:", error);
-        alert("Failed to search forms");
+      console.error('Error searching forms:', error);
+      alert('Failed to search forms');
       } finally {
         setLoading(false);
       }
@@ -177,30 +171,6 @@ const Forms = () => {
     setSearchQuery("");
     setSearchSuggestions([]);
     filterFormsByStatus(activeStatus);
-  };
-
-  const validateForm = () => {
-    const requiredFields = [
-      "full_name",
-      "phone_number",
-      "address",
-      "gender",
-      "form_price",
-      "issued_by",
-    ];
-    const missingFields = requiredFields.filter((field) => !formData[field]);
-
-    if (missingFields.length > 0) {
-      alert(`Please fill in all required fields: ${missingFields.join(", ")}`);
-      return false;
-    }
-
-    if (isNaN(Number(formData.form_price))) {
-      alert("Form price must be a valid number");
-      return false;
-    }
-
-    return true;
   };
 
   const handleAddForm = async () => {
@@ -248,11 +218,12 @@ const Forms = () => {
         reason: "",
         issued_by: "",
         date_issued: new Date().toISOString().split("T")[0],
+        loan_amount: "",
       });
       setShowAddModal(false);
     } catch (error) {
       console.error("Form submission error:", error);
-      alert(`Failed to create form: ${error.message}`);
+      alert(`Failed to create form: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
@@ -262,34 +233,59 @@ const Forms = () => {
   };
 
   const handleDeleteForm = async (formId: number) => {
-    if (confirm("Are you sure you want to delete this form?")) {
+    if (confirm('Are you sure you want to delete this form?')) {
       try {
         await deleteForm(formId);
-        setForms((prev) => prev.filter((f) => f.id !== formId));
-        alert("Form deleted successfully");
+        setForms(prev => prev.filter(f => f.id !== formId));
+        alert('Form deleted successfully');
       } catch (error) {
-        console.error("Error deleting form:", error);
-        alert("Failed to delete form");
+        console.error('Error deleting form:', error);
+        alert('Failed to delete form');
       }
     }
   };
 
-  const handleReceived = async () => {
+  const handleMarkAsReturned = () => {
     if (!selectedForm) return;
+    setReturnerName("");
+    setReturnDate(new Date().toISOString().split("T")[0]);
+    setShowReturnModal(true);
+  };
+
+  const handleReturnSubmit = async () => {
+    if (!selectedForm) return;
+    
+    if (!returnerName.trim()) {
+      alert("Please enter the name of the person who received the form");
+      return;
+    }
+
     try {
       const updated = await updateFormStatus(selectedForm.id, {
         status: "returned",
-        returned_date: new Date().toISOString().split("T")[0],
+        returned_date: returnDate,
+        reason: `Received by ${returnerName} on ${returnDate}`
       });
       setForms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+      setShowReturnModal(false);
       setShowViewModal(false);
+      setReturnerName("");
+      setReturnDate(new Date().toISOString().split("T")[0]);
     } catch (error) {
-      console.error("Error updating form status:", error);
-      alert("Failed to update form status");
+      console.error('Error updating form status:', error);
+      alert('Failed to update form status');
     }
   };
 
   const handleApprovalAction = (action: "approve" | "reject") => {
+    if (!selectedForm) return;
+    
+    // Check if form is returned before allowing approval/rejection
+    if (selectedForm.status !== "returned") {
+      alert("Only returned forms can be approved or rejected");
+      return;
+    }
+
     setReasonAction(action);
     setApproverName("");
     setApprovalDate(new Date().toISOString().split("T")[0]);
@@ -299,7 +295,7 @@ const Forms = () => {
 
   const handleReasonSubmit = async () => {
     if (!selectedForm) return;
-
+    
     if (!approverName.trim()) {
       alert("Please enter the approver name");
       return;
@@ -308,12 +304,12 @@ const Forms = () => {
     try {
       const status: UpdateFormStatus["status"] =
         reasonAction === "approve" ? "approved" : "returned";
-
+      
       const updateData: UpdateFormStatus = {
         status,
         reason,
         approved_by: approverName,
-        approved_date: approvalDate,
+        approved_date: approvalDate
       };
 
       if (reasonAction === "reject") {
@@ -328,8 +324,8 @@ const Forms = () => {
       setApproverName("");
       setApprovalDate(new Date().toISOString().split("T")[0]);
     } catch (error) {
-      console.error("Error updating form status:", error);
-      alert("Failed to update form status");
+      console.error('Error updating form status:', error);
+      alert('Failed to update form status');
     }
   };
 
@@ -451,7 +447,7 @@ const Forms = () => {
                       placeholder="Search by Form Number or Name..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyPress={(e) => e.key === "Enter" && handleSearch()}
+                      onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                       className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64"
                     />
                     {searchQuery && (
@@ -637,9 +633,7 @@ const Forms = () => {
             <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
               <div className="bg-white/95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-blue-100/40">
                 <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
-                  <h3 className="text-lg font-semibold text-blue-800">
-                    Add New Form
-                  </h3>
+                  <h3 className="text-lg font-semibold text-blue-800">Add New Form</h3>
                   <button
                     onClick={() => setShowAddModal(false)}
                     className="text-blue-500 hover:text-blue-700"
@@ -658,10 +652,7 @@ const Forms = () => {
                           type="text"
                           value={formData.full_name}
                           onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              full_name: e.target.value,
-                            })
+                            setFormData({ ...formData, full_name: e.target.value })
                           }
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           placeholder="Enter full name"
@@ -743,10 +734,7 @@ const Forms = () => {
                           type="number"
                           value={formData.form_price}
                           onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              form_price: e.target.value,
-                            })
+                            setFormData({ ...formData, form_price: e.target.value })
                           }
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           placeholder="Enter form price"
@@ -761,10 +749,7 @@ const Forms = () => {
                         type="text"
                         value={formData.issued_by}
                         onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            issued_by: e.target.value,
-                          })
+                          setFormData({ ...formData, issued_by: e.target.value })
                         }
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         placeholder="Enter issuer name"
@@ -804,9 +789,7 @@ const Forms = () => {
             <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
               <div className="bg-white/95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-blue-100/40">
                 <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
-                  <h3 className="text-xl font-semibold text-blue-800">
-                    Form Details
-                  </h3>
+                  <h3 className="text-xl font-semibold text-blue-800">Form Details</h3>
                   <button
                     onClick={() => setShowViewModal(false)}
                     className="text-blue-500 hover:text-blue-700"
@@ -898,31 +881,107 @@ const Forms = () => {
                       Status Actions
                     </h4>
                     <div className="flex gap-3">
-                      <button
-                        onClick={() => handleApprovalAction("approve")}
-                        className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
-                        disabled={selectedForm.status !== "issued"}
-                      >
-                        <Check className="h-4 w-4" />
-                        Approve
-                      </button>
-                      <button
-                        onClick={() => handleApprovalAction("reject")}
-                        className="flex-1 bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
-                        disabled={selectedForm.status !== "issued"}
-                      >
-                        <XCircle className="h-4 w-4" />
-                        Reject
-                      </button>
-                      <button
-                        onClick={handleReceived}
-                        className="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-lg hover:bg-yellow-700 transition-colors flex items-center justify-center gap-2"
-                        disabled={selectedForm.status !== "issued"}
-                      >
-                        <Check className="h-4 w-4" />
-                        Mark as Returned
-                      </button>
+                      {selectedForm.status === "issued" && (
+                        <button
+                          onClick={handleMarkAsReturned}
+                          className="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-lg hover:bg-yellow-700 transition-colors flex items-center justify-center gap-2"
+                        >
+                          <Check className="h-4 w-4" />
+                          Mark as Returned
+                        </button>
+                      )}
+                      {selectedForm.status === "returned" && (
+                        <>
+                          <button
+                            onClick={() => handleApprovalAction("approve")}
+                            className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
+                          >
+                            <Check className="h-4 w-4" />
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => handleApprovalAction("reject")}
+                            className="flex-1 bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
+                          >
+                            <XCircle className="h-4 w-4" />
+                            Reject
+                          </button>
+                        </>
+                      )}
+                      {selectedForm.status !== "issued" && selectedForm.status !== "returned" && (
+                        <div className="flex items-center gap-2 text-gray-500">
+                          <AlertCircle className="h-4 w-4" />
+                          <span>No actions available for {selectedForm.status} forms</span>
+                        </div>
+                      )}
                     </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Return Modal */}
+          {showReturnModal && (
+            <div className="fixed inset-0 bg-gray-800/30 backdrop-blur-[1px] flex items-center justify-center z-50 p-4">
+              <div className="bg-white/95 rounded-lg shadow-xl max-w-md w-full border border-blue-100/40">
+                <div className="flex justify-between items-center border-b border-blue-100/40 p-4 bg-blue-50/80">
+                  <h3 className="text-lg font-semibold text-blue-800">
+                    Mark Form as Returned
+                  </h3>
+                  <button
+                    onClick={() => setShowReturnModal(false)}
+                    className="text-blue-500 hover:text-blue-700"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+                <div className="p-4 bg-white/95">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Received By
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <input
+                          type="text"
+                          value={returnerName}
+                          onChange={(e) => setReturnerName(e.target.value)}
+                          className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="Enter name of person who received the form"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Date Received
+                      </label>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <input
+                          type="date"
+                          value={returnDate}
+                          onChange={(e) => setReturnDate(e.target.value)}
+                          className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-3 mt-6">
+                    <button
+                      onClick={handleReturnSubmit}
+                      className="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-lg hover:bg-yellow-700 transition-colors"
+                      disabled={!returnerName.trim()}
+                    >
+                      Mark as Returned
+                    </button>
+                    <button
+                      onClick={() => setShowReturnModal(false)}
+                      className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
                   </div>
                 </div>
               </div>
@@ -950,9 +1009,7 @@ const Forms = () => {
                   <div className="space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {reasonAction === "approve"
-                          ? "Approver Name"
-                          : "Rejector Name"}
+                        {reasonAction === "approve" ? "Approver Name" : "Rejector Name"}
                       </label>
                       <div className="relative">
                         <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
@@ -967,9 +1024,7 @@ const Forms = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {reasonAction === "approve"
-                          ? "Approval Date"
-                          : "Rejection Date"}
+                        {reasonAction === "approve" ? "Approval Date" : "Rejection Date"}
                       </label>
                       <div className="relative">
                         <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
