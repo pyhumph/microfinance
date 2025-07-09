@@ -12,6 +12,9 @@ import {
 
 const router = express.Router();
 
+// Search functionality
+router.get("/search", searchMembers);
+
 // Basic CRUD operations
 router.get("/", getAllMembers);
 router.get("/:id", getMemberById);
@@ -19,11 +22,9 @@ router.post("/", createMember);
 router.put("/:id", updateMember);
 router.delete("/:id", deleteMember);
 
-// Search functionality
-router.get("/search", searchMembers);
-
 // Group management
 router.post("/add-to-group", addMemberToGroup);
 router.delete("/:memberId/group", removeMemberFromGroup);
 
-export default router; 
+export default router;
+
