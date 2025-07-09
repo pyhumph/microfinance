@@ -1,68 +1,88 @@
 "use strict";
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  up: async (queryInterface, Sequelize) => {
-    await queryInterface.createTable("forms", {
+  async up(queryInterface, Sequelize) {
+    await queryInterface.createTable('forms', {
       id: {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER,
+        type: Sequelize.INTEGER
       },
       form_number: {
         type: Sequelize.STRING,
         allowNull: false,
-        unique: true,
+        unique: true
       },
       full_name: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: false
       },
       phone_number: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: false
       },
       address: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: false
       },
       gender: {
-        type: Sequelize.ENUM("Male", "Female"),
-        allowNull: false,
+        type: Sequelize.ENUM('Male', 'Female'),
+        allowNull: false
       },
       issued_by: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: false
       },
       date_issued: {
         type: Sequelize.DATEONLY,
-        allowNull: false,
+        allowNull: false
       },
       form_price: {
         type: Sequelize.DECIMAL(10, 2),
-        allowNull: false,
+        allowNull: false
       },
       reason: {
         type: Sequelize.TEXT,
-        allowNull: true,
+        allowNull: true
       },
       status: {
-        type: Sequelize.ENUM("issued", "returned", "expired"),
-        defaultValue: "issued",
+        type: Sequelize.ENUM('issued', 'returned', 'expired', 'approved'),
+        defaultValue: 'issued'
+      },
+      approved_by: {
+        type: Sequelize.STRING,
+        allowNull: true
+      },
+      approved_date: {
+        type: Sequelize.DATEONLY,
+        allowNull: true
+      },
+      returned_date: {
+        type: Sequelize.DATEONLY,
+        allowNull: true
+      },
+      expired_date: {
+        type: Sequelize.DATEONLY,
+        allowNull: true
+      },
+      status_date: {
+        type: Sequelize.DATEONLY,
+        allowNull: true
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE,
+        type: Sequelize.DATE
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE,
-      },
+        type: Sequelize.DATE
+      }
     });
   },
 
-  down: async (queryInterface, Sequelize) => {
-    await queryInterface.dropTable("forms");
-  },
+  async down(queryInterface, Sequelize) {
+    await queryInterface.dropTable('forms');
+  }
 };
 

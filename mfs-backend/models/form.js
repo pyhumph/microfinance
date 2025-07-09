@@ -40,8 +40,28 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.ENUM("issued", "returned", "expired"),
+        type: DataTypes.ENUM("issued", "returned", "expired", "approved"),
         defaultValue: "issued",
+      },
+      approved_by: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      approved_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
+      returned_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
+      expired_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
+      status_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
       },
     },
     {
@@ -61,6 +81,27 @@ export default (sequelize, DataTypes) => {
               }
             }
             form.form_number = `FID${nextNumber.toString().padStart(3, "0")}`;
+          }
+        },
+        beforeUpdate: async (form) => {
+          // Update status_date when status changes
+          if (form.changed('status')) {
+            const today = new Date().toISOString().split('T')[0];
+            
+            switch (form.status) {
+              case 'approved':
+                form.approved_date = today;
+                form.status_date = today;
+                break;
+              case 'returned':
+                form.returned_date = today;
+                form.status_date = today;
+                break;
+              case 'expired':
+                form.expired_date = today;
+                form.status_date = today;
+                break;
+            }
           }
         },
       },

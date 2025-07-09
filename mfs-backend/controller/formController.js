@@ -20,6 +20,11 @@ export const getAllForms = async (req, res) => {
         status: form.status,
         form_price: form.form_price,
         reason: form.reason,
+        approved_by: form.approved_by,
+        approved_date: form.approved_date,
+        returned_date: form.returned_date,
+        expired_date: form.expired_date,
+        status_date: form.status_date,
         createdAt: form.createdAt,
         updatedAt: form.updatedAt,
       })),
@@ -66,6 +71,11 @@ export const createForm = async (req, res) => {
       status: form.status,
       form_price: form.form_price,
       reason: form.reason,
+      approved_by: form.approved_by,
+      approved_date: form.approved_date,
+      returned_date: form.returned_date,
+      expired_date: form.expired_date,
+      status_date: form.status_date,
       createdAt: form.createdAt,
       updatedAt: form.updatedAt,
     });
@@ -102,6 +112,11 @@ export const updateForm = async (req, res) => {
       status: form.status,
       form_price: form.form_price,
       reason: form.reason,
+      approved_by: form.approved_by,
+      approved_date: form.approved_date,
+      returned_date: form.returned_date,
+      expired_date: form.expired_date,
+      status_date: form.status_date,
       createdAt: form.createdAt,
       updatedAt: form.updatedAt,
     });
@@ -121,13 +136,27 @@ export const updateFormStatus = async (req, res) => {
       return res.status(404).json({ message: "Form not found" });
     }
 
-    const { status, reason } = req.body;
+    const { 
+      status, 
+      reason, 
+      approved_by, 
+      approved_date, 
+      returned_date, 
+      expired_date 
+    } = req.body;
+    
     if (!status) {
       return res.status(400).json({ message: "Status is required" });
     }
 
+    // Update status and related fields
     form.status = status;
     if (reason !== undefined) form.reason = reason;
+    if (approved_by !== undefined) form.approved_by = approved_by;
+    if (approved_date !== undefined) form.approved_date = approved_date;
+    if (returned_date !== undefined) form.returned_date = returned_date;
+    if (expired_date !== undefined) form.expired_date = expired_date;
+    
     await form.save();
 
     res.json({
@@ -142,6 +171,11 @@ export const updateFormStatus = async (req, res) => {
       status: form.status,
       form_price: form.form_price,
       reason: form.reason,
+      approved_by: form.approved_by,
+      approved_date: form.approved_date,
+      returned_date: form.returned_date,
+      expired_date: form.expired_date,
+      status_date: form.status_date,
       createdAt: form.createdAt,
       updatedAt: form.updatedAt,
     });
@@ -205,6 +239,11 @@ export const searchForms = async (req, res) => {
         status: form.status,
         form_price: form.form_price,
         reason: form.reason,
+        approved_by: form.approved_by,
+        approved_date: form.approved_date,
+        returned_date: form.returned_date,
+        expired_date: form.expired_date,
+        status_date: form.status_date,
         createdAt: form.createdAt,
         updatedAt: form.updatedAt,
       })),
