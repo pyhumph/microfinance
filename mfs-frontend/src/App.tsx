@@ -5,12 +5,16 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 // import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
+import DashboardPage from "./pages/DashboardPage";
 import Members from "./pages/Members";
 import LoanCalculator from "./pages/LoanCalculator";
 import Forms from "./pages/Forms.tsx";
 import FormReview from "./pages/FormReview";
 import ApproveLoan from "./pages/ApproveLoan";
+import LoanApplicationPage from "./pages/LoanApplicationPage";
 import LoanCollection from "./pages/LoanCollection";
+import LoanCollectionPage from "./pages/LoanCollectionPage";
+import LoanRecordsPage from "./pages/LoanRecordsPage";
 import DailyRecords from "./pages/DailyRecords";
 import LoanStatement from "./pages/LoanStatement";
 import FullyPaidLoans from "./pages/FullyPaidLoans";
@@ -32,7 +36,15 @@ const App = () => (
               path="/"
               element={
                 // <ProtectedRoute>
-                <Dashboard />
+                <DashboardPage />
+                // </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                // <ProtectedRoute>
+                <DashboardPage />
                 // </ProtectedRoute>
               }
             />
@@ -85,10 +97,26 @@ const App = () => (
               }
             />
             <Route
+              path="/loan-application"
+              element={
+                // <ProtectedRoute requiredRoles={["admin"]}>
+                <LoanApplicationPage />
+                // </ProtectedRoute>
+              }
+            />
+            <Route
               path="/loan-collection"
               element={
                 // <ProtectedRoute>
-                <LoanCollection />
+                <LoanCollectionPage />
+                // </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/loan-records"
+              element={
+                // <ProtectedRoute>
+                <LoanRecordsPage />
                 // </ProtectedRoute>
               }
             />
@@ -101,7 +129,7 @@ const App = () => (
               }
             />
             <Route
-              path="/loan-records"
+              path="/loan-statement"
               element={
                 // <ProtectedRoute>
                 <LoanStatement />

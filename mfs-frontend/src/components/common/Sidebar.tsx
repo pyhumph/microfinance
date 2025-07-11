@@ -12,6 +12,8 @@ import {
   FileSpreadsheet,
   LogOut,
   X,
+  BarChart3,
+  ClipboardList,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -22,9 +24,9 @@ interface SidebarProps {
 
 const navigationItems = [
   {
-    name: "Overview",
-    href: "/",
-    icon: Home,
+    name: "Dashboard",
+    href: "/dashboard",
+    icon: BarChart3,
   },
   {
     name: "Forms",
@@ -41,14 +43,9 @@ const navigationItems = [
     href: "/groups",
     icon: Users,
   },
-  // {
-  //   name: "Form Review",
-  //   href: "/form-review",
-  //   icon: CheckSquare,
-  // },
   {
     name: "Loan Application",
-    href: "/approve-loan",
+    href: "/loan-application",
     icon: DollarSign,
   },
   {
@@ -59,7 +56,7 @@ const navigationItems = [
   {
     name: "Loan Records",
     href: "/loan-records",
-    icon: FileSpreadsheet,
+    icon: ClipboardList,
   },
   {
     name: "Daily Records",
@@ -71,12 +68,6 @@ const navigationItems = [
     href: "/loan-calculator",
     icon: Calculator,
   },
-  // {
-  //   name: "Fully Paid Loans",
-  //   href: "/fully-paid-loans",
-  //   icon: CheckCircle,
-  //   roles: ["admin", "loan-officer"],
-  // },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {

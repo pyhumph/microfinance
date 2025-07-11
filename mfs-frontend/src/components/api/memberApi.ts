@@ -66,3 +66,15 @@ export const removeMemberFromGroup = async (memberId: number): Promise<Member> =
   const response = await membersApi.delete(`/${memberId}/group`);
   return response.data;
 };
+
+// Fetch members with search
+export const fetchMembers = async (query: string) => {
+  const response = await fetch(`/api/members?search=${encodeURIComponent(query)}`);
+  
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to fetch members');
+  }
+  
+  return response.json();
+};
