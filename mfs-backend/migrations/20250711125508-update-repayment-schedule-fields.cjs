@@ -3,20 +3,23 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up (queryInterface, Sequelize) {
-    /**
-     * Add altering commands here.
-     *
-     * Example:
-     * await queryInterface.createTable('users', { id: Sequelize.INTEGER });
-     */
+    await queryInterface.addColumn('repayment_schedules', 'paid_amount', {
+      type: Sequelize.DECIMAL(10, 2),
+      allowNull: true,
+    });
+    await queryInterface.addColumn('repayment_schedules', 'paid_date', {
+      type: Sequelize.DATE,
+      allowNull: true,
+    });
+    await queryInterface.addColumn('repayment_schedules', 'payment_type', {
+      type: Sequelize.ENUM('normal', 'double', 'advance', 'penalty'),
+      allowNull: true,
+    });
   },
 
   async down (queryInterface, Sequelize) {
-    /**
-     * Add reverting commands here.
-     *
-     * Example:
-     * await queryInterface.dropTable('users');
-     */
+    await queryInterface.removeColumn('repayment_schedules', 'paid_amount');
+    await queryInterface.removeColumn('repayment_schedules', 'paid_date');
+    await queryInterface.removeColumn('repayment_schedules', 'payment_type');
   }
 };
