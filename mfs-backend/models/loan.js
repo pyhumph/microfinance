@@ -60,8 +60,17 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.TEXT,
         allowNull: true,
       },
+      tol: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: true,
+      },
+      completed_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
     },
     {
+      timestamps: true,
       hooks: {
         beforeValidate: async (loan) => {
           if (!loan.id && !loan.loan_id) {
@@ -101,6 +110,18 @@ export default (sequelize, DataTypes) => {
       foreignKey: "member_id",
       targetKey: "member_id",
       as: "member",
+    });
+    Loan.hasMany(models.loan_guarantor, {
+      foreignKey: "loan_id",
+      as: "guarantors",
+    });
+    Loan.hasMany(models.repayment, {
+      foreignKey: "loan_id",
+      as: "repayments",
+    });
+    Loan.hasMany(models.penalty, {
+      foreignKey: "loan_id",
+      as: "penalties",
     });
   };
 

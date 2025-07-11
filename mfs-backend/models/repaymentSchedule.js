@@ -46,6 +46,18 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      paid_amount: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: true,
+      },
+      paid_date: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      payment_type: {
+        type: DataTypes.ENUM("normal", "double", "advance", "penalty"),
+        allowNull: true,
+      },
     },
     {
       indexes: [
