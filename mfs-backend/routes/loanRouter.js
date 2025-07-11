@@ -1,31 +1,41 @@
-import express from 'express';
+import express from "express";
 import {
-  createLoan,
+  create,
   getLoans,
   getLoanById,
   getRepaymentSchedule,
   updateLoanStatus,
-  deleteLoan
-} from '../controller/loanController.js';
+  deleteLoan,
+  validateDraft,
+} from "../controller/loanController.js";
+import { collect, preview } from "../controller/repaymentController.js";
 
 const router = express.Router();
 
 // Create a new loan
-router.post('/', createLoan);
+router.post("/", create);
 
 // Get all loans
-router.get('/', getLoans);
+router.get("/", getLoans);
 
 // Get loan by ID
-router.get('/:loan_id', getLoanById);
+router.get("/:loan_id", getLoanById);
 
 // Get repayment schedule for a loan
-router.get('/:loan_id/repayment-schedule', getRepaymentSchedule);
+router.get("/:loan_id/repayment-schedule", getRepaymentSchedule);
 
 // Update loan status
-router.patch('/:loan_id/status', updateLoanStatus);
+router.patch("/:loan_id/status", updateLoanStatus);
 
 // Delete a loan
-router.delete('/:loan_id', deleteLoan);
+router.delete("/:loan_id", deleteLoan);
 
-export default router; 
+// Validate loan draft (eligibility)
+router.post("/validate", validateDraft);
+// Collect repayment for a loan
+router.post("/:id/repayments", collect);
+// Preview repayment (dry-run)
+router.post("/repayments/preview", preview);
+
+export default router;
+

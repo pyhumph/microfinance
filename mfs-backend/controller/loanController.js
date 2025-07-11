@@ -1,99 +1,71 @@
 import db from "../models/index.js";
 import { Op } from "sequelize";
 import { addWeeks, format } from "date-fns";
+import { memberHasActiveLoan, generateWeeklySchedule, deriveRepaymentStatus } from '../lib/loanUtils.js';
+import { Sequelize } from 'sequelize';
 
 // const { Loan, RepaymentSchedule, Member } = db;
 const Loan = db.loan;
 const RepaymentSchedule = db.repayment_schedule;
 const Member = db.member;
 
-export const createLoan = async (req, res) => {
+export const validateDraft = async (req, res) => {
   try {
-    const {
-      member_id,
-      member_name,
-      member_phone,
-      principal_amount,
-      interest_rate = 17.5,
-      loan_issued_date,
-      issued_by,
-      repayment_start_date,
-      reason,
-    } = req.body;
-
-    // Validate required fields
-    if (
-      !member_id ||
-      !principal_amount ||
-      !loan_issued_date ||
-      !issued_by ||
-      !repayment_start_date
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing required fields",
-      });
+    const { member_id } = req.body;
+    if (!member_id) {
+      return res.status(400).json({ error: 'member_id is required' });
     }
+    const hasActive = await memberHasActiveLoan(member_id);
+    if (hasActive) {
+      return res.status(409).json({ error: 'Member already has an active loan' });
+    }
+    return res.status(200).json({ valid: true });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
 
-    // Calculate loan details
-    const interest = principal_amount * (interest_rate / 100);
-    const total_repayment = principal_amount + interest;
-    const processing_fee = principal_amount * 0.07;
-
-    // Create the loan
-    const loan = await Loan.create({
+export const create = async (req, res) => {
+  const t = await db.sequelize.transaction();
+  try {
+    const { member_id, principal_amount, interest_rate, loan_issued_date, issued_by, repayment_start_date, reason, guarantors } = req.body;
+    // Eligibility check
+    if (await memberHasActiveLoan(member_id)) {
+      await t.rollback();
+      return res.status(409).json({ error: 'Member already has an active loan' });
+    }
+    // Create loan
+    const loan = await db.loan.create({
       member_id,
-      member_name,
-      member_phone,
       principal_amount,
       interest_rate,
-      total_repayment,
-      processing_fee,
       loan_issued_date,
       issued_by,
       repayment_start_date,
       reason,
-      status: "active",
-    });
-
-    // Generate repayment schedule
-    const repaymentSchedules = [];
-    const weeklyPayment = total_repayment / 20;
-    let remainingBalance = total_repayment;
-
-    for (let i = 0; i < 20; i++) {
-      const paymentDate = addWeeks(new Date(repayment_start_date), i + 1);
-      remainingBalance -= weeklyPayment;
-
-      repaymentSchedules.push({
-        loan_id: loan.loan_id,
-        week_no: i + 1,
-        repayment_date: format(paymentDate, "yyyy-MM-dd"),
-        amount_paid: weeklyPayment,
-        remaining_balance: Math.max(0, remainingBalance),
-        total_amount: total_repayment,
-        status: "pending",
-      });
+      status: 'active',
+    }, { transaction: t });
+    // Generate and bulk create repayment schedule
+    const schedule = generateWeeklySchedule(loan, 20).map(item => ({
+      ...item,
+      loan_id: loan.loan_id,
+    }));
+    await db.repaymentSchedule.bulkCreate(schedule, { transaction: t });
+    // Handle guarantors (up to 3)
+    if (Array.isArray(guarantors) && guarantors.length > 0) {
+      for (const g of guarantors.slice(0, 3)) {
+        let guarantor = await db.guarantor.findOne({ where: { phone: g.phone }, transaction: t });
+        if (!guarantor) {
+          guarantor = await db.guarantor.create({ name: g.name, address: g.address, phone: g.phone }, { transaction: t });
+        }
+        await db.loan_guarantor.create({ loan_id: loan.loan_id, guarantor_id: guarantor.guarantor_id }, { transaction: t });
+      }
     }
-
-    // Save repayment schedules
-    await RepaymentSchedule.bulkCreate(repaymentSchedules);
-
-    res.status(201).json({
-      success: true,
-      message: "Loan created successfully",
-      data: {
-        loan,
-        repayment_schedules: repaymentSchedules,
-      },
-    });
-  } catch (error) {
-    console.error("Error creating loan:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to create loan",
-      error: error.message,
-    });
+    await t.commit();
+    return res.status(201).json({ loan });
+  } catch (err) {
+    await t.rollback();
+    return res.status(500).json({ error: err.message });
   }
 };
 
@@ -168,22 +140,24 @@ export const getLoanById = async (req, res) => {
 export const getRepaymentSchedule = async (req, res) => {
   try {
     const { loan_id } = req.params;
-
     const schedules = await RepaymentSchedule.findAll({
       where: { loan_id },
       order: [["week_no", "ASC"]],
     });
-
     if (schedules.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Repayment schedule not found",
       });
     }
-
+    // Compute status dynamically
+    const data = schedules.map(s => ({
+      ...s.toJSON(),
+      status: deriveRepaymentStatus(s),
+    }));
     res.json({
       success: true,
-      data: schedules,
+      data,
     });
   } catch (error) {
     console.error("Error fetching repayment schedule:", error);
