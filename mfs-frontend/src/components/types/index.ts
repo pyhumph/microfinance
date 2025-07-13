@@ -176,6 +176,7 @@ export interface EnhancedLoanFormData {
   memberId: string;
   memberName: string;
   memberPhone: string;
+  memberAddress: string;
   principalAmount: number;
   interestRate: number;
   totalRepayment: number;
@@ -201,6 +202,7 @@ export interface MemberSearchResult {
   id: string;
   name: string;
   phone: string;
+  address: string;
   member_id: string;
 }
 

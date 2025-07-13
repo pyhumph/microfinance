@@ -53,6 +53,7 @@ export const searchMembersForLoan = async (query: string): Promise<MemberSearchR
     id: member.member_id,
     name: member.name,
     phone: member.phone,
+    address: member.address,
     member_id: member.member_id
   }));
 };
@@ -69,7 +70,7 @@ export const removeMemberFromGroup = async (memberId: number): Promise<Member> =
 
 // Fetch members with search
 export const fetchMembers = async (query: string) => {
-  const response = await fetch(`/api/members?search=${encodeURIComponent(query)}`);
+  const response = await fetch(`http://localhost:8080/api/members?search=${encodeURIComponent(query)}`);
   
   if (!response.ok) {
     const error = await response.json();

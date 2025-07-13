@@ -16,14 +16,27 @@ import { format, addWeeks } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/Alert";
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import { createLoan } from "../components/api/loanApi";
+import { 
+  Calculator, 
+  User, 
+  CreditCard, 
+  Calendar, 
+  FileText, 
+  CheckCircle,
+  TrendingUp,
+  DollarSign,
+  Clock,
+  MapPin
+} from "lucide-react";
 
 const getTodayDateString = () => format(new Date(), "yyyy-MM-dd");
 
 const initialFormData: EnhancedLoanFormData = {
-  loanId: "",
+  loanId: "LN001",
   memberId: "",
   memberName: "",
   memberPhone: "",
+  memberAddress: "",
   principalAmount: 0,
   interestRate: 17.5,
   totalRepayment: 0,
@@ -49,10 +62,10 @@ const ApproveLoan = () => {
     const generateNextLoanId = () => {
       // In a real application, this would be fetched from the backend
       // For now, we'll use a simple counter approach
-      const lastId = localStorage.getItem("lastLoanId") || "LID000";
-      const lastNumber = parseInt(lastId.replace("LID", ""));
+      const lastId = localStorage.getItem("lastLoanId") || "LN000";
+      const lastNumber = parseInt(lastId.replace("LN", ""));
       const nextNumber = lastNumber + 1;
-      const newId = `LID${nextNumber.toString().padStart(3, "0")}`;
+      const newId = `LN${nextNumber.toString().padStart(3, "0")}`;
       setFormData((prev) => ({
         ...prev,
         loanId: newId,
@@ -108,6 +121,7 @@ const ApproveLoan = () => {
         memberId: member.member_id,
         memberName: member.name,
         memberPhone: member.phone,
+        memberAddress: member.address,
       }));
     } else {
       setFormData((prev) => ({
@@ -115,6 +129,7 @@ const ApproveLoan = () => {
         memberId: "",
         memberName: "",
         memberPhone: "",
+        memberAddress: "",
       }));
     }
   };
@@ -201,9 +216,10 @@ const ApproveLoan = () => {
       setFormError(null);
 
       // Generate new loan ID
-      const lastNumber = parseInt(formData.loanId.replace("LID", ""));
+      const currentLoanId = formData.loanId || "LN000";
+      const lastNumber = parseInt(currentLoanId.replace("LN", ""));
       const nextNumber = lastNumber + 1;
-      const newId = `LID${nextNumber.toString().padStart(3, "0")}`;
+      const newId = `LN${nextNumber.toString().padStart(3, "0")}`;
       setFormData((prev) => ({ ...prev, loanId: newId }));
 
       alert("Loan approved and disbursed successfully!");
@@ -220,70 +236,113 @@ const ApproveLoan = () => {
 
   return (
     <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-7xl mx-auto">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+        <div className="max-w-7xl mx-auto p-6">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-3 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl">
+                <CreditCard className="h-8 w-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-gray-900 mb-2">
               Loan Application
             </h1>
-            <p className="text-gray-600">
-              Approve and disburse loans to members
+                <p className="text-gray-600 text-lg">
+                  Approve and disburse loans to members with confidence
             </p>
+              </div>
+            </div>
           </div>
 
           {/* Error Alert */}
           {formError && (
-            <Alert variant="destructive" className="mb-6">
+            <Alert variant="destructive" className="mb-6 border-red-200 bg-red-50">
               <ExclamationTriangleIcon className="h-4 w-4" />
               <AlertTitle>Error</AlertTitle>
               <AlertDescription>{formError}</AlertDescription>
             </Alert>
           )}
 
-          {/* Form Card */}
-          <div className="bg-white rounded-lg shadow-sm mb-6 p-6">
+          {/* Main Form */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Left Column - Form */}
+            <div className="lg:col-span-2">
+              <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4">
+                  <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                    <User className="h-5 w-5" />
+                    Loan Application Details
+                  </h2>
+                </div>
+                
+                <div className="p-6 space-y-6">
+                  {/* Loan ID and Member Search */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <Label htmlFor="loanId">Loan ID</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="loanId" className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <CreditCard className="h-4 w-4 text-blue-600" />
+                          Loan ID
+                        </div>
+                      </Label>
                 <Input
                   id="loanId"
                   value={formData.loanId}
                   readOnly
-                  className="bg-gray-50"
+                        className="bg-gray-50 border-gray-200 text-gray-700 font-mono"
                 />
               </div>
 
-              <div>
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-blue-600" />
+                          Search Member
+                        </div>
+                      </Label>
                 <MemberSearch
                   onMemberSelect={handleMemberSelect}
                   disabled={isLoading}
                 />
               </div>
-
-              <div>
-                <Label htmlFor="memberName">Member Name</Label>
-                <Input
-                  id="memberName"
-                  value={formData.memberName}
-                  readOnly
-                  className="bg-gray-50"
-                />
               </div>
 
+                  {/* Member Details */}
+                  {formData.memberName && (
+                    <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
+                      <h3 className="font-semibold text-green-800 mb-3 flex items-center gap-2">
+                        <CheckCircle className="h-4 w-4" />
+                        Member Details
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="memberPhone">Phone Number</Label>
-                <Input
-                  id="memberPhone"
-                  value={formData.memberPhone}
-                  readOnly
-                  className="bg-gray-50"
-                />
+                          <Label className="text-sm text-green-700">Member Name</Label>
+                          <div className="font-medium text-green-900">{formData.memberName}</div>
               </div>
-
               <div>
-                <Label htmlFor="principalAmount">
+                          <Label className="text-sm text-green-700">Phone Number</Label>
+                          <div className="font-medium text-green-900">{formData.memberPhone}</div>
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label className="text-sm text-green-700">Address</Label>
+                          <div className="font-medium text-green-900 flex items-start gap-1">
+                            <MapPin className="h-4 w-4 mt-0.5 text-green-600" />
+                            {formData.memberAddress}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Loan Amount and Interest */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="principalAmount" className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <DollarSign className="h-4 w-4 text-green-600" />
                   Principal Amount (Tsh) *
+                        </div>
                 </Label>
                 <Input
                   id="principalAmount"
@@ -292,21 +351,35 @@ const ApproveLoan = () => {
                   onChange={handlePrincipalAmountChange}
                   placeholder="0.00"
                   disabled={isLoading}
+                        className="border-gray-200 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
-              <div>
-                <Label htmlFor="interestRate">Interest Rate (%)</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="interestRate" className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="h-4 w-4 text-orange-600" />
+                          Interest Rate (%)
+                        </div>
+                      </Label>
                 <Input
                   id="interestRate"
                   value={formData.interestRate}
                   readOnly
-                  className="bg-gray-50"
+                        className="bg-gray-50 border-gray-200 text-gray-700"
                 />
+                    </div>
               </div>
 
-              <div>
-                <Label htmlFor="loanIssuedDate">Loan Issued Date *</Label>
+                  {/* Dates */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="loanIssuedDate" className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-purple-600" />
+                          Loan Issued Date *
+                        </div>
+                      </Label>
                 <Input
                   id="loanIssuedDate"
                   type="date"
@@ -315,23 +388,16 @@ const ApproveLoan = () => {
                   disabled={isLoading}
                   min={getTodayDateString()}
                   max={getTodayDateString()}
+                        className="border-gray-200 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
-              <div>
-                <Label htmlFor="issuedBy">Issued By *</Label>
-                <Input
-                  id="issuedBy"
-                  value={formData.issuedBy}
-                  onChange={handleIssuedByChange}
-                  placeholder="Enter issuer name"
-                  disabled={isLoading}
-                />
+                    <div className="space-y-2">
+                      <Label htmlFor="repaymentStartDate" className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-purple-600" />
+                          Repayment Start Date *
               </div>
-
-              <div>
-                <Label htmlFor="repaymentStartDate">
-                  Repayment Start Date *
                 </Label>
                 <Input
                   id="repaymentStartDate"
@@ -339,56 +405,50 @@ const ApproveLoan = () => {
                   value={formData.repaymentStartDate}
                   onChange={handleDateChange}
                   disabled={isLoading}
+                        className="border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Issued By and Reason */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="issuedBy" className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-indigo-600" />
+                          Issued By *
+                        </div>
+                      </Label>
+                      <Input
+                        id="issuedBy"
+                        value={formData.issuedBy}
+                        onChange={handleIssuedByChange}
+                        placeholder="Enter issuer name"
+                        disabled={isLoading}
+                        className="border-gray-200 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
-              <div>
-                <Label htmlFor="reason">Reason for Loan</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="reason" className="text-sm font-medium text-gray-700">
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-indigo-600" />
+                          Reason for Loan
+                        </div>
+                      </Label>
                 <Textarea
                   id="reason"
                   value={formData.reason}
                   onChange={handleReasonChange}
                   placeholder="Business expansion, education, etc."
                   disabled={isLoading}
-                />
-              </div>
-            </div>
+                        className="border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                        rows={3}
+                      />
+                    </div>
+                  </div>
 
-            {formData.principalAmount > 0 && (
-              <div className="mt-6 p-4 border rounded-lg bg-gray-50">
-                <h3 className="font-medium mb-4">Loan Summary</h3>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div>
-                    <Label>Principal Amount</Label>
-                    <div className="font-medium">
-                      {formatCurrency(formData.principalAmount)}
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Processing Fee (7%)</Label>
-                    <div className="font-medium">
-                      {formatCurrency(formData.processingFee)}
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Interest (17.5%)</Label>
-                    <div className="font-medium">
-                      {formatCurrency(
-                        formData.principalAmount *
-                          (formData.interestRate / 100),
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Total Repayment</Label>
-                    <div className="font-medium">
-                      {formatCurrency(formData.totalRepayment)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
+                  {/* Action Buttons */}
             <div className="flex gap-4 pt-4">
               <Button
                 onClick={handleCalculateSchedule}
@@ -397,21 +457,103 @@ const ApproveLoan = () => {
                   !formData.principalAmount ||
                   !formData.repaymentStartDate
                 }
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-6 py-3 rounded-xl flex items-center gap-2"
               >
+                      <Calculator className="h-4 w-4" />
                 Calculate Repayment Schedule
               </Button>
               <Button
                 onClick={handleSubmit}
                 disabled={isLoading || !showRepaymentSchedule}
+                      className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-6 py-3 rounded-xl flex items-center gap-2"
               >
+                      <CheckCircle className="h-4 w-4" />
                 {isLoading ? "Processing..." : "Approve & Disburse"}
               </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column - Summary */}
+            <div className="space-y-6">
+              {/* Loan Summary Card */}
+              {formData.principalAmount > 0 && (
+                <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                  <div className="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4">
+                    <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                      <Calculator className="h-5 w-5" />
+                      Loan Summary
+                    </h3>
+                  </div>
+                  <div className="p-6 space-y-4">
+                    <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                      <span className="text-gray-600">Principal Amount</span>
+                      <span className="font-semibold text-gray-900">
+                        {formatCurrency(formData.principalAmount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                      <span className="text-blue-600">Processing Fee (7%)</span>
+                      <span className="font-semibold text-blue-900">
+                        {formatCurrency(formData.processingFee)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center p-3 bg-orange-50 rounded-lg">
+                      <span className="text-orange-600">Interest (17.5%)</span>
+                      <span className="font-semibold text-orange-900">
+                        {formatCurrency(
+                          formData.principalAmount * (formData.interestRate / 100),
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg border-2 border-green-200">
+                      <span className="text-green-700 font-semibold">Total Repayment</span>
+                      <span className="font-bold text-green-900 text-lg">
+                        {formatCurrency(formData.totalRepayment)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Stats */}
+              <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-blue-600" />
+                  Quick Stats
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Weekly Payment</span>
+                    <span className="font-semibold text-gray-900">
+                      {formData.totalRepayment > 0 ? formatCurrency(formData.totalRepayment / 20) : '-'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Duration</span>
+                    <span className="font-semibold text-gray-900">20 weeks</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Interest Rate</span>
+                    <span className="font-semibold text-gray-900">{formData.interestRate}%</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Repayment Schedule Card */}
+          {/* Repayment Schedule */}
           {showRepaymentSchedule && formData.repaymentSchedule.length > 0 && (
-            <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="mt-8">
+              <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4">
+                  <h3 className="text-xl font-semibold text-white flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Repayment Schedule
+                  </h3>
+                </div>
+                <div className="p-6">
               <RepaymentScheduleTable
                 loanId={formData.loanId}
                 memberId={formData.memberId}
@@ -425,6 +567,8 @@ const ApproveLoan = () => {
                 issuedBy={formData.issuedBy}
                 repaymentStartDate={formData.repaymentStartDate}
               />
+                </div>
+              </div>
             </div>
           )}
         </div>

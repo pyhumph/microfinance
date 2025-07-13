@@ -80,13 +80,13 @@ export default (sequelize, DataTypes) => {
             let nextNumber = 1;
             if (lastLoan?.loan_id) {
               const lastNumber = parseInt(
-                lastLoan.loan_id.replace("LID", ""),
+                lastLoan.loan_id.replace("LN", ""),
               );
               if (!isNaN(lastNumber)) {
                 nextNumber = lastNumber + 1;
               }
             }
-            loan.loan_id = `LID${nextNumber.toString().padStart(3, "0")}`;
+            loan.loan_id = `LN${nextNumber.toString().padStart(3, "0")}`;
           }
           
           // Calculate total repayment if not provided

@@ -8,6 +8,20 @@ import { Badge } from "../components/ui/Badge";
 import { Search, Eye, Download } from "lucide-react";
 import StatusBadge from "../components/shared/StatusBadge";
 import { getLoans, getLoanDetails } from "../components/api/loanApi";
+import { 
+  CreditCard, 
+  User, 
+  TrendingUp, 
+  DollarSign, 
+  Calendar,
+  FileText,
+  Filter,
+  RefreshCw,
+  BarChart3,
+  AlertTriangle,
+  CheckCircle,
+  Clock
+} from "lucide-react";
 
 interface Loan {
   loan_id: string;
@@ -44,79 +58,102 @@ function RepaymentScheduleDrawer({ isOpen, onClose, loan, schedule }: RepaymentS
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
-        <div className="flex items-center justify-between p-6 border-b">
-          <div>
-            <h2 className="text-xl font-semibold">Repayment Schedule</h2>
-            <p className="text-gray-600">
+      <div className="bg-white rounded-2xl shadow-xl max-w-6xl w-full mx-4 max-h-[90vh] overflow-hidden">
+        <div className="flex items-center justify-between p-6 border-b bg-gradient-to-r from-purple-600 to-indigo-600">
+          <div className="text-white">
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Repayment Schedule
+            </h2>
+            <p className="text-purple-100">
               {loan.member_name} - {loan.loan_id}
             </p>
           </div>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} className="text-white hover:bg-white/20">
             ×
           </Button>
         </div>
         
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-sm text-gray-600">Principal Amount</div>
-              <div className="text-lg font-semibold">
-                Tsh {loan.principal_amount.toFixed(2)}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div className="p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl border border-blue-200">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-4 w-4 text-blue-600" />
+                <div className="text-sm text-blue-600 font-medium">Principal Amount</div>
+              </div>
+              <div className="text-lg font-bold text-blue-900">
+                {formatCurrency(loan.principal_amount)}
               </div>
             </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-sm text-gray-600">Total Paid</div>
-              <div className="text-lg font-semibold">
-                Tsh {loan.amount_paid.toFixed(2)}
+            <div className="p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-xl border border-green-200">
+              <div className="flex items-center gap-2 mb-2">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <div className="text-sm text-green-600 font-medium">Total Paid</div>
+              </div>
+              <div className="text-lg font-bold text-green-900">
+                {formatCurrency(loan.amount_paid)}
               </div>
             </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-sm text-gray-600">Remaining</div>
-              <div className="text-lg font-semibold">
-                Tsh {(loan.total_repayment - loan.amount_paid).toFixed(2)}
+            <div className="p-4 bg-gradient-to-r from-red-50 to-red-100 rounded-xl border border-red-200">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertTriangle className="h-4 w-4 text-red-600" />
+                <div className="text-sm text-red-600 font-medium">Remaining</div>
+              </div>
+              <div className="text-lg font-bold text-red-900">
+                {formatCurrency((loan.total_repayment || 0) - loan.amount_paid)}
+              </div>
+            </div>
+            <div className="p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-xl border border-orange-200">
+              <div className="flex items-center gap-2 mb-2">
+                <TrendingUp className="h-4 w-4 text-orange-600" />
+                <div className="text-sm text-orange-600 font-medium">Progress</div>
+              </div>
+              <div className="text-lg font-bold text-orange-900">
+                {loan.total_repayment > 0 ? Math.round((loan.amount_paid / loan.total_repayment) * 100) : 0}%
               </div>
             </div>
           </div>
 
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Week</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Amount Due</TableHead>
-                <TableHead>Amount Paid</TableHead>
-                <TableHead>Payment Date</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {schedule.map((item) => (
-                <TableRow key={item.week_no}>
-                  <TableCell className="font-medium">Week {item.week_no}</TableCell>
-                  <TableCell>
-                    {new Date(item.due_date).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    Tsh {item.weekly_due.toFixed(2)}
-                  </TableCell>
-                  <TableCell>
-                    {item.paid_amount > 0 
-                      ? `Tsh ${item.paid_amount.toFixed(2)}` 
-                      : '-'}
-                  </TableCell>
-                  <TableCell>
-                    {item.paid_date 
-                      ? new Date(item.paid_date).toLocaleDateString()
-                      : '-'}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={item.status} />
-                  </TableCell>
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
+                  <TableHead className="font-semibold text-gray-700">Week</TableHead>
+                  <TableHead className="font-semibold text-gray-700">Due Date</TableHead>
+                  <TableHead className="font-semibold text-gray-700">Amount Due</TableHead>
+                  <TableHead className="font-semibold text-gray-700">Amount Paid</TableHead>
+                  <TableHead className="font-semibold text-gray-700">Payment Date</TableHead>
+                  <TableHead className="font-semibold text-gray-700">Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {schedule.map((item) => (
+                  <TableRow key={item.week_no} className="hover:bg-gray-50">
+                    <TableCell className="font-medium">Week {item.week_no}</TableCell>
+                    <TableCell>
+                      {new Date(item.due_date).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell className="font-semibold">
+                      {formatCurrency(item.weekly_due)}
+                    </TableCell>
+                    <TableCell>
+                      {item.paid_amount > 0 
+                        ? formatCurrency(item.paid_amount)
+                        : '-'}
+                    </TableCell>
+                    <TableCell>
+                      {item.paid_date 
+                        ? new Date(item.paid_date).toLocaleDateString()
+                        : '-'}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={item.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </div>
     </div>
@@ -196,30 +233,112 @@ export default function LoanRecordsPage() {
     }).format(amount);
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active": return "bg-green-100 text-green-800 border-green-200";
+      case "completed": return "bg-blue-100 text-blue-800 border-blue-200";
+      case "overdue": return "bg-red-100 text-red-800 border-red-200";
+      default: return "bg-gray-100 text-gray-800 border-gray-200";
+    }
+  };
+
+  const getTotalStats = () => {
+    const totalLoans = loans.length;
+    const activeLoans = loans.filter(loan => loan.status === 'active').length;
+    const completedLoans = loans.filter(loan => loan.status === 'completed').length;
+    const totalAmount = loans.reduce((sum, loan) => sum + loan.principal_amount, 0);
+    const totalPaid = loans.reduce((sum, loan) => sum + loan.amount_paid, 0);
+
+    return { totalLoans, activeLoans, completedLoans, totalAmount, totalPaid };
+  };
+
+  const stats = getTotalStats();
+
   return (
     <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-7xl mx-auto">
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+        <div className="max-w-7xl mx-auto p-6">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              Loan Records
-            </h1>
-            <p className="text-gray-600">
-              View and manage all loan records and repayment schedules
-            </p>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-3 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl">
+                <BarChart3 className="h-8 w-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-gray-900 mb-2">
+                  Loan Records
+                </h1>
+                <p className="text-gray-600 text-lg">
+                  View and manage all loan records and repayment schedules
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg">
+                  <CreditCard className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Total Loans</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.totalLoans}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg">
+                  <CheckCircle className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Active Loans</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.activeLoans}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg">
+                  <DollarSign className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Total Amount</p>
+                  <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalAmount)}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-gradient-to-r from-orange-600 to-red-600 rounded-lg">
+                  <TrendingUp className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Total Paid</p>
+                  <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalPaid)}</p>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Filters */}
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Filters</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 mb-6">
+            <div className="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 rounded-t-2xl">
+              <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <Filter className="h-5 w-5 text-gray-600" />
+                Filters
+              </h3>
+            </div>
+            <CardContent className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Search
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <div className="flex items-center gap-2">
+                      <Search className="h-4 w-4 text-gray-500" />
+                      Search
+                    </div>
                   </label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -227,19 +346,22 @@ export default function LoanRecordsPage() {
                       placeholder="Search by loan ID, member name, or member ID..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
+                      className="pl-10 border-gray-200 focus:border-purple-500 focus:ring-purple-500"
                     />
                   </div>
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Status
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-gray-500" />
+                      Status
+                    </div>
                   </label>
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded-md"
+                    className="w-full p-3 border border-gray-200 rounded-lg focus:border-purple-500 focus:ring-purple-500"
                   >
                     <option value="">All Statuses</option>
                     <option value="active">Active</option>
@@ -249,102 +371,126 @@ export default function LoanRecordsPage() {
                 </div>
                 
                 <div className="flex items-end">
-                  <Button onClick={loadLoans} disabled={isLoading}>
+                  <Button 
+                    onClick={loadLoans} 
+                    disabled={isLoading}
+                    className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-6 py-3 rounded-xl flex items-center gap-2"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                     {isLoading ? "Loading..." : "Refresh"}
                   </Button>
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </div>
 
           {/* Loans Table */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Loan Records ({filteredLoans.length})</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+            <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4">
+              <h3 className="text-xl font-semibold text-white flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Loan Records ({filteredLoans.length})
+              </h3>
+            </div>
+            <CardContent className="p-6">
               {isLoading ? (
-                <div className="text-center py-8">Loading...</div>
+                <div className="text-center py-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
+                  <p className="text-gray-500 mt-4">Loading loan records...</p>
+                </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Loan ID</TableHead>
-                      <TableHead>Member</TableHead>
-                      <TableHead>Principal</TableHead>
-                      <TableHead>Interest Rate</TableHead>
-                      <TableHead>Amount Paid</TableHead>
-                      <TableHead>TOL</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Penalties</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredLoans.map((loan) => (
-                      <TableRow 
-                        key={loan.loan_id}
-                        className="cursor-pointer hover:bg-gray-50"
-                        onClick={() => handleRowClick(loan)}
-                      >
-                        <TableCell className="font-medium">
-                          {loan.loan_id}
-                        </TableCell>
-                        <TableCell>
-                          <div>
-                            <div className="font-medium">{loan.member_name}</div>
-                            <div className="text-sm text-gray-500">{loan.member_id}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(loan.principal_amount)}
-                        </TableCell>
-                        <TableCell>
-                          {loan.interest_rate}%
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(loan.amount_paid)}
-                        </TableCell>
-                        <TableCell>
-                          {formatCurrency(loan.tol || 0)}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={loan.status} />
-                        </TableCell>
-                        <TableCell>
-                          {loan.penalties > 0 ? (
-                            <Badge variant="destructive">
-                              Tsh {loan.penalties.toFixed(2)}
-                            </Badge>
-                          ) : (
-                            <span className="text-gray-500">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleRowClick(loan);
-                            }}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
+                        <TableHead className="font-semibold text-gray-700">Loan ID</TableHead>
+                        <TableHead className="font-semibold text-gray-700">Member</TableHead>
+                        <TableHead className="font-semibold text-gray-700">Principal</TableHead>
+                        <TableHead className="font-semibold text-gray-700">Interest Rate</TableHead>
+                        <TableHead className="font-semibold text-gray-700">Amount Paid</TableHead>
+                        <TableHead className="font-semibold text-gray-700">TOL</TableHead>
+                        <TableHead className="font-semibold text-gray-700">Status</TableHead>
+                        <TableHead className="font-semibold text-gray-700">Penalties</TableHead>
+                        <TableHead className="font-semibold text-gray-700">Actions</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredLoans.map((loan) => (
+                        <TableRow 
+                          key={loan.loan_id}
+                          className="cursor-pointer hover:bg-gray-50 transition-colors"
+                          onClick={() => handleRowClick(loan)}
+                        >
+                          <TableCell className="font-medium text-purple-600">
+                            {loan.loan_id}
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <div className="font-medium text-gray-900">{loan.member_name}</div>
+                              <div className="text-sm text-gray-500">{loan.member_id}</div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="font-semibold">
+                            {formatCurrency(loan.principal_amount)}
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-orange-600 font-medium">{loan.interest_rate}%</span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-green-600 font-semibold">
+                              {formatCurrency(loan.amount_paid)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-blue-600 font-semibold">
+                              {formatCurrency(loan.tol || 0)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={`${getStatusColor(loan.status)} border`}>
+                              {loan.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {loan.penalties > 0 ? (
+                              <Badge variant="destructive" className="border">
+                                {formatCurrency(loan.penalties)}
+                              </Badge>
+                            ) : (
+                              <span className="text-gray-500">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRowClick(loan);
+                              }}
+                              className="hover:bg-purple-50 text-purple-600"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
               
               {!isLoading && filteredLoans.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  No loans found matching your criteria
+                <div className="text-center py-12">
+                  <div className="text-gray-400 mb-4">
+                    <FileText className="h-16 w-16 mx-auto" />
+                  </div>
+                  <p className="text-gray-500 text-lg">No loans found matching your criteria</p>
+                  <p className="text-gray-400">Try adjusting your search or filters</p>
                 </div>
               )}
             </CardContent>
-          </Card>
+          </div>
         </div>
 
         {/* Repayment Schedule Drawer */}

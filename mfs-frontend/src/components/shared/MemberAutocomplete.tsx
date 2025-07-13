@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Input } from "../ui/Input";
 import { fetchMembers } from "../api/memberApi";
 
@@ -14,10 +14,10 @@ interface MemberAutocompleteProps {
   placeholder?: string;
 }
 
-export default function MemberAutocomplete({ 
-  onSelect, 
-  disabled = false, 
-  placeholder = "Search member by name or ID" 
+export default function MemberAutocomplete({
+  onSelect,
+  disabled = false,
+  placeholder = "Search member by name or ID",
 }: MemberAutocompleteProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Member[]>([]);
@@ -27,7 +27,7 @@ export default function MemberAutocomplete({
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setQuery(value);
-    
+
     if (value.length > 1) {
       setIsLoading(true);
       try {
@@ -78,7 +78,7 @@ export default function MemberAutocomplete({
           </button>
         )}
       </div>
-      
+
       {show && (
         <ul className="absolute z-10 bg-white border border-gray-200 rounded-md shadow-lg w-full max-h-40 overflow-y-auto">
           {isLoading ? (
@@ -103,4 +103,5 @@ export default function MemberAutocomplete({
       )}
     </div>
   );
-} 
+}
+

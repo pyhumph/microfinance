@@ -34,7 +34,7 @@ export const fetchMemberDetails = async (memberId: string): Promise<Member> => {
 
 // Validate loan draft
 export const validateLoanDraft = async (data: { member_id: string }) => {
-  const response = await fetch('/api/loans/validate', {
+  const response = await fetch('http://localhost:8080/api/loans/validate', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -61,7 +61,7 @@ export const createLoan = async (data: {
   reason: string;
   guarantors?: Array<{ name: string; address: string; phone: string }>;
 }) => {
-  const response = await fetch('/api/loans', {
+  const response = await fetch('http://localhost:8080/api/loans', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -79,7 +79,7 @@ export const createLoan = async (data: {
 
 // Get loan details with repayment schedule
 export const getLoanDetails = async (loanId: string) => {
-  const response = await fetch(`/api/loans/${loanId}`);
+  const response = await fetch(`http://localhost:8080/api/loans/${loanId}`);
   
   if (!response.ok) {
     const error = await response.json();
@@ -110,7 +110,7 @@ export const updateLoanStatus = async (loanId: string, status: 'active' | 'compl
 
 // Get all loans
 export const getLoans = async () => {
-  const response = await fetch('/api/loans');
+  const response = await fetch('http://localhost:8080/api/loans');
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.message || 'Failed to fetch loans');

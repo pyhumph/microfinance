@@ -27,9 +27,9 @@ export const recordPayment = async (data: {
   };
   
   export const getPaymentRecords = async (loanId: number) => {
-    const response = await axios.get(`${API_URL}/payments?loan_id=${loanId}`);
-    return response.data;
-  };
+  const response = await axios.get(`${API_URL}/payments/loan/${loanId}`);
+  return response.data;
+};
   
   // Loan Statement API
   export const fetchLoanStatements = async () => {
