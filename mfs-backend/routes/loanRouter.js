@@ -7,6 +7,7 @@ import {
   updateLoanStatus,
   deleteLoan,
   validateDraft,
+  getNextLoanId,
 } from "../controller/loanController.js";
 import { collect, preview } from "../controller/repaymentController.js";
 
@@ -16,6 +17,8 @@ const router = express.Router();
 router.post("/", create);
 // Get all loans
 router.get("/", getLoans);
+// Get next loan ID
+router.get("/next-id", getNextLoanId);
 // Get loan by ID
 router.get("/:loan_id", getLoanById);
 // Get repayment schedule for a loan

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Input } from "../ui/Input";
 import { fetchMembers } from "../api/memberApi";
+import React from "react"; // Added missing import
 
 interface Member {
   member_id: string;
@@ -12,12 +13,14 @@ interface MemberAutocompleteProps {
   onSelect: (member: Member | null) => void;
   disabled?: boolean;
   placeholder?: string;
+  selectedMember?: Member | null;
 }
 
 export default function MemberAutocomplete({
   onSelect,
   disabled = false,
-  placeholder = "Search member by name or ID",
+  placeholder = "Search member by ID or Name (min 6 characters)",
+  selectedMember = null,
 }: MemberAutocompleteProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Member[]>([]);
@@ -28,7 +31,7 @@ export default function MemberAutocomplete({
     const value = e.target.value;
     setQuery(value);
 
-    if (value.length > 1) {
+    if (value.length >= 6) {
       setIsLoading(true);
       try {
         const members = await fetchMembers(value);
@@ -48,7 +51,7 @@ export default function MemberAutocomplete({
 
   const handleSelect = (member: Member) => {
     onSelect(member);
-    setQuery(member.name);
+    setQuery(member.member_id); // Show only the member ID in the search field
     setShow(false);
   };
 
@@ -57,6 +60,15 @@ export default function MemberAutocomplete({
     onSelect(null);
     setShow(false);
   };
+
+  // Update query when selectedMember changes
+  React.useEffect(() => {
+    if (selectedMember) {
+      setQuery(selectedMember.member_id);
+    } else {
+      setQuery("");
+    }
+  }, [selectedMember]);
 
   return (
     <div className="relative">
@@ -92,7 +104,7 @@ export default function MemberAutocomplete({
               >
                 <div className="font-medium">{member.name}</div>
                 <div className="text-sm text-gray-600">
-                  {member.member_id} • {member.phone}
+                  ID: {member.member_id} • {member.phone}
                 </div>
               </li>
             ))
@@ -101,7 +113,12 @@ export default function MemberAutocomplete({
           )}
         </ul>
       )}
+      
+      {query.length > 0 && query.length < 6 && (
+        <div className="absolute z-10 bg-blue-50 border border-blue-200 rounded-md p-2 mt-1 text-sm text-blue-700">
+          Type at least 6 characters to search for members
+        </div>
+      )}
     </div>
   );
 }
-

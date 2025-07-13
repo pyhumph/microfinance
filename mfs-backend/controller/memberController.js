@@ -289,6 +289,10 @@ export const searchMembers = async (req, res) => {
       return res.status(400).json({ message: "Search query is required" });
     }
 
+    if (query.length < 6) {
+      return res.status(400).json({ message: "Search query must be at least 6 characters long" });
+    }
+
     const whereClause = {
       [Op.or]: [
         { member_id: { [Op.like]: `%${query}%` } },

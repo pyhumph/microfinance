@@ -4,13 +4,18 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Label } from "../components/ui/Label";
 import { Textarea } from "../components/ui/Textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/Card";
 import { Alert, AlertDescription } from "../components/ui/Alert";
 import { CheckCircle, AlertCircle, XCircle } from "lucide-react";
 import MemberAutocomplete from "../components/shared/MemberAutocomplete";
 import GuarantorBlock from "../components/shared/GuarantorBlock";
 import MoneyInput from "../components/shared/MoneyInput";
-import { validateLoanDraft, createLoan } from "../components/api/loanApi";
+import { validateLoanDraft, createLoan, getNextLoanId } from "../components/api/loanApi";
 
 interface Member {
   member_id: string;
@@ -56,35 +61,52 @@ export default function LoanApplicationPage() {
     loan_id: "",
   });
 
+  const [nextLoanId, setNextLoanId] = useState<string>("");
+
+  // Fetch next loan ID on component mount
+  useEffect(() => {
+    const fetchNextLoanId = async () => {
+      try {
+        const response = await getNextLoanId();
+        setNextLoanId(response.nextLoanId);
+      } catch (error) {
+        console.error("Failed to fetch next loan ID:", error);
+        setNextLoanId("LID0001"); // Fallback
+      }
+    };
+    
+    fetchNextLoanId();
+  }, []);
+
   // Generate preview loan ID for display
   const getPreviewLoanId = () => {
     if (formData.loan_id) {
       return formData.loan_id;
     }
-    return "Will be generated automatically (LID0001, LID0002, etc.)";
+    return nextLoanId || "Loading...";
   };
-  
+
   const [showGuarantors, setShowGuarantors] = useState(false);
   const [isValidated, setIsValidated] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  
+
   const userRole = localStorage.getItem("userRole") || "admin";
 
   // Handle member selection
   const handleMemberSelect = (member: Member | null) => {
     setSelectedMember(member);
     if (member) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         member_id: member.member_id,
         member_name: member.name,
         member_phone: member.phone,
       }));
     } else {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         member_id: "",
         member_name: "",
@@ -98,7 +120,7 @@ export default function LoanApplicationPage() {
   // Add guarantor
   const addGuarantor = () => {
     if (formData.guarantors.length < 3) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         guarantors: [...prev.guarantors, { ...initialGuarantor }],
       }));
@@ -108,15 +130,15 @@ export default function LoanApplicationPage() {
 
   // Update guarantor
   const updateGuarantor = (index: number, guarantor: Guarantor) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      guarantors: prev.guarantors.map((g, i) => i === index ? guarantor : g),
+      guarantors: prev.guarantors.map((g, i) => (i === index ? guarantor : g)),
     }));
   };
 
   // Remove guarantor
   const removeGuarantor = (index: number) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       guarantors: prev.guarantors.filter((_, i) => i !== index),
     }));
@@ -152,7 +174,8 @@ export default function LoanApplicationPage() {
 
     if (formData.repayment_start_date && formData.issued_date) {
       if (formData.repayment_start_date < formData.issued_date) {
-        errors.repaymentStart = "Repayment start date must be after or equal to issued date";
+        errors.repaymentStart =
+          "Repayment start date must be after or equal to issued date";
       }
     }
 
@@ -160,7 +183,8 @@ export default function LoanApplicationPage() {
     if (showGuarantors && formData.guarantors.length > 0) {
       formData.guarantors.forEach((guarantor, index) => {
         if (!guarantor.name || !guarantor.phone) {
-          errors[`guarantor_${index}`] = "Guarantor name and phone are required";
+          errors[`guarantor_${index}`] =
+            "Guarantor name and phone are required";
         }
       });
     }
@@ -176,15 +200,21 @@ export default function LoanApplicationPage() {
     try {
       setIsSubmitting(true);
       setValidationError("");
-      
-      const response = await validateLoanDraft({ member_id: formData.member_id });
-      
+
+      const response = await validateLoanDraft({
+        member_id: formData.member_id,
+      });
+
       if (response.valid) {
         setIsValidated(true);
-        setSuccessMessage("Loan validation successful! You can now submit the application.");
+        setSuccessMessage(
+          "Loan validation successful! You can now submit the application.",
+        );
       }
     } catch (error) {
-      setValidationError(error instanceof Error ? error.message : "Validation failed");
+      setValidationError(
+        error instanceof Error ? error.message : "Validation failed",
+      );
       setIsValidated(false);
     } finally {
       setIsSubmitting(false);
@@ -198,7 +228,7 @@ export default function LoanApplicationPage() {
     try {
       setIsSubmitting(true);
       setValidationError("");
-      
+
       const loanData = {
         member_id: formData.member_id,
         principal_amount: formData.principal_amount,
@@ -211,9 +241,11 @@ export default function LoanApplicationPage() {
       };
 
       const response = await createLoan(loanData);
-      
-      setSuccessMessage(`Loan application submitted successfully! Loan ID: ${response.loan.loan_id} has been created.`);
-      
+
+      setSuccessMessage(
+        `Loan application submitted successfully! Loan ID: ${response.loan.loan_id} has been created.`,
+      );
+
       // Reset form
       setTimeout(() => {
         setFormData({
@@ -234,9 +266,12 @@ export default function LoanApplicationPage() {
         setIsValidated(false);
         setSuccessMessage("");
       }, 2000);
-      
     } catch (error) {
-      setValidationError(error instanceof Error ? error.message : "Failed to submit loan application");
+      setValidationError(
+        error instanceof Error
+          ? error.message
+          : "Failed to submit loan application",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -292,16 +327,19 @@ export default function LoanApplicationPage() {
                 <h3 className="text-lg font-semibold mb-4">Member Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="member-search">Member Search *</Label>
+                    <Label htmlFor="member-search">Member ID *</Label>
                     <MemberAutocomplete
                       onSelect={handleMemberSelect}
                       disabled={isSubmitting}
+                      selectedMember={selectedMember}
                     />
                     {formErrors.member && (
-                      <p className="text-red-500 text-sm mt-1">{formErrors.member}</p>
+                      <p className="text-red-500 text-sm mt-1">
+                        {formErrors.member}
+                      </p>
                     )}
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="member-name">Member Name</Label>
                     <Input
@@ -309,9 +347,10 @@ export default function LoanApplicationPage() {
                       value={formData.member_name}
                       readOnly
                       className="bg-gray-50"
+                      placeholder="Will be populated when member is selected"
                     />
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="member-phone">Phone Number</Label>
                     <Input
@@ -340,20 +379,27 @@ export default function LoanApplicationPage() {
                       placeholder="Will be generated automatically"
                     />
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="principal-amount">Principal Amount *</Label>
                     <MoneyInput
                       id="principal-amount"
                       value={formData.principal_amount}
-                      onChange={(value) => setFormData(prev => ({ ...prev, principal_amount: value }))}
+                      onChange={(value) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          principal_amount: value,
+                        }))
+                      }
                       disabled={isSubmitting}
                     />
                     {formErrors.principal && (
-                      <p className="text-red-500 text-sm mt-1">{formErrors.principal}</p>
+                      <p className="text-red-500 text-sm mt-1">
+                        {formErrors.principal}
+                      </p>
                     )}
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="interest-rate">Interest Rate (%) *</Label>
                     <Input
@@ -363,23 +409,32 @@ export default function LoanApplicationPage() {
                       max="100"
                       step="0.1"
                       value={formData.interest_rate}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
-                        interest_rate: parseFloat(e.target.value) || 0 
-                      }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          interest_rate: parseFloat(e.target.value) || 0,
+                        }))
+                      }
                       disabled={isSubmitting}
                     />
                     {formErrors.interest && (
-                      <p className="text-red-500 text-sm mt-1">{formErrors.interest}</p>
+                      <p className="text-red-500 text-sm mt-1">
+                        {formErrors.interest}
+                      </p>
                     )}
                   </div>
-                  
+
                   <div className="md:col-span-2">
                     <Label htmlFor="loan-purpose">Loan Purpose</Label>
                     <Textarea
                       id="loan-purpose"
                       value={formData.loan_purpose}
-                      onChange={(e) => setFormData(prev => ({ ...prev, loan_purpose: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          loan_purpose: e.target.value,
+                        }))
+                      }
                       placeholder="Describe the purpose of the loan..."
                       disabled={isSubmitting}
                     />
@@ -391,7 +446,9 @@ export default function LoanApplicationPage() {
 
               {/* Issuance Info Section */}
               <div>
-                <h3 className="text-lg font-semibold mb-4">Issuance Information</h3>
+                <h3 className="text-lg font-semibold mb-4">
+                  Issuance Information
+                </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="issued-date">Issued Date *</Label>
@@ -399,39 +456,62 @@ export default function LoanApplicationPage() {
                       id="issued-date"
                       type="date"
                       value={formData.issued_date}
-                      onChange={(e) => setFormData(prev => ({ ...prev, issued_date: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          issued_date: e.target.value,
+                        }))
+                      }
                       disabled={isSubmitting}
                     />
                     {formErrors.issuedDate && (
-                      <p className="text-red-500 text-sm mt-1">{formErrors.issuedDate}</p>
+                      <p className="text-red-500 text-sm mt-1">
+                        {formErrors.issuedDate}
+                      </p>
                     )}
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="issued-by">Issued By *</Label>
                     <Input
                       id="issued-by"
                       value={formData.issued_by}
-                      onChange={(e) => setFormData(prev => ({ ...prev, issued_by: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          issued_by: e.target.value,
+                        }))
+                      }
                       placeholder="Enter issuer name"
                       disabled={isSubmitting}
                     />
                     {formErrors.issuedBy && (
-                      <p className="text-red-500 text-sm mt-1">{formErrors.issuedBy}</p>
+                      <p className="text-red-500 text-sm mt-1">
+                        {formErrors.issuedBy}
+                      </p>
                     )}
                   </div>
-                  
+
                   <div>
-                    <Label htmlFor="repayment-start-date">Repayment Start Date *</Label>
+                    <Label htmlFor="repayment-start-date">
+                      Repayment Start Date *
+                    </Label>
                     <Input
                       id="repayment-start-date"
                       type="date"
                       value={formData.repayment_start_date}
-                      onChange={(e) => setFormData(prev => ({ ...prev, repayment_start_date: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          repayment_start_date: e.target.value,
+                        }))
+                      }
                       disabled={isSubmitting}
                     />
                     {formErrors.repaymentStart && (
-                      <p className="text-red-500 text-sm mt-1">{formErrors.repaymentStart}</p>
+                      <p className="text-red-500 text-sm mt-1">
+                        {formErrors.repaymentStart}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -454,24 +534,28 @@ export default function LoanApplicationPage() {
                     </Button>
                   )}
                 </div>
-                
+
                 {showGuarantors && formData.guarantors.length > 0 && (
                   <div className="space-y-4">
                     {formData.guarantors.map((guarantor, index) => (
                       <div key={index}>
                         <GuarantorBlock
                           value={guarantor}
-                          onChange={(updatedGuarantor) => updateGuarantor(index, updatedGuarantor)}
+                          onChange={(updatedGuarantor) =>
+                            updateGuarantor(index, updatedGuarantor)
+                          }
                           onRemove={() => removeGuarantor(index)}
                           index={index}
                           disabled={isSubmitting}
                         />
                         {formErrors[`guarantor_${index}`] && (
-                          <p className="text-red-500 text-sm mt-1">{formErrors[`guarantor_${index}`]}</p>
+                          <p className="text-red-500 text-sm mt-1">
+                            {formErrors[`guarantor_${index}`]}
+                          </p>
                         )}
                       </div>
                     ))}
-                    
+
                     {formData.guarantors.length < 3 && (
                       <Button
                         type="button"
@@ -497,14 +581,14 @@ export default function LoanApplicationPage() {
                 >
                   {isSubmitting ? "Validating..." : "Validate"}
                 </Button>
-                
+
                 <Button
                   onClick={handleSubmit}
                   disabled={isSubmitting || !isValidated}
                 >
                   {isSubmitting ? "Submitting..." : "Submit Application"}
                 </Button>
-                
+
                 <Button
                   onClick={handleCancel}
                   disabled={isSubmitting}
@@ -519,4 +603,5 @@ export default function LoanApplicationPage() {
       </div>
     </Layout>
   );
-} 
+}
+

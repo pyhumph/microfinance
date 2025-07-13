@@ -118,3 +118,13 @@ export const getLoans = async () => {
   return response.json();
 };
 
+// Get next loan ID preview
+export const getNextLoanId = async () => {
+  const response = await fetch('http://localhost:8080/api/loans/next-id');
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to get next loan ID');
+  }
+  return response.json();
+};
+

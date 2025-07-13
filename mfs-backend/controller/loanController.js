@@ -9,6 +9,27 @@ const Loan = db.loan;
 const RepaymentSchedule = db.repayment_schedule;
 const Member = db.member;
 
+export const getNextLoanId = async (req, res) => {
+  try {
+    const lastLoan = await db.loan.findOne({
+      order: [["createdAt", "DESC"]],
+    });
+    
+    let nextNumber = 1;
+    if (lastLoan?.loan_id) {
+      const lastNumber = parseInt(lastLoan.loan_id.replace("LID", ""));
+      if (!isNaN(lastNumber)) {
+        nextNumber = lastNumber + 1;
+      }
+    }
+    
+    const nextLoanId = `LID${nextNumber.toString().padStart(4, "0")}`;
+    return res.status(200).json({ nextLoanId });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
 export const validateDraft = async (req, res) => {
   try {
     const { member_id } = req.body;
