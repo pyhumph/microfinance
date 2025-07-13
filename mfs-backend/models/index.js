@@ -7,6 +7,7 @@ import guarantor from './guarantor.js';
 import loan_guarantor from './loanGuarantor.js';
 import repayment from './repayment.js';
 import penalty from './penalty.js';
+import repaymentSchedule from './repaymentSchedule.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -61,8 +62,5 @@ Object.keys(db).forEach((modelName) => {
 console.log('Available models:', Object.keys(db));
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
-db.guarantor = guarantor(sequelize, Sequelize.DataTypes);
-db.loan_guarantor = loan_guarantor(sequelize, Sequelize.DataTypes);
-db.repayment = repayment(sequelize, Sequelize.DataTypes);
-db.penalty = penalty(sequelize, Sequelize.DataTypes);
+
 export default db;

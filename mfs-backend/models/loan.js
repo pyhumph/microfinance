@@ -80,13 +80,13 @@ export default (sequelize, DataTypes) => {
             let nextNumber = 1;
             if (lastLoan?.loan_id) {
               const lastNumber = parseInt(
-                lastLoan.loan_id.replace("LN", ""),
+                lastLoan.loan_id.replace("LID", ""),
               );
               if (!isNaN(lastNumber)) {
                 nextNumber = lastNumber + 1;
               }
             }
-            loan.loan_id = `LN${nextNumber.toString().padStart(3, "0")}`;
+            loan.loan_id = `LID${nextNumber.toString().padStart(4, "0")}`;
           }
           
           // Calculate total repayment if not provided
@@ -114,6 +114,10 @@ export default (sequelize, DataTypes) => {
     Loan.hasMany(models.loan_guarantor, {
       foreignKey: "loan_id",
       as: "guarantors",
+    });
+    Loan.hasMany(models.repayment_schedule, {
+      foreignKey: "loan_id",
+      as: "repayment_schedules",
     });
     Loan.hasMany(models.repayment, {
       foreignKey: "loan_id",

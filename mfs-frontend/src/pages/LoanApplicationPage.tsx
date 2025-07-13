@@ -35,6 +35,7 @@ interface LoanFormData {
   issued_by: string;
   repayment_start_date: string;
   guarantors: Guarantor[];
+  loan_id?: string;
 }
 
 const initialGuarantor: Guarantor = { name: "", address: "", phone: "" };
@@ -52,7 +53,16 @@ export default function LoanApplicationPage() {
     issued_by: "",
     repayment_start_date: "",
     guarantors: [],
+    loan_id: "",
   });
+
+  // Generate preview loan ID for display
+  const getPreviewLoanId = () => {
+    if (formData.loan_id) {
+      return formData.loan_id;
+    }
+    return "Will be generated automatically (LID0001, LID0002, etc.)";
+  };
   
   const [showGuarantors, setShowGuarantors] = useState(false);
   const [isValidated, setIsValidated] = useState(false);
@@ -62,13 +72,6 @@ export default function LoanApplicationPage() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   
   const userRole = localStorage.getItem("userRole") || "admin";
-
-  // Generate loan ID
-  const generateLoanId = () => {
-    return `LN-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-  };
-
-  const [loanId] = useState(generateLoanId());
 
   // Handle member selection
   const handleMemberSelect = (member: Member | null) => {
@@ -209,7 +212,7 @@ export default function LoanApplicationPage() {
 
       const response = await createLoan(loanData);
       
-      setSuccessMessage("Loan application submitted successfully!");
+      setSuccessMessage(`Loan application submitted successfully! Loan ID: ${response.loan.loan_id} has been created.`);
       
       // Reset form
       setTimeout(() => {
@@ -224,6 +227,7 @@ export default function LoanApplicationPage() {
           issued_by: "",
           repayment_start_date: "",
           guarantors: [],
+          loan_id: "",
         });
         setSelectedMember(null);
         setShowGuarantors(false);
@@ -330,9 +334,10 @@ export default function LoanApplicationPage() {
                     <Label htmlFor="loan-id">Loan ID</Label>
                     <Input
                       id="loan-id"
-                      value={loanId}
+                      value={getPreviewLoanId()}
                       readOnly
                       className="bg-gray-50"
+                      placeholder="Will be generated automatically"
                     />
                   </div>
                   

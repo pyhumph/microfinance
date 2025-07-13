@@ -1,79 +1,84 @@
-'use strict';
+"use strict";
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('repayment_schedules', {
+    await queryInterface.createTable("repayment_schedule", {
       id: {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
       loan_id: {
         type: Sequelize.STRING,
         allowNull: false,
         references: {
-          model: 'loans',
-          key: 'loan_id'
+          model: "loans",
+          key: "loan_id",
         },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE'
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
       },
       week_no: {
         type: Sequelize.INTEGER,
-        allowNull: false
+        allowNull: false,
       },
       repayment_date: {
         type: Sequelize.DATEONLY,
-        allowNull: false
+        allowNull: false,
       },
       amount_paid: {
         type: Sequelize.DECIMAL(10, 2),
-        allowNull: false
+        allowNull: false,
       },
       remaining_balance: {
         type: Sequelize.DECIMAL(10, 2),
-        allowNull: false
+        allowNull: false,
       },
       total_amount: {
         type: Sequelize.DECIMAL(10, 2),
-        allowNull: false
+        allowNull: false,
       },
       status: {
-        type: Sequelize.ENUM('pending', 'paid', 'overdue'),
-        defaultValue: 'pending'
+        type: Sequelize.ENUM("pending", "paid", "overdue"),
+        defaultValue: "pending",
       },
       payment_date: {
         type: Sequelize.DATE,
-        allowNull: true
+        allowNull: true,
       },
       collector_id: {
         type: Sequelize.STRING,
-        allowNull: true
+        allowNull: true,
       },
       collector_name: {
         type: Sequelize.STRING,
-        allowNull: true
+        allowNull: true,
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
 
     // Add unique constraint for loan_id and week_no combination
-    await queryInterface.addIndex('repayment_schedules', ['loan_id', 'week_no'], {
-      unique: true,
-      name: 'repayment_schedules_loan_week_unique'
-    });
+    await queryInterface.addIndex(
+      "repayment_schedule",
+      ["loan_id", "week_no"],
+      {
+        unique: true,
+        name: "repayment_schedule_loan_week_unique",
+      },
+    );
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable('repayment_schedules');
-  }
-}; 
+    await queryInterface.dropTable("repayment_schedule");
+  },
+};
+

@@ -3,7 +3,6 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.removeColumn("loans", "tol");
     await queryInterface.addColumn("loans", "tol", {
       type: Sequelize.DECIMAL(10, 2),
       allowNull: true,

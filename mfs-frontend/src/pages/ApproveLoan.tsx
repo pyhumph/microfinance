@@ -32,7 +32,7 @@ import {
 const getTodayDateString = () => format(new Date(), "yyyy-MM-dd");
 
 const initialFormData: EnhancedLoanFormData = {
-  loanId: "LN001",
+  loanId: "Auto-generated",
   memberId: "",
   memberName: "",
   memberPhone: "",
@@ -57,23 +57,12 @@ const ApproveLoan = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const userRole = localStorage.getItem("userRole") || "admin";
 
-  // Generate next loan ID
+  // Set initial loan issued date
   useEffect(() => {
-    const generateNextLoanId = () => {
-      // In a real application, this would be fetched from the backend
-      // For now, we'll use a simple counter approach
-      const lastId = localStorage.getItem("lastLoanId") || "LN000";
-      const lastNumber = parseInt(lastId.replace("LN", ""));
-      const nextNumber = lastNumber + 1;
-      const newId = `LN${nextNumber.toString().padStart(3, "0")}`;
       setFormData((prev) => ({
         ...prev,
-        loanId: newId,
         loanIssuedDate: getTodayDateString(),
       }));
-    };
-
-    generateNextLoanId();
   }, []);
 
   const calculateLoanDetails = () => {
@@ -200,8 +189,6 @@ const ApproveLoan = () => {
       // Create loan in backend
       await createLoan({
         member_id: formData.memberId,
-        member_name: formData.memberName,
-        member_phone: formData.memberPhone,
         principal_amount: formData.principalAmount,
         interest_rate: formData.interestRate,
         loan_issued_date: formData.loanIssuedDate,
@@ -214,13 +201,6 @@ const ApproveLoan = () => {
       setFormData(initialFormData);
       setShowRepaymentSchedule(false);
       setFormError(null);
-
-      // Generate new loan ID
-      const currentLoanId = formData.loanId || "LN000";
-      const lastNumber = parseInt(currentLoanId.replace("LN", ""));
-      const nextNumber = lastNumber + 1;
-      const newId = `LN${nextNumber.toString().padStart(3, "0")}`;
-      setFormData((prev) => ({ ...prev, loanId: newId }));
 
       alert("Loan approved and disbursed successfully!");
     } catch (err) {
@@ -290,6 +270,7 @@ const ApproveLoan = () => {
                   id="loanId"
                   value={formData.loanId}
                   readOnly
+                  placeholder="Auto-generated"
                         className="bg-gray-50 border-gray-200 text-gray-700 font-mono"
                 />
               </div>

@@ -34,14 +34,17 @@ export function generateWeeklySchedule(loan, weeks = 20) {
     remaining -= weeklyDue;
     schedule.push({
       week_no: i + 1,
-      due_date: format(dueDate, 'yyyy-MM-dd'),
-      weekly_due: weeklyDue,
+      repayment_date: format(dueDate, 'yyyy-MM-dd'),
+      amount_paid: 0,
+      remaining_balance: Math.max(0, remaining),
+      total_amount: totalRepayment,
       status: 'pending',
+      payment_date: null,
+      collector_id: null,
+      collector_name: null,
       paid_amount: 0,
       paid_date: null,
       payment_type: null,
-      remaining_balance: Math.max(0, remaining),
-      total_amount: totalRepayment,
     });
   }
   return schedule;

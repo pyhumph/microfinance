@@ -30,7 +30,7 @@ export const MemberSearch = ({ onMemberSelect, disabled = false }: MemberSearchP
 
   useEffect(() => {
     const searchMembers = async () => {
-      if (query.length < 6) {
+      if (query.length < 2) {
         setResults([]);
         setError(null);
         return;
@@ -40,7 +40,13 @@ export const MemberSearch = ({ onMemberSelect, disabled = false }: MemberSearchP
       setError(null);
       try {
         const searchResults = await searchMembersForLoan(query);
-        setResults(searchResults);
+        // Filter results based on query
+        const filteredResults = searchResults.filter(member => 
+          member.member_id.toLowerCase().includes(query.toLowerCase()) ||
+          member.name.toLowerCase().includes(query.toLowerCase()) ||
+          member.phone.includes(query)
+        );
+        setResults(filteredResults);
         setIsOpen(true);
       } catch (error: unknown) {
         console.error('Error searching members:', error);
@@ -61,7 +67,7 @@ export const MemberSearch = ({ onMemberSelect, disabled = false }: MemberSearchP
 
   const handleMemberSelect = (member: MemberSearchResult) => {
     onMemberSelect(member);
-    setQuery(`${member.member_id} - ${member.name}`);
+    setQuery(member.member_id); // Show only the member ID
     setIsOpen(false);
   };
 
@@ -76,14 +82,14 @@ export const MemberSearch = ({ onMemberSelect, disabled = false }: MemberSearchP
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <Label htmlFor="memberSearch">Search Member (Enter full Member ID, 6+ characters)</Label>
+      <Label htmlFor="memberSearch">Search Member (Enter Member ID, Name, or Phone)</Label>
       <Input
         id="memberSearch"
         value={query}
         onChange={handleInputChange}
-        placeholder="Enter Member ID (e.g. MID001)"
+        placeholder="Enter Member ID, Name, or Phone"
         disabled={disabled}
-        onFocus={() => query.length >= 6 && setIsOpen(true)}
+        onFocus={() => query.length >= 2 && setIsOpen(true)}
       />
       {error && (
         <div className="text-red-500 text-xs mt-1">{error}</div>
