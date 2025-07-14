@@ -12,6 +12,13 @@ interface MoneyInputProps {
   max?: number;
 }
 
+function formatWithCommas(val: string | number) {
+  if (val === "" || val === null || val === undefined) return "";
+  const [int, dec] = val.toString().split(".");
+  const formatted = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return dec !== undefined ? `${formatted}.${dec}` : formatted;
+}
+
 export default function MoneyInput({
   value,
   onChange,
@@ -22,16 +29,15 @@ export default function MoneyInput({
   min = 0,
   max,
 }: MoneyInputProps) {
-  const [displayValue, setDisplayValue] = useState(value.toString());
+  const [displayValue, setDisplayValue] = useState("");
 
   useEffect(() => {
-    setDisplayValue(value.toString());
+    setDisplayValue(value ? formatWithCommas(value.toFixed(2)) : "");
   }, [value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const inputValue = e.target.value;
-    setDisplayValue(inputValue);
-
+    const inputValue = e.target.value.replace(/,/g, "");
+    setDisplayValue(formatWithCommas(inputValue));
     const numValue = parseFloat(inputValue) || 0;
     if (numValue >= min && (!max || numValue <= max)) {
       onChange(numValue);
@@ -39,27 +45,18 @@ export default function MoneyInput({
   };
 
   const handleBlur = () => {
-    const numValue = parseFloat(displayValue) || 0;
-    setDisplayValue(numValue.toFixed(2));
+    const raw = displayValue.replace(/,/g, "");
+    const numValue = parseFloat(raw) || 0;
+    setDisplayValue(numValue ? formatWithCommas(numValue.toFixed(2)) : "");
     onChange(numValue);
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "TZS",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
   };
 
   return (
     <div className="relative">
       <Input
-        type="number"
+        type="text"
         min={min}
         max={max}
-        step="0.01"
         value={displayValue}
         onChange={handleChange}
         onBlur={handleBlur}
@@ -67,6 +64,8 @@ export default function MoneyInput({
         disabled={disabled}
         required={required}
         className={`pr-12 ${className}`}
+        inputMode="decimal"
+        autoComplete="off"
       />
       <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
         TZS

@@ -1,5 +1,7 @@
 import models from "../models/index.js";
 import { Op } from "sequelize";
+const Loan = models.loan;
+const RepaymentSchedule = models.repayment_schedule;
 
 export const getAllMembers = async (req, res) => {
   try {
@@ -447,5 +449,48 @@ export const removeMemberFromGroup = async (req, res) => {
     res.status(400).json({
       message: error.message || "Failed to remove member from group",
     });
+  }
+};
+
+// Get active loan for a member
+export const getActiveLoanForMember = async (req, res) => {
+  try {
+    const { memberId } = req.params;
+    const loan = await Loan.findOne({
+      where: { member_id: memberId, status: 'active' },
+      include: [
+        {
+          model: RepaymentSchedule,
+          as: 'repayment_schedules',
+          order: [["week_no", "ASC"]],
+        },
+      ],
+    });
+    if (!loan) {
+      return res.status(404).json({ message: 'No active loan for this member' });
+    }
+    // Convert decimal fields to numbers for frontend compatibility
+    const loanObj = loan.toJSON();
+    loanObj.principal_amount = parseFloat(loanObj.principal_amount);
+    loanObj.interest_rate = parseFloat(loanObj.interest_rate);
+    loanObj.total_repayment = parseFloat(loanObj.total_repayment);
+    loanObj.processing_fee = parseFloat(loanObj.processing_fee);
+    if (loanObj.tol !== undefined && loanObj.tol !== null) {
+      loanObj.tol = parseFloat(loanObj.tol);
+    }
+    if (loanObj.repayment_schedules && Array.isArray(loanObj.repayment_schedules)) {
+      loanObj.repayment_schedules = loanObj.repayment_schedules.map(s => ({
+        ...s,
+        weekly_due: s.weekly_due !== undefined ? parseFloat(s.weekly_due) : undefined,
+        amount_paid: s.amount_paid !== undefined ? parseFloat(s.amount_paid) : undefined,
+        remaining_balance: s.remaining_balance !== undefined ? parseFloat(s.remaining_balance) : undefined,
+        total_amount: s.total_amount !== undefined ? parseFloat(s.total_amount) : undefined,
+        paid_amount: s.paid_amount !== undefined ? parseFloat(s.paid_amount) : undefined,
+      }));
+    }
+    res.json(loanObj);
+  } catch (error) {
+    console.error('Error fetching active loan:', error);
+    res.status(500).json({ message: error.message });
   }
 }; 

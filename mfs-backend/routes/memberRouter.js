@@ -8,6 +8,7 @@ import {
   searchMembers,
   addMemberToGroup,
   removeMemberFromGroup,
+  getActiveLoanForMember,
 } from "../controller/memberController.js";
 
 const router = express.Router();
@@ -25,6 +26,9 @@ router.delete("/:id", deleteMember);
 // Group management
 router.post("/add-to-group", addMemberToGroup);
 router.delete("/:memberId/group", removeMemberFromGroup);
+
+// Get active loan for a member
+router.get("/:memberId/active-loan", getActiveLoanForMember);
 
 export default router;
 

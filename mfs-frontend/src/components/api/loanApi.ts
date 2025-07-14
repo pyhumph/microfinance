@@ -128,3 +128,41 @@ export const getNextLoanId = async () => {
   return response.json();
 };
 
+// Fetch a member's active loan
+export const getActiveLoanForMember = async (memberId: string) => {
+  const response = await fetch(`http://localhost:8080/api/members/${memberId}/active-loan`);
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'No active loan for this member');
+  }
+  return response.json();
+};
+
+// Preview repayment
+export const previewRepayment = async (payload: any) => {
+  const response = await fetch('http://localhost:8080/api/repayments/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to preview repayment');
+  }
+  return response.json();
+};
+
+// Submit repayment
+export const submitRepayment = async (loanId: string, payload: any) => {
+  const response = await fetch(`http://localhost:8080/api/loans/${loanId}/repayments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to submit repayment');
+  }
+  return response.json();
+};
+
