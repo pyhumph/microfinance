@@ -53,7 +53,7 @@ export interface Form {
   issued_by: string;
   date_issued: string;
   form_price: number;
-  status: "issued" | "returned" | "expired" | "approved";
+  status: "issued" | "returned" | "expired" | "approved" | "rejected";
   reason?: string;
   status_date?: string;
   approved_by?: string;
@@ -103,7 +103,7 @@ export interface CreateFormData {
 }
 
 export type UpdateFormStatus = {
-  status: "issued" | "returned" | "expired" | "approved";
+  status: "issued" | "returned" | "expired" | "approved" | "rejected";
   reason?: string;
   approved_by?: string;
   approved_date?: string;

@@ -3,11 +3,11 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
 import Sequelize from "sequelize";
-import guarantor from './guarantor.js';
-import loan_guarantor from './loanGuarantor.js';
-import repayment from './repayment.js';
-import penalty from './penalty.js';
-import repaymentSchedule from './repaymentSchedule.js';
+import guarantor from "./guarantor.js";
+import loan_guarantor from "./loanGuarantor.js";
+import repayment from "./repayment.js";
+import penalty from "./penalty.js";
+import repaymentSchedule from "./repaymentSchedule.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -44,7 +44,7 @@ for (const file of modelFiles) {
     const modelModule = await import(`./${file}`);
     const model = modelModule.default(sequelize, Sequelize.DataTypes);
     db[model.name] = model;
-    console.log(`Successfully initialized model: ${model.name}`);
+    // console.log(`Successfully initialized model: ${model.name}`);
   } catch (error) {
     console.error(`Error initializing model from file ${file}:`, error);
   }
@@ -53,13 +53,13 @@ for (const file of modelFiles) {
 // Set up associations
 Object.keys(db).forEach((modelName) => {
   if (db[modelName].associate) {
-    console.log(`Setting up associations for ${modelName}`);
+    // console.log(`Setting up associations for ${modelName}`);
     db[modelName].associate(db);
   }
 });
 
 // Verify all models are properly initialized
-console.log('Available models:', Object.keys(db));
+console.log("Available models:", Object.keys(db));
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 

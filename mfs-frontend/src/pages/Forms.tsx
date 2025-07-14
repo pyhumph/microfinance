@@ -32,7 +32,7 @@ const Forms = () => {
   const [forms, setForms] = useState<Form[]>([]);
   const [filteredForms, setFilteredForms] = useState<Form[]>([]);
   const [activeStatus, setActiveStatus] = useState<
-    "issued" | "returned" | "expired" | "approved"
+    "issued" | "returned" | "expired" | "approved" | "rejected"
   >("issued");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
@@ -136,13 +136,13 @@ const Forms = () => {
     }
   };
 
-  const filterFormsByStatus = (status: "issued" | "returned" | "expired" | "approved") => {
+  const filterFormsByStatus = (status: "issued" | "returned" | "expired" | "approved" | "rejected") => {
     const filtered = forms.filter((form) => form.status === status);
     setFilteredForms(filtered);
     setCurrentPage(1);
   };
 
-  const handleStatusFilter = (status: "issued" | "returned" | "expired" | "approved") => {
+  const handleStatusFilter = (status: "issued" | "returned" | "expired" | "approved" | "rejected") => {
     setActiveStatus(status);
   };
 
@@ -302,18 +302,24 @@ const Forms = () => {
     }
 
     try {
-      const status: UpdateFormStatus["status"] =
-        reasonAction === "approve" ? "approved" : "returned";
-      
-      const updateData: UpdateFormStatus = {
-        status,
-        reason,
-        approved_by: approverName,
-        approved_date: approvalDate
-      };
-
-      if (reasonAction === "reject") {
-        updateData.returned_date = approvalDate;
+      let status: UpdateFormStatus["status"];
+      let updateData: UpdateFormStatus;
+      if (reasonAction === "approve") {
+        status = "approved";
+        updateData = {
+          status,
+          reason,
+          approved_by: approverName,
+          approved_date: approvalDate
+        };
+      } else {
+        status = "rejected";
+        updateData = {
+          status,
+          reason,
+          approved_by: approverName,
+          approved_date: approvalDate
+        };
       }
 
       const updated = await updateFormStatus(selectedForm.id, updateData);
@@ -339,6 +345,8 @@ const Forms = () => {
         return "bg-red-100 text-red-800";
       case "approved":
         return "bg-green-100 text-green-800";
+      case "rejected":
+        return "bg-red-200 text-red-900";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -358,6 +366,10 @@ const Forms = () => {
         return activeStatus === status
           ? "bg-green-500 text-white"
           : "bg-green-100 text-green-700 hover:bg-green-200";
+      case "rejected":
+        return activeStatus === status
+          ? "bg-red-700 text-white"
+          : "bg-red-200 text-red-900 hover:bg-red-300";
       default:
         return activeStatus === status
           ? "bg-blue-500 text-white"
@@ -434,6 +446,12 @@ const Forms = () => {
                   className={`px-4 py-2 rounded-lg font-medium transition-colors ${getButtonColor("expired")}`}
                 >
                   Expired
+                </button>
+                <button
+                  onClick={() => handleStatusFilter("rejected")}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${getButtonColor("rejected")}`}
+                >
+                  Rejected
                 </button>
               </div>
 

@@ -40,7 +40,7 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.ENUM("issued", "returned", "expired", "approved"),
+        type: DataTypes.ENUM("issued", "returned", "expired", "approved", "rejected"),
         defaultValue: "issued",
       },
       approved_by: {
@@ -99,6 +99,9 @@ export default (sequelize, DataTypes) => {
                 break;
               case 'expired':
                 form.expired_date = today;
+                form.status_date = today;
+                break;
+              case 'rejected':
                 form.status_date = today;
                 break;
             }
