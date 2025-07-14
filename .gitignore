@@ -1,1 +1,10 @@
-node_modules
+# Ignore node_modules in both frontend and backend
+mfs-backend/node_modules/
+mfs-frontend/node_modules/
+
+# Ignore common build artifacts (optional)
+mfs-frontend/dist/
+mfs_frontendbuild/
+mfs-backend/.env
+mfs-frontend/.env
+mfs-frontend/*.log
