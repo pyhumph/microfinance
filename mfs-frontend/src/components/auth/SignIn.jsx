@@ -1,32 +1,29 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from "../lib/utils";
 
 const SignIn = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState("");
   const [error, setError] = useState("");
+  const [unverified, setUnverified] = useState(false);
   const navigate = useNavigate();
 
   const handleSignIn = async (e) => {
     e.preventDefault();
     // Add your authentication logic here
     setError("");
+    setUnverified(false);
     setIsLoading(true);
 
     try {
-      const response = await axios.post(
-        "http://localhost:5000/auth/login",
+      const response = await api.post(
+        "auth/login",
         {
           email,
           password,
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        },
+        }
       );
 
       if (response.data) {
@@ -43,7 +40,15 @@ const SignIn = () => {
       }
     } catch (err) {
       if (err.response) {
-        setError(err.response.data.error || "Invalid credentials");
+        if (
+          err.response.status === 403 &&
+          err.response.data.message?.includes("verify")
+        ) {
+          setUnverified(true);
+          setError(err.response.data.message);
+        } else {
+          setError(err.response.data.message || "Invalid credentials");
+        }
       } else if (err.request) {
         setError("Network error. Please check your connection.");
       } else {
@@ -60,11 +65,11 @@ const SignIn = () => {
       {/* Logo in top corner */}
       <div className="absolute top-6 left-6">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-black rounded-md flex items-center justify-center">
-            <span className="text-white text-lg font-bold">H</span>
+          <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center">
+            <span className="text-white text-lg font-bold">R</span>
           </div>
-          <span className="text-xl font-bold bg-gradient-to-r from-black to-gray-600 bg-clip-text text-transparent">
-            HookMe
+          <span className="text-xl font-bold bg-gradient-to-r from-emerald-800 to-amber-600 bg-clip-text text-transparent">
+            Reycan Microfinance
           </span>
         </div>
       </div>
@@ -75,12 +80,12 @@ const SignIn = () => {
           {/* Left Side - Form */}
           <div className="p-8">
             <div className="mb-8">
-              <div className="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-4">
-                <span className="text-white text-xl">H</span>
+              <div className="w-10 h-10 bg-emerald-800 rounded-lg flex items-center justify-center mb-4">
+                <span className="text-white text-lg font-bold">R</span>
               </div>
               <h2 className="text-2xl font-semibold">Welcome Back</h2>
               <p className="text-gray-500 text-md">
-                Sign in to your HookMe account
+                Sign in to your Reycan Microfinance account
               </p>
             </div>
 
@@ -94,7 +99,7 @@ const SignIn = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="email@hookme.com"
+                  placeholder="email@reycanmicrofinance.com"
                   disabled={isLoading}
                 />
               </div>
@@ -119,6 +124,37 @@ const SignIn = () => {
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
                 />
               </div>
+
+              {unverified && (
+                <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-md">
+                  Your email is not verified. Please check your inbox for a
+                  verification link.
+                  <br />
+                  <button
+                    className="mt-2 px-4 py-2 bg-emerald-800 text-white rounded-md"
+                    disabled
+                  >
+                    Resend Verification Email (coming soon)
+                  </button>
+                </div>
+              )}
+
+              {error && (
+                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md">
+                  {error}
+                  {error.toLowerCase().includes("invalid credentials") && (
+                    <div className="mt-2">
+                      <span>Don't have an account?</span>
+                      <button
+                        onClick={() => navigate("/signup")}
+                        className="ml-2 px-3 py-1 bg-emerald-800 text-white rounded hover:bg-emerald-700"
+                      >
+                        Sign up
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -167,10 +203,10 @@ const SignIn = () => {
           </div>
 
           {/* Right Side - Marketing */}
-          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-orange-400 to-pink-300  flex flex-col justify-between">
+          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between">
             <div className="space-y-6">
               <h2 className="text-4xl font-serif">
-                Transform Your Payment Experience
+                Empowering Your Financial Future
                 <br />
                 Secure, Fast, and Always Reliable
               </h2>
@@ -180,7 +216,7 @@ const SignIn = () => {
             <div className="flex justify-center mt-4">
               <img
                 src="/assets/chat-conversation.webp"
-                alt="Tech Connection"
+                alt="Microfinance Illustration"
                 className="w-full rounded-lg object-cover"
               />
             </div>

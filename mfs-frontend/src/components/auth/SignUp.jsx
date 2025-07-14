@@ -8,15 +8,17 @@ const SignUp = () => {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
 
   const handleSignUp = async (e) => {
     e.preventDefault();
     setError("");
     setIsLoading(true);
+    setSuccess(false);
 
     try {
-      const response = await axios.post("http://localhost:5000/auth/register", {
+      const response = await axios.post("http://localhost:8080/auth/register", {
         email,
         password,
       });
@@ -31,8 +33,10 @@ const SignUp = () => {
           localStorage.setItem("user", JSON.stringify(response.data.user));
         }
 
-        // Redirect to dashboard or home page
-        navigate("/dashboard");
+        setSuccess(true);
+        // Optionally clear form fields
+        setEmail("");
+        setPassword("");
       }
     } catch (err) {
       if (err.response) {
@@ -57,11 +61,11 @@ const SignUp = () => {
       {/* Logo in top corner */}
       <div className="absolute top-6 left-6">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-black rounded-md flex items-center justify-center">
-            <span className="text-white text-lg font-bold">H</span>
+          <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center">
+            <span className="text-white text-lg font-bold">R</span>
           </div>
-          <span className="text-xl font-bold bg-gradient-to-r from-black to-gray-600 bg-clip-text text-transparent">
-            HookMe
+          <span className="text-xl font-bold bg-gradient-to-r from-emerald-800 to-amber-600 bg-clip-text text-transparent">
+            Reycan Microfinance
           </span>
         </div>
       </div>
@@ -72,18 +76,24 @@ const SignUp = () => {
           {/* Left Side - Form */}
           <div className="p-8">
             <div className="mb-8">
-              <div className="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-4">
-                <span className="text-white text-xl">H</span>
+              <div className="w-10 h-10 bg-emerald-800 rounded-lg flex items-center justify-center mb-4">
+                <span className="text-white text-lg font-bold">R</span>
               </div>
               <h2 className="text-2xl font-semibold">Get Started</h2>
               <p className="text-gray-500 text-md">
-                Welcome to HookMe - Let's create your account
+                Welcome to Reycan Microfinance - Let's create your account
               </p>
             </div>
 
             {error && (
               <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md">
                 {error}
+              </div>
+            )}
+            {success && (
+              <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-md">
+                Registration successful! Please check your email for a
+                verification link before logging in.
               </div>
             )}
 
@@ -97,7 +107,7 @@ const SignUp = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="email@hookme.com"
+                  placeholder="email@reycanmicrofinance.com"
                   disabled={isLoading}
                 />
               </div>
@@ -172,18 +182,18 @@ const SignUp = () => {
           </div>
 
           {/* Right Side - Marketing */}
-          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-orange-400 to-pink-300  flex flex-col justify-between">
+          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between">
             <div className="space-y-6">
               <h2 className="text-4xl font-serif text-center">
-                <span className="font-bold">HookMe</span> Redefining How You
-                Connect - Where Connections Spark Possibilities...
+                <span className="font-bold">Reycan Microfinance</span>{" "}
+                Empowering Communities - Where Financial Growth Begins...
               </h2>
             </div>
 
             <div className="flex justify-center">
               <img
                 src={ChatImage}
-                alt="Tech Illustration"
+                alt="Microfinance Illustration"
                 className="w-full h-full"
               />
             </div>
