@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Layout from "../components/common/Layout";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
-import { Search, Eye, Download } from "lucide-react";
+import { Search, Eye, Download, ExternalLink } from "lucide-react";
 import StatusBadge from "../components/shared/StatusBadge";
 import { getLoans, getLoanDetails } from "../components/api/loanApi";
 import { 
@@ -161,6 +162,7 @@ function RepaymentScheduleDrawer({ isOpen, onClose, loan, schedule }: RepaymentS
 }
 
 export default function LoanRecordsPage() {
+  const navigate = useNavigate();
   const [loans, setLoans] = useState<Loan[]>([]);
   const [filteredLoans, setFilteredLoans] = useState<Loan[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -223,6 +225,10 @@ export default function LoanRecordsPage() {
     setIsDrawerOpen(false);
     setSelectedLoan(null);
     setSelectedSchedule([]);
+  };
+
+  const handleViewDetails = (loanId: string) => {
+    navigate(`/loan-records/${loanId}`);
   };
 
   const formatCurrency = (amount: number) => {
@@ -461,17 +467,32 @@ export default function LoanRecordsPage() {
                             )}
                           </TableCell>
                           <TableCell>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRowClick(loan);
-                              }}
-                              className="hover:bg-purple-50 text-purple-600"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRowClick(loan);
+                                }}
+                                className="hover:bg-purple-50 text-purple-600"
+                                title="Quick View"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleViewDetails(loan.loan_id);
+                                }}
+                                className="hover:bg-green-50 text-green-600"
+                                title="View Full Details"
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}

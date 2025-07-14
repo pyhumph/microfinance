@@ -15,6 +15,7 @@ import LoanApplicationPage from "./pages/LoanApplicationPage";
 import LoanCollection from "./pages/LoanCollection";
 import LoanCollectionPage from "./pages/LoanCollectionPage";
 import LoanRecordsPage from "./pages/LoanRecordsPage";
+import LoanDetailsPage from "./pages/LoanDetailsPage";
 import DailyRecords from "./pages/DailyRecords";
 import LoanStatement from "./pages/LoanStatement";
 import FullyPaidLoans from "./pages/FullyPaidLoans";
@@ -117,6 +118,14 @@ const App = () => (
               element={
                 // <ProtectedRoute>
                 <LoanRecordsPage />
+                // </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/loan-records/:loanId"
+              element={
+                // <ProtectedRoute>
+                <LoanDetailsPage />
                 // </ProtectedRoute>
               }
             />

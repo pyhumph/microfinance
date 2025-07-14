@@ -22,7 +22,7 @@ interface RepaymentScheduleTableProps {
   processingFee: number;
   issuedDate: string;
   issuedBy: string;
-  repaymentStartDate: string; // new prop for start date
+  repaymentStartDate: string;
 }
 
 export const RepaymentScheduleTable = ({
@@ -54,7 +54,7 @@ export const RepaymentScheduleTable = ({
       ...item,
       repaymentDate: format(
         new Date(start.getTime() + idx * 7 * 24 * 60 * 60 * 1000),
-        "yyyy-MM-dd"
+        "yyyy-MM-dd",
       ),
     }));
   };
@@ -97,7 +97,7 @@ export const RepaymentScheduleTable = ({
       </div>
 
       <div className="flex justify-end">
-        <Button 
+        <Button
           onClick={async () => {
             try {
               await generateRepaymentSchedulePDF({
@@ -118,8 +118,8 @@ export const RepaymentScheduleTable = ({
                 "Failed to generate PDF. Please check if popups are blocked and try again.",
               );
             }
-          }} 
-          variant="outline" 
+          }}
+          variant="outline"
           size="sm"
         >
           Print Schedule
@@ -166,4 +166,3 @@ export const RepaymentScheduleTable = ({
     </div>
   );
 };
-

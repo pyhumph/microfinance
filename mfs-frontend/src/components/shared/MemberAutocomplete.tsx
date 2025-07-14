@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Input } from "../ui/Input";
 import { fetchMembers } from "../api/memberApi";
-import React from "react"; // Added missing import
+import React from "react";
 
 interface Member {
   member_id: string;
@@ -113,7 +113,7 @@ export default function MemberAutocomplete({
           )}
         </ul>
       )}
-      
+
       {query.length > 0 && query.length < 6 && (
         <div className="absolute z-10 bg-blue-50 border border-blue-200 rounded-md p-2 mt-1 text-sm text-blue-700">
           Type at least 6 characters to search for members
