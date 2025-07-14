@@ -6,6 +6,7 @@ import axios from "axios";
 const SignUp = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -21,6 +22,7 @@ const SignUp = () => {
       const response = await axios.post("http://localhost:8080/auth/register", {
         email,
         password,
+        fullName,
       });
 
       // Handle successful signup
@@ -98,6 +100,20 @@ const SignUp = () => {
             )}
 
             <form onSubmit={handleSignUp} className="space-y-4">
+              <div>
+                <label className="block text-md font-medium text-gray-700">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
+                  placeholder="Your full name"
+                  disabled={isLoading}
+                />
+              </div>
+
               <div>
                 <label className="block text-md font-medium text-gray-700">
                   Email

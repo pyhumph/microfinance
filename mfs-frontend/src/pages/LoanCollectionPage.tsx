@@ -55,7 +55,11 @@ interface Loan {
 }
 
 // Helper to calculate flat rate weekly installment
-function calculateWeeklyInstallment(principal: number, interestRate: number, weeks: number = 20) {
+function calculateWeeklyInstallment(
+  principal: number,
+  interestRate: number,
+  weeks: number = 20,
+) {
   const interest = principal * (interestRate / 100);
   return (principal + interest) / weeks;
 }
@@ -118,13 +122,20 @@ export default function LoanCollectionPage() {
         setCollectorName(localStorage.getItem("userName") || "");
         setFormDisabled(false);
         // Auto-fill amount for normal payment
-        setAmount(calculateWeeklyInstallment(response.principal_amount, response.interest_rate));
+        setAmount(
+          calculateWeeklyInstallment(
+            response.principal_amount,
+            response.interest_rate,
+          ),
+        );
       } else {
         setError("No active loan for this member.");
         setFormDisabled(true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No active loan for this member.");
+      setError(
+        err instanceof Error ? err.message : "No active loan for this member.",
+      );
       setFormDisabled(true);
     } finally {
       setIsLoading(false);
@@ -162,7 +173,10 @@ export default function LoanCollectionPage() {
     setIncludePenalty(false); // Reset penalty checkbox
     setPenaltyAmount(0); // Reset penalty amount
     if (loan) {
-      const weekly = calculateWeeklyInstallment(loan.principal_amount, loan.interest_rate);
+      const weekly = calculateWeeklyInstallment(
+        loan.principal_amount,
+        loan.interest_rate,
+      );
       if (type === "normal") setAmount(weekly);
       else if (type === "double") setAmount(weekly * 2);
       else if (type === "advance") setAmount(0); // User will select weeks
@@ -181,7 +195,10 @@ export default function LoanCollectionPage() {
     }
     setSelectedWeeks(newWeeks);
     if (paymentType === "advance" && loan) {
-      const weekly = calculateWeeklyInstallment(loan.principal_amount, loan.interest_rate);
+      const weekly = calculateWeeklyInstallment(
+        loan.principal_amount,
+        loan.interest_rate,
+      );
       setAmount(weekly * newWeeks.length);
     }
   };
@@ -189,7 +206,10 @@ export default function LoanCollectionPage() {
   // Calculate amount based on payment type
   const calculateAmount = () => {
     if (!loan) return 0;
-    const weeklyInstallment = calculateWeeklyInstallment(loan.principal_amount, loan.interest_rate);
+    const weeklyInstallment = calculateWeeklyInstallment(
+      loan.principal_amount,
+      loan.interest_rate,
+    );
     switch (paymentType) {
       case "normal":
         return weeklyInstallment;
@@ -263,6 +283,10 @@ export default function LoanCollectionPage() {
       setError("Please preview the payment first");
       return;
     }
+    if (amount == null || amount <= 0) {
+      setError("Payment amount must be greater than 0");
+      return;
+    }
     // Penalty validation
     if (preview.penalty_required && !includePenalty) {
       setError(
@@ -302,7 +326,12 @@ export default function LoanCollectionPage() {
       setPenaltyAmount(0);
       setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to record payment");
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("notNull Violation") || msg.includes("Payment amount must be greater than 0")) {
+        setError("Payment amount must be greater than 0");
+      } else {
+        setError(msg || "Failed to record payment");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -388,11 +417,20 @@ export default function LoanCollectionPage() {
                     <h4 className="font-medium mb-2">Loan Details</h4>
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div>Member: {loan.member_name}</div>
-                      <div>Principal: Tsh {loan.principal_amount.toLocaleString()}</div>
+                      <div>
+                        Principal: Tsh {loan.principal_amount.toLocaleString()}
+                      </div>
                       <div>Interest: {loan.interest_rate}%</div>
                       <div>Status: {loan.status}</div>
                       <div>
-                        Weekly Installment: Tsh {calculateWeeklyInstallment(loan.principal_amount, loan.interest_rate).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                        Weekly Installment: Tsh{" "}
+                        {calculateWeeklyInstallment(
+                          loan.principal_amount,
+                          loan.interest_rate,
+                        ).toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
                       </div>
                     </div>
                   </div>
@@ -550,7 +588,10 @@ export default function LoanCollectionPage() {
                     <div>
                       <Label>Total Due</Label>
                       <div className="text-lg font-semibold">
-                        Tsh {preview.total_due.toFixed(2)}
+                        Tsh{" "}
+                        {typeof preview.total_due === "number"
+                          ? preview.total_due.toFixed(2)
+                          : "0.00"}
                       </div>
                     </div>
                   </div>
@@ -586,4 +627,3 @@ export default function LoanCollectionPage() {
     </Layout>
   );
 }
-

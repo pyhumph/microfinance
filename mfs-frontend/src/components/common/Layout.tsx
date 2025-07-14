@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header.tsx";
+import type { User } from "../types";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -9,6 +10,10 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(() => {
+    const stored = localStorage.getItem("user");
+    return stored ? JSON.parse(stored) : null;
+  });
 
   return (
     <div className="h-screen flex overflow-hidden bg-gray-50">
@@ -22,6 +27,7 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
         <Header
           onMenuClick={() => setSidebarOpen(!sidebarOpen)}
           userRole={userRole}
+          user={user}
         />
 
         <main className="flex-1 relative overflow-y-auto focus:outline-none">

@@ -31,6 +31,12 @@ module.exports = {
       amount_paid: {
         type: Sequelize.DECIMAL(10, 2),
         allowNull: false,
+        defaultValue: 0,
+      },
+      paid_amount: {
+        type: Sequelize.DECIMAL(10, 2),
+        allowNull: true,
+        defaultValue: 0,
       },
       remaining_balance: {
         type: Sequelize.DECIMAL(10, 2),

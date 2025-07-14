@@ -21,6 +21,10 @@ export default (sequelize) => {
         type: DataTypes.STRING,
         allowNull: false,
       },
+      fullName: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
       isVerified: {
         type: DataTypes.BOOLEAN,
         defaultValue: false,

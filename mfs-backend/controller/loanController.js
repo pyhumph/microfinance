@@ -117,13 +117,23 @@ export const getLoans = async (req, res) => {
           as: "member",
           attributes: ["member_id", "name", "phone"],
         },
+        {
+          model: RepaymentSchedule,
+          as: "repayment_schedules",
+          attributes: ["paid_amount"],
+        },
       ],
       order: [["createdAt", "DESC"]],
     });
-
+    // Calculate total paid for each loan
+    const loansWithPaid = loans.map(loan => {
+      const schedules = loan.repayment_schedules || [];
+      const amount_paid = schedules.reduce((sum, s) => sum + parseFloat(s.paid_amount || 0), 0);
+      return { ...loan.toJSON(), amount_paid };
+    });
     res.json({
       success: true,
-      data: loans,
+      data: loansWithPaid,
     });
   } catch (error) {
     console.error("Error fetching loans:", error);
@@ -138,7 +148,6 @@ export const getLoans = async (req, res) => {
 export const getLoanById = async (req, res) => {
   try {
     const { loan_id } = req.params;
-
     const loan = await Loan.findOne({
       where: { loan_id },
       include: [
@@ -154,17 +163,18 @@ export const getLoanById = async (req, res) => {
         },
       ],
     });
-
     if (!loan) {
       return res.status(404).json({
         success: false,
         message: "Loan not found",
       });
     }
-
+    // Calculate total paid
+    const schedules = loan.repayment_schedules || [];
+    const amount_paid = schedules.reduce((sum, s) => sum + parseFloat(s.paid_amount || 0), 0);
     res.json({
       success: true,
-      data: loan,
+      data: { ...loan.toJSON(), amount_paid },
     });
   } catch (error) {
     console.error("Error fetching loan:", error);

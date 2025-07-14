@@ -27,9 +27,9 @@ const verifyAttempts = {};
 const resendCooldowns = {};
 
 export const register = async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ message: "Email and password are required" });
+  const { email, password, fullName } = req.body;
+  if (!email || !password || !fullName) {
+    return res.status(400).json({ message: "Email, password, and full name are required" });
   }
   try {
     const existing = await User.findOne({ where: { email } });
@@ -41,6 +41,7 @@ export const register = async (req, res) => {
     const user = await User.create({
       email,
       password: hash,
+      fullName,
       isVerified: false,
       verificationToken,
     });
@@ -79,7 +80,7 @@ export const login = async (req, res) => {
     const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
       expiresIn: "7d",
     });
-    res.json({ token, user: { id: user.id, email: user.email } });
+    res.json({ token, user: { id: user.id, email: user.email, fullName: user.fullName } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Login failed" });
@@ -105,9 +106,9 @@ export const verifyEmail = async (req, res) => {
 };
 
 export const signup = async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ message: "Email and password are required" });
+  const { email, password, fullName } = req.body;
+  if (!email || !password || !fullName) {
+    return res.status(400).json({ message: "Email, password, and full name are required" });
   }
   try {
     // Check if user already exists
@@ -119,8 +120,8 @@ export const signup = async (req, res) => {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     // Hash the code
     const codeHash = await bcrypt.hash(code, 10);
-    // Create JWT with email and codeHash, expires in 5 min
-    const token = jwt.sign({ email, codeHash }, JWT_SECRET, { expiresIn: "5m" });
+    // Create JWT with email, fullName, and codeHash, expires in 5 min
+    const token = jwt.sign({ email, fullName, codeHash }, JWT_SECRET, { expiresIn: "5m" });
     // Send code to email
     await transporter.sendMail({
       from: `Reycan Microfinance <${SMTP_USER}>`,
@@ -140,9 +141,9 @@ export const signup = async (req, res) => {
 };
 
 export const verifyEmailCode = async (req, res) => {
-  const { email, code, token, password } = req.body;
-  if (!email || !code || !token || !password) {
-    return res.status(400).json({ message: "Email, code, password, and token are required" });
+  const { email, code, token, password, fullName } = req.body;
+  if (!email || !code || !token || !password || !fullName) {
+    return res.status(400).json({ message: "Email, code, password, full name, and token are required" });
   }
   // Rate limit: max 5 attempts per email
   if (!verifyAttempts[email]) verifyAttempts[email] = { attempts: 0, lastAttempt: null };
@@ -157,8 +158,8 @@ export const verifyEmailCode = async (req, res) => {
     } catch (err) {
       return res.status(400).json({ message: "Invalid or expired token" });
     }
-    if (payload.email !== email) {
-      return res.status(400).json({ message: "Email does not match token" });
+    if (payload.email !== email || payload.fullName !== fullName) {
+      return res.status(400).json({ message: "Email or full name does not match token" });
     }
     // Compare code
     const codeMatch = await bcrypt.compare(code, payload.codeHash);
@@ -178,7 +179,7 @@ export const verifyEmailCode = async (req, res) => {
     } else {
       // Create user
       const hash = await bcrypt.hash(password, 10);
-      user = await User.create({ email, password: hash, isVerified: true });
+      user = await User.create({ email, password: hash, fullName, isVerified: true });
     }
     // Reset attempts on success
     verifyAttempts[email] = { attempts: 0, lastAttempt: null };

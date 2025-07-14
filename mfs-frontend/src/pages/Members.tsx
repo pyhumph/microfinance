@@ -104,8 +104,10 @@ const MemberManagement = () => {
     setLoading(true);
     try {
       const data = await getMembers();
-      setMembers(data);
-      setFilteredMembers(data);
+      // Sort by registrationDate descending (latest first)
+      const sorted = data.sort((a, b) => new Date(b.registrationDate).getTime() - new Date(a.registrationDate).getTime());
+      setMembers(sorted);
+      setFilteredMembers(sorted);
     } catch (error) {
       console.error("Error fetching members:", error);
       setError("Failed to fetch members");
@@ -172,10 +174,12 @@ const MemberManagement = () => {
       };
 
       // Submit to API
-      const newMember = await createMember(newMemberData);
+      await createMember(newMemberData);
 
-      // Update state and reset form
-      setMembers((prev) => [...prev, newMember]);
+      // Refresh members from backend
+      await fetchMembers();
+
+      // Reset form
       setMemberFormData({
         member_id: "",
         name: "",

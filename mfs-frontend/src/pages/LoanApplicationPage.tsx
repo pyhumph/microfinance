@@ -15,7 +15,11 @@ import { CheckCircle, AlertCircle, XCircle } from "lucide-react";
 import MemberAutocomplete from "../components/shared/MemberAutocomplete";
 import GuarantorBlock from "../components/shared/GuarantorBlock";
 import MoneyInput from "../components/shared/MoneyInput";
-import { validateLoanDraft, createLoan, getNextLoanId } from "../components/api/loanApi";
+import {
+  validateLoanDraft,
+  createLoan,
+  getNextLoanId,
+} from "../components/api/loanApi";
 
 interface Member {
   member_id: string;
@@ -74,7 +78,7 @@ export default function LoanApplicationPage() {
         setNextLoanId("LID0001"); // Fallback
       }
     };
-    
+
     fetchNextLoanId();
   }, []);
 
@@ -604,4 +608,3 @@ export default function LoanApplicationPage() {
     </Layout>
   );
 }
-

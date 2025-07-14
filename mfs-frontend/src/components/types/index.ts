@@ -232,3 +232,9 @@ export interface LoanStatement {
   total_remaining: number;
   next_payment?: PaymentRecord;
 }
+
+export interface User {
+  id: number;
+  email: string;
+  fullName: string;
+}

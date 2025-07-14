@@ -4,9 +4,10 @@ import { Menu, User, Bell } from "lucide-react";
 interface HeaderBarProps {
   onMenuClick: () => void;
   userRole: string;
+  user?: { fullName?: string };
 }
 
-const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole }) => {
+const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole, user }) => {
   const currentDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -39,7 +40,7 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole }) => {
             <div className="flex items-center space-x-3">
               <div className="text-right">
                 <p className="text-sm font-medium text-gray-900">
-                  {userRole === "admin" ? "Sarah" : "Loan Officer"}
+                  {user?.fullName || (userRole === "admin" ? "Admin" : "Loan Officer")}
                 </p>
                 <p className="text-xs text-gray-500">
                   {userRole.charAt(0).toUpperCase() + userRole.slice(1)}

@@ -30,9 +30,11 @@ import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import CustomDatePicker from "../components/CustomDatePicker";
 import { useState } from "react";
+import type { User } from "../components/types";
 
 const Dashboard = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
+  const user: User | null = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
 
   const [regDateFilter, setRegDateFilter] = useState<Date | null>(null);
   const [showAllRegistrations, setShowAllRegistrations] = useState(false);
@@ -235,7 +237,7 @@ const Dashboard = () => {
   };
 
   return (
-    <Layout userRole={userRole}>
+    <Layout userRole={userRole} user={user}>
       <div className="space-y-6">
         {/* Welcome Section */}
         <div className="bg-white shadow rounded-lg p-6">

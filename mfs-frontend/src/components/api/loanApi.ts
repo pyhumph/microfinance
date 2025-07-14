@@ -70,7 +70,7 @@ export const getActiveLoanForMember = async (memberId: string) => {
 };
 
 export const previewRepayment = async (payload: any) => {
-  const response = await api.post('api/repayments/preview', payload);
+  const response = await api.post('api/loans/repayments/preview', payload);
   return response.data;
 };
 

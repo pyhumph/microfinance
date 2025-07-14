@@ -21,6 +21,7 @@ export default (sequelize, DataTypes) => {
       amount_paid: {
         type: DataTypes.DECIMAL(10, 2),
         allowNull: false,
+        defaultValue: 0,
       },
       remaining_balance: {
         type: DataTypes.DECIMAL(10, 2),
@@ -49,6 +50,7 @@ export default (sequelize, DataTypes) => {
       paid_amount: {
         type: DataTypes.DECIMAL(10, 2),
         allowNull: true,
+        defaultValue: 0,
       },
       paid_date: {
         type: DataTypes.DATE,
