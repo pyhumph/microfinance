@@ -1,15 +1,13 @@
-import axios from 'axios';
+import { api } from "../lib/utils";
 import type { PaymentRecord } from '../types';
-
-const API_URL = 'http://localhost:8080/api';
 
 export const updatePaymentRecord = async (
   loanId: number,
   weekNumber: number,
   amountPaid: number
 ): Promise<PaymentRecord> => {
-  const response = await axios.put(
-    `${API_URL}/loans/${loanId}/payments/${weekNumber}`,
+  const response = await api.put(
+    `api/loans/${loanId}/payments/${weekNumber}`,
     { amount_paid: amountPaid }
   );
   return response.data;
@@ -22,22 +20,22 @@ export const recordPayment = async (data: {
     collector_id: string;
     collector_name: string;
   }) => {
-    const response = await axios.post(`${API_URL}/payments`, data);
+    const response = await api.post("api/payments", data);
     return response.data;
   };
   
   export const getPaymentRecords = async (loanId: number) => {
-  const response = await axios.get(`${API_URL}/payments/loan/${loanId}`);
+  const response = await api.get(`api/payments/loan/${loanId}`);
   return response.data;
 };
   
   // Loan Statement API
   export const fetchLoanStatements = async () => {
-    const response = await axios.get(`${API_URL}/loan-statements`);
+    const response = await api.get("api/loan-statements");
     return response.data;
   };
   
   export const fetchLoanStatementDetail = async (loanNumber: string) => {
-    const response = await axios.get(`${API_URL}/loan-statements/${loanNumber}`);
+    const response = await api.get(`api/loan-statements/${loanNumber}`);
     return response.data;
   };

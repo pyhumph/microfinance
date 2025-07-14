@@ -6,13 +6,15 @@ import groupRouter from "./routes/groupRouter.js";
 import loanRouter from "./routes/loanRouter.js";
 import paymentRouter from "./routes/paymentRouter.js";
 import loanStatementRouter from "./routes/loanStatementRouter.js";
+import authRouter from "./routes/authRouter.js";
+import { authenticateJWT, requireVerifiedUser } from "./lib/authMiddleware.js";
 
 const app = express();
 
 // Middleware fixes
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://localhost:3000"],
+    origin: true, // Allow all origins for development
     credentials: true,
   }),
 );
@@ -20,12 +22,13 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use("/api/forms", formRouter);
-app.use("/api/members", memberRouter);
-app.use("/api/groups", groupRouter);
-app.use("/api/loans", loanRouter);
-app.use("/api/payments", paymentRouter);
-app.use("/api/loan-statements", loanStatementRouter);
+app.use("/auth", authRouter);
+app.use("/api/forms", authenticateJWT, requireVerifiedUser, formRouter);
+app.use("/api/members", authenticateJWT, requireVerifiedUser, memberRouter);
+app.use("/api/groups", authenticateJWT, requireVerifiedUser, groupRouter);
+app.use("/api/loans", authenticateJWT, requireVerifiedUser, loanRouter);
+app.use("/api/payments", authenticateJWT, requireVerifiedUser, paymentRouter);
+app.use("/api/loan-statements", authenticateJWT, requireVerifiedUser, loanStatementRouter);
 
 // Error handling middleware
 app.use((err, req, res, next) => {

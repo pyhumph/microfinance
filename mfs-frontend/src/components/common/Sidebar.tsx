@@ -139,7 +139,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
             onClick={() => {
               localStorage.removeItem("userRole");
               localStorage.removeItem("isAuthenticated");
-              window.location.href = "/login";
+              window.location.href = "/signin";
             }}
             className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
           >
