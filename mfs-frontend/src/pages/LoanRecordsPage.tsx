@@ -302,11 +302,10 @@ export default function LoanRecordsPage() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "TZS",
-      minimumFractionDigits: 2,
-    }).format(amount);
+    if (typeof amount !== 'number') return '';
+    return Number.isInteger(amount)
+      ? `Tsh ${amount.toLocaleString()}`
+      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   const getStatusColor = (status: string) => {

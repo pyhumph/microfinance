@@ -52,6 +52,13 @@ const LoanCalculator = () => {
     });
   };
 
+  const formatCurrency = (amount: number) => {
+    if (typeof amount !== 'number') return '';
+    return Number.isInteger(amount)
+      ? `Tsh ${amount.toLocaleString()}`
+      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
   return (
     <Layout userRole={userRole}>
       <div className="max-w-6xl mx-auto">
@@ -164,7 +171,7 @@ const LoanCalculator = () => {
                       Principal Amount
                     </p>
                     <p className="text-2xl font-bold text-blue-700">
-                      Tsh {calculation.principal.toLocaleString()}
+                      {formatCurrency(calculation.principal)}
                     </p>
                   </div>
                   <div className="bg-green-50 p-4 rounded-lg">
@@ -172,7 +179,7 @@ const LoanCalculator = () => {
                       Total Interest
                     </p>
                     <p className="text-2xl font-bold text-green-700">
-                      Tsh {calculation.totalInterest.toLocaleString()}
+                      {formatCurrency(calculation.totalInterest)}
                     </p>
                   </div>
                 </div>
@@ -182,7 +189,7 @@ const LoanCalculator = () => {
                     Total Amount to Pay
                   </p>
                   <p className="text-3xl font-bold text-gray-900">
-                    Tsh {calculation.totalAmount.toLocaleString()}
+                    {formatCurrency(calculation.totalAmount)}
                   </p>
                 </div>
 
@@ -191,7 +198,7 @@ const LoanCalculator = () => {
                     Weekly Payment
                   </p>
                   <p className="text-2xl font-bold text-purple-700">
-                    Tsh {calculation.monthlyPayment.toFixed(2)}
+                    {formatCurrency(calculation.monthlyPayment)}
                   </p>
                 </div>
               </div>
@@ -237,7 +244,7 @@ const LoanCalculator = () => {
                           {installment.date}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          ${installment.amount.toFixed(2)}
+                          {formatCurrency(installment.amount)}
                         </td>
                       </tr>
                     ))}

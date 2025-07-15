@@ -43,8 +43,12 @@ const defaultColors: Record<string, string> = {
   week4: "#9c27b0",
 };
 
-const currencyFormatter = (value: number | null) =>
-  value !== null && value !== undefined ? `${value.toLocaleString()}Tsh` : "";
+const currencyFormatter = (value: number | null) => {
+  if (value === null || value === undefined) return '';
+  return Number.isInteger(value)
+    ? `${value.toLocaleString()}Tsh`
+    : `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}Tsh`;
+};
 
 const DisbursementChart: React.FC<DisbursementChartProps> = ({
   dataset = defaultDataset,

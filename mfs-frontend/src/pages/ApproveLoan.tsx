@@ -126,7 +126,9 @@ const ApproveLoan = () => {
   const handlePrincipalAmountChange = (
     e: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const amount = parseFloat(e.target.value) || 0;
+    // Only allow whole numbers
+    const value = e.target.value.replace(/\D/g, ''); // Remove non-digits
+    const amount = parseInt(value, 10) || 0;
     setFormData((prev) => ({ ...prev, principalAmount: amount }));
   };
 
@@ -211,7 +213,10 @@ const ApproveLoan = () => {
   };
 
   const formatCurrency = (amount: number) => {
-    return `Tsh ${amount.toFixed(2)}`;
+    if (typeof amount !== 'number') return '';
+    return Number.isInteger(amount)
+      ? `Tsh ${amount.toLocaleString()}`
+      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   return (
@@ -330,7 +335,9 @@ const ApproveLoan = () => {
                   type="number"
                   value={formData.principalAmount || ""}
                   onChange={handlePrincipalAmountChange}
-                  placeholder="0.00"
+                  placeholder="0"
+                  step="1"
+                  min="0"
                   disabled={isLoading}
                         className="border-gray-200 focus:border-blue-500 focus:ring-blue-500"
                 />

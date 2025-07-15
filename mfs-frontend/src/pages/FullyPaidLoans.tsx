@@ -70,6 +70,13 @@ const FullyPaidLoans = () => {
     0,
   );
 
+  const formatCurrency = (amount: number) => {
+    if (typeof amount !== 'number') return '';
+    return Number.isInteger(amount)
+      ? `Tsh ${amount.toLocaleString()}`
+      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
   return (
     <Layout userRole={userRole}>
       <div className="space-y-6">
@@ -100,7 +107,7 @@ const FullyPaidLoans = () => {
               <div>
                 <p className="text-sm text-gray-600">Total Principal</p>
                 <p className="text-2xl font-bold text-blue-600">
-                  ${totalPrincipal.toFixed(2)}
+                  {formatCurrency(totalPrincipal)}
                 </p>
               </div>
             </CardContent>
@@ -111,7 +118,7 @@ const FullyPaidLoans = () => {
               <div>
                 <p className="text-sm text-gray-600">Total Interest Earned</p>
                 <p className="text-2xl font-bold text-green-600">
-                  ${totalInterest.toFixed(2)}
+                  {formatCurrency(totalInterest)}
                 </p>
               </div>
             </CardContent>
@@ -122,7 +129,7 @@ const FullyPaidLoans = () => {
               <div>
                 <p className="text-sm text-gray-600">Total Amount Collected</p>
                 <p className="text-2xl font-bold text-purple-600">
-                  ${totalAmount.toFixed(2)}
+                  {formatCurrency(totalAmount)}
                 </p>
               </div>
             </CardContent>
@@ -155,15 +162,15 @@ const FullyPaidLoans = () => {
                       {loan.loanNumber}
                     </TableCell>
                     <TableCell>{loan.memberName}</TableCell>
-                    <TableCell>${loan.principalAmount.toFixed(2)}</TableCell>
+                    <TableCell>{formatCurrency(loan.principalAmount)}</TableCell>
                     <TableCell className="text-green-600">
-                      ${loan.interestAmount.toFixed(2)}
+                      {formatCurrency(loan.interestAmount)}
                     </TableCell>
                     <TableCell className="font-medium">
-                      ${loan.totalAmount.toFixed(2)}
+                      {formatCurrency(loan.totalAmount)}
                     </TableCell>
                     <TableCell className="text-blue-600">
-                      ${loan.totalPaid.toFixed(2)}
+                      {formatCurrency(loan.totalPaid)}
                     </TableCell>
                     <TableCell>{loan.lastPaymentDate}</TableCell>
                     <TableCell>

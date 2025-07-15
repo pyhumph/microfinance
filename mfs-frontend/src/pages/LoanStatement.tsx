@@ -87,6 +87,13 @@ const LoanStatement = () => {
   if (isLoading) return <div>Loading...</div>;
   if (error) return <div>Error: {error}</div>;
 
+  const formatCurrency = (amount: number) => {
+    if (typeof amount !== 'number') return '';
+    return Number.isInteger(amount)
+      ? `Tsh ${amount.toLocaleString()}`
+      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
   return (
     <Layout userRole={userRole}>
       <div className="space-y-6">
@@ -115,7 +122,7 @@ const LoanStatement = () => {
                   <div>
                     <p className="text-sm text-gray-600">Principal Amount</p>
                     <p className="text-lg font-semibold">
-                      Tsh {loanStatement.loan.principal_amount.toFixed(2)}
+                      {formatCurrency(loanStatement.loan.principal_amount)}
                     </p>
                   </div>
                 </div>
@@ -145,19 +152,19 @@ const LoanStatement = () => {
                   <div>
                     <p className="text-sm text-gray-600">Weekly Payment</p>
                     <p className="text-lg font-semibold">
-                      Tsh {(loanStatement.loan.expected_payment / loanStatement.loan.duration_weeks).toFixed(2)}
+                      {formatCurrency(loanStatement.loan.expected_payment / loanStatement.loan.duration_weeks)}
                     </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Total Paid</p>
                     <p className="text-lg font-semibold">
-                      Tsh {loanStatement.total_paid.toFixed(2)}
+                      {formatCurrency(loanStatement.total_paid)}
                     </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Total Remaining</p>
                     <p className="text-lg font-semibold">
-                      Tsh {loanStatement.total_remaining.toFixed(2)}
+                      {formatCurrency(loanStatement.total_remaining)}
                     </p>
                   </div>
                 </div>
@@ -181,12 +188,10 @@ const LoanStatement = () => {
                           <TableCell>
                             {format(new Date(payment.due_date), 'MMM dd, yyyy')}
                           </TableCell>
-                          <TableCell>Tsh {payment.amount_due.toFixed(2)}</TableCell>
+                          <TableCell>{formatCurrency(payment.amount_due)}</TableCell>
                           <TableCell>
                             {payment.amount_paid > 0 
-                              ? `Tsh ${typeof payment.amount_paid === 'number'
-                                  ? payment.amount_paid.toFixed(2)
-                                  : parseFloat(payment.amount_paid).toFixed(2)}` 
+                              ? formatCurrency(typeof payment.amount_paid === 'number' ? payment.amount_paid : parseFloat(payment.amount_paid))
                               : '-'}
                           </TableCell>
                           <TableCell>
@@ -296,10 +301,8 @@ const LoanStatement = () => {
                         </TableCell>
                         <TableCell>{loan.member_name}</TableCell>
                         <TableCell>
-                        Tsh {typeof loan.principal_amount === 'number' 
-                          ? loan.principal_amount.toFixed(2)
-                          : parseFloat(loan.principal_amount).toFixed(2)}
-                      </TableCell>                        <TableCell>
+                          {formatCurrency(loan.principal_amount)}
+                        </TableCell>                        <TableCell>
                           {format(new Date(loan.disbursed_date), 'MMM dd, yyyy')}
                         </TableCell>
                         <TableCell>{loan.duration_weeks} weeks</TableCell>
@@ -309,7 +312,7 @@ const LoanStatement = () => {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          Tsh {(loan.expected_payment / loan.duration_weeks).toFixed(2)}
+                          {formatCurrency(loan.expected_payment / loan.duration_weeks)}
                         </TableCell>
                       </TableRow>
                     ))}

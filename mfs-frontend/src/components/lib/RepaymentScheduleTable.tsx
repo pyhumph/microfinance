@@ -39,7 +39,10 @@ export const RepaymentScheduleTable = ({
   repaymentStartDate,
 }: RepaymentScheduleTableProps) => {
   const formatCurrency = (amount: number) => {
-    return `Tsh ${amount.toFixed(2)}`;
+    if (typeof amount !== 'number') return '';
+    return Number.isInteger(amount)
+      ? `Tsh ${amount.toLocaleString()}`
+      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   const formatDate = (dateString: string) => {

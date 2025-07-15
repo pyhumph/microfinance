@@ -11,7 +11,17 @@ import {
   CardTitle,
 } from "../components/ui/Card";
 import { Alert, AlertDescription } from "../components/ui/Alert";
-import { CheckCircle, AlertCircle, XCircle } from "lucide-react";
+import {
+  CheckCircle,
+  AlertCircle,
+  XCircle,
+  User,
+  DollarSign,
+  Calendar,
+  Users,
+  FileText,
+  Shield,
+} from "lucide-react";
 import MemberAutocomplete from "../components/shared/MemberAutocomplete";
 import GuarantorBlock from "../components/shared/GuarantorBlock";
 import MoneyInput from "../components/shared/MoneyInput";
@@ -290,102 +300,141 @@ export default function LoanApplicationPage() {
 
   return (
     <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-4xl mx-auto">
-          {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4 sm:p-6">
+        <div className="max-w-5xl mx-auto">
+          {/* Modern Header */}
+          <div className="text-center mb-10">
+            {/* <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full mb-4"> */}
+            {/*   <FileText className="h-8 w-8 text-white" /> */}
+            {/* </div> */}
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent mb-3">
               Loan Application
             </h1>
-            <p className="text-gray-600">
-              Create a new loan application for a member
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              Create a comprehensive loan application with automated validation
+              and processing
             </p>
           </div>
 
           {/* Success/Error Messages */}
           {successMessage && (
-            <Alert className="mb-6 border-green-200 bg-green-50">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
+            <Alert className="mb-8 border-green-200 bg-gradient-to-r from-green-50 to-emerald-50 shadow-lg">
+              <CheckCircle className="h-5 w-5 text-green-600" />
+              <AlertDescription className="text-green-800 font-medium">
                 {successMessage}
               </AlertDescription>
             </Alert>
           )}
 
           {validationError && (
-            <Alert className="mb-6 border-red-200 bg-red-50">
-              <XCircle className="h-4 w-4 text-red-600" />
-              <AlertDescription className="text-red-800">
+            <Alert className="mb-8 border-red-200 bg-gradient-to-r from-red-50 to-rose-50 shadow-lg">
+              <XCircle className="h-5 w-5 text-red-600" />
+              <AlertDescription className="text-red-800 font-medium">
                 {validationError}
               </AlertDescription>
             </Alert>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Loan Application Form</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Member Details Section */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">Member Details</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="member-search">Member ID *</Label>
+          {/* Main Form Container */}
+          <div className="">
+            {/* Member Details Section */}
+            <Card className="border-0 shadow-xl bg-white/70">
+              <CardHeader className="bg-gray-400 text-white rounded-t-lg">
+                <CardTitle className="flex items-center gap-3 text-xl">
+                  <User className="h-6 w-6" />
+                  Member Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  <div className="lg:col-span-1">
+                    <Label
+                      htmlFor="member-search"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Select Member *
+                    </Label>
                     <MemberAutocomplete
                       onSelect={handleMemberSelect}
                       disabled={isSubmitting}
                       selectedMember={selectedMember}
                     />
                     {formErrors.member && (
-                      <p className="text-red-500 text-sm mt-1">
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                        <AlertCircle className="h-4 w-4" />
                         {formErrors.member}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="member-name">Member Name</Label>
+                    <Label
+                      htmlFor="member-name"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Member Name
+                    </Label>
                     <Input
                       id="member-name"
                       value={formData.member_name}
                       readOnly
-                      className="bg-gray-50"
-                      placeholder="Will be populated when member is selected"
+                      className="bg-gray-50/50 border-gray-200 h-12 text-gray-600"
+                      placeholder="Auto-populated when member is selected"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="member-phone">Phone Number</Label>
+                    <Label
+                      htmlFor="member-phone"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Phone Number
+                    </Label>
                     <Input
                       id="member-phone"
                       value={formData.member_phone}
                       readOnly
-                      className="bg-gray-50"
+                      className="bg-gray-50/50 border-gray-200 h-12 text-gray-600"
+                      placeholder="Auto-populated"
                     />
                   </div>
                 </div>
-              </div>
+              </CardContent>
+            </Card>
 
-              <hr className="my-6" />
-
-              {/* Loan Details Section */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">Loan Details</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Loan Details Section */}
+            <Card className="border-0 shadow-xl bg-white/70 ">
+              <CardHeader className="bg-gray-400 text-white rounded-t-lg">
+                <CardTitle className="flex items-center gap-3 text-xl">
+                  <DollarSign className="h-6 w-6" />
+                  Loan Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-8">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <div>
-                    <Label htmlFor="loan-id">Loan ID</Label>
+                    <Label
+                      htmlFor="loan-id"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Loan ID
+                    </Label>
                     <Input
                       id="loan-id"
                       value={getPreviewLoanId()}
                       readOnly
-                      className="bg-gray-50"
-                      placeholder="Will be generated automatically"
+                      className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 h-12 font-mono text-blue-800"
+                      placeholder="Auto-generated"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="principal-amount">Principal Amount *</Label>
+                    <Label
+                      htmlFor="principal-amount"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Principal Amount *
+                    </Label>
                     <MoneyInput
                       id="principal-amount"
                       value={formData.principal_amount}
@@ -396,16 +445,23 @@ export default function LoanApplicationPage() {
                         }))
                       }
                       disabled={isSubmitting}
+                      className="h-12 text-lg"
                     />
                     {formErrors.principal && (
-                      <p className="text-red-500 text-sm mt-1">
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                        <AlertCircle className="h-4 w-4" />
                         {formErrors.principal}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="interest-rate">Interest Rate (%) *</Label>
+                    <Label
+                      htmlFor="interest-rate"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Interest Rate (%) *
+                    </Label>
                     <Input
                       id="interest-rate"
                       type="number"
@@ -420,16 +476,23 @@ export default function LoanApplicationPage() {
                         }))
                       }
                       disabled={isSubmitting}
+                      className="h-12 text-lg"
                     />
                     {formErrors.interest && (
-                      <p className="text-red-500 text-sm mt-1">
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                        <AlertCircle className="h-4 w-4" />
                         {formErrors.interest}
                       </p>
                     )}
                   </div>
 
-                  <div className="md:col-span-2">
-                    <Label htmlFor="loan-purpose">Loan Purpose</Label>
+                  <div>
+                    <Label
+                      htmlFor="loan-purpose"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Loan Purpose
+                    </Label>
                     <Textarea
                       id="loan-purpose"
                       value={formData.loan_purpose}
@@ -439,23 +502,32 @@ export default function LoanApplicationPage() {
                           loan_purpose: e.target.value,
                         }))
                       }
-                      placeholder="Describe the purpose of the loan..."
+                      placeholder="Describe the purpose of the loan in detail..."
                       disabled={isSubmitting}
+                      className="min-h-[80px] resize-none"
                     />
                   </div>
                 </div>
-              </div>
+              </CardContent>
+            </Card>
 
-              <hr className="my-6" />
-
-              {/* Issuance Info Section */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">
+            {/* Issuance Information Section */}
+            <Card className="border-0 shadow-xl bg-white/70 backdrop-blur-sm">
+              <CardHeader className="bg-gray-400  text-white rounded-t-lg">
+                <CardTitle className="flex items-center gap-3 text-xl">
+                  <Calendar className="h-6 w-6" />
                   Issuance Information
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   <div>
-                    <Label htmlFor="issued-date">Issued Date *</Label>
+                    <Label
+                      htmlFor="issued-date"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Issued Date *
+                    </Label>
                     <Input
                       id="issued-date"
                       type="date"
@@ -467,16 +539,23 @@ export default function LoanApplicationPage() {
                         }))
                       }
                       disabled={isSubmitting}
+                      className="h-12"
                     />
                     {formErrors.issuedDate && (
-                      <p className="text-red-500 text-sm mt-1">
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                        <AlertCircle className="h-4 w-4" />
                         {formErrors.issuedDate}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="issued-by">Issued By *</Label>
+                    <Label
+                      htmlFor="issued-by"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
+                      Issued By *
+                    </Label>
                     <Input
                       id="issued-by"
                       value={formData.issued_by}
@@ -486,18 +565,23 @@ export default function LoanApplicationPage() {
                           issued_by: e.target.value,
                         }))
                       }
-                      placeholder="Enter issuer name"
+                      placeholder="Enter the name of the issuing officer"
                       disabled={isSubmitting}
+                      className="h-12"
                     />
                     {formErrors.issuedBy && (
-                      <p className="text-red-500 text-sm mt-1">
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                        <AlertCircle className="h-4 w-4" />
                         {formErrors.issuedBy}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="repayment-start-date">
+                    <Label
+                      htmlFor="repayment-start-date"
+                      className="text-base font-semibold text-gray-700 mb-3 block"
+                    >
                       Repayment Start Date *
                     </Label>
                     <Input
@@ -511,38 +595,46 @@ export default function LoanApplicationPage() {
                         }))
                       }
                       disabled={isSubmitting}
+                      className="h-12"
                     />
                     {formErrors.repaymentStart && (
-                      <p className="text-red-500 text-sm mt-1">
+                      <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                        <AlertCircle className="h-4 w-4" />
                         {formErrors.repaymentStart}
                       </p>
                     )}
                   </div>
                 </div>
-              </div>
+              </CardContent>
+            </Card>
 
-              <hr className="my-6" />
-
-              {/* Guarantor Section */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold">Guarantors</h3>
+            {/* Guarantor Section */}
+            <Card className="border-0 shadow-xl bg-white/70 backdrop-blur-sm">
+              <CardHeader className="bg-gray-400 text-white rounded-t-lg">
+                <CardTitle className="flex items-center justify-between">
+                  <div className="flex items-center gap-3 text-xl">
+                    <Shield className="h-6 w-6" />
+                    Guarantors
+                  </div>
                   {!showGuarantors && (
                     <Button
                       type="button"
                       onClick={addGuarantor}
                       disabled={isSubmitting}
                       variant="outline"
+                      className="bg-white/20 border-white/30 text-white hover:bg-white/30"
                     >
+                      <Users className="h-4 w-4 mr-2" />
                       Add Guarantor
                     </Button>
                   )}
-                </div>
-
-                {showGuarantors && formData.guarantors.length > 0 && (
-                  <div className="space-y-4">
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-8">
+                {showGuarantors && formData.guarantors.length > 0 ? (
+                  <div className="space-y-6">
                     {formData.guarantors.map((guarantor, index) => (
-                      <div key={index}>
+                      <div key={index} className="relative">
                         <GuarantorBlock
                           value={guarantor}
                           onChange={(updatedGuarantor) =>
@@ -553,7 +645,8 @@ export default function LoanApplicationPage() {
                           disabled={isSubmitting}
                         />
                         {formErrors[`guarantor_${index}`] && (
-                          <p className="text-red-500 text-sm mt-1">
+                          <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                            <AlertCircle className="h-4 w-4" />
                             {formErrors[`guarantor_${index}`]}
                           </p>
                         )}
@@ -561,48 +654,104 @@ export default function LoanApplicationPage() {
                     ))}
 
                     {formData.guarantors.length < 3 && (
-                      <Button
-                        type="button"
-                        onClick={addGuarantor}
-                        disabled={isSubmitting}
-                        variant="outline"
-                      >
-                        Add Another Guarantor
-                      </Button>
+                      <div className="text-center pt-4">
+                        <Button
+                          type="button"
+                          onClick={addGuarantor}
+                          disabled={isSubmitting}
+                          variant="outline"
+                          className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 text-blue-700 hover:from-blue-100 hover:to-indigo-100"
+                        >
+                          <Users className="h-4 w-4 mr-2" />
+                          Add Another Guarantor
+                        </Button>
+                      </div>
                     )}
                   </div>
+                ) : (
+                  <div className="text-center py-12 text-gray-500">
+                    <Users className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                    <p className="text-lg mb-4">No guarantors added yet</p>
+                    <Button
+                      type="button"
+                      onClick={addGuarantor}
+                      disabled={isSubmitting}
+                      variant="outline"
+                      className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 text-blue-700 hover:from-blue-100 hover:to-indigo-100"
+                    >
+                      <Users className="h-4 w-4 mr-2" />
+                      Add First Guarantor
+                    </Button>
+                  </div>
                 )}
-              </div>
+              </CardContent>
+            </Card>
 
-              <hr className="my-6" />
+            {/* Action Buttons */}
+            <Card className="border-0 shadow-xl bg-white/70 backdrop-blur-sm">
+              <CardContent className="p-8">
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <Button
+                    onClick={handleValidate}
+                    disabled={isSubmitting || !formData.member_id}
+                    variant="outline"
+                    className="h-14 px-8 text-lg font-semibold bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 text-blue-700 hover:from-blue-100 hover:to-indigo-100 disabled:opacity-50"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>
+                        Validating...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-5 w-5 mr-3" />
+                        Validate Application
+                      </>
+                    )}
+                  </Button>
 
-              {/* Controls */}
-              <div className="flex gap-4 pt-4">
-                <Button
-                  onClick={handleValidate}
-                  disabled={isSubmitting || !formData.member_id}
-                  variant="outline"
-                >
-                  {isSubmitting ? "Validating..." : "Validate"}
-                </Button>
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={isSubmitting || !isValidated}
+                    className="h-14 px-8 text-lg font-semibold bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 disabled:opacity-50"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-3"></div>
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        <FileText className="h-5 w-5 mr-3" />
+                        Submit Application
+                      </>
+                    )}
+                  </Button>
 
-                <Button
-                  onClick={handleSubmit}
-                  disabled={isSubmitting || !isValidated}
-                >
-                  {isSubmitting ? "Submitting..." : "Submit Application"}
-                </Button>
+                  <Button
+                    onClick={handleCancel}
+                    disabled={isSubmitting}
+                    variant="ghost"
+                    className="h-14 px-8 text-lg font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100"
+                  >
+                    Cancel
+                  </Button>
+                </div>
 
-                <Button
-                  onClick={handleCancel}
-                  disabled={isSubmitting}
-                  variant="ghost"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                {/* Validation Status */}
+                {isValidated && (
+                  <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="flex items-center gap-2 text-green-700">
+                      <CheckCircle className="h-5 w-5" />
+                      <span className="font-medium">
+                        Application validated successfully
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </Layout>

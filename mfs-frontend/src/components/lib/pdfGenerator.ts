@@ -39,13 +39,19 @@ export const generateRepaymentSchedulePDF = async (data: PDFData) => {
   }
 };
 
-const generateHTMLContent = (data: PDFData): string => {
-  const formatCurrency = (amount: number) => `Tsh ${amount.toFixed(2)}`;
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB');
-  };
+const formatCurrency = (amount: number) => {
+  if (typeof amount !== 'number') return '';
+  return Number.isInteger(amount)
+    ? `Tsh ${amount.toLocaleString()}`
+    : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
+const formatDate = (dateString: string) => {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-GB');
+};
+
+const generateHTMLContent = (data: PDFData): string => {
   return `
     <!DOCTYPE html>
     <html>

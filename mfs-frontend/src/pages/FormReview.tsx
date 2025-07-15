@@ -33,6 +33,13 @@ interface FormData {
   fileName: string | null;
 }
 
+const formatCurrency = (amount: number) => {
+  if (typeof amount !== 'number') return '';
+  return Number.isInteger(amount)
+    ? `Tsh ${amount.toLocaleString()}`
+    : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
 const FormReview = () => {
   const [forms, setForms] = useState<FormData[]>(
     mockFormData.filter((form) => form.status === "issued"),
@@ -131,7 +138,7 @@ const FormReview = () => {
                     <TableCell>{form.issuedTo}</TableCell>
                     <TableCell>{form.issuedBy}</TableCell>
                     <TableCell>{form.dateIssued}</TableCell>
-                    <TableCell>${form.loanAmount.toFixed(2)}</TableCell>
+                    <TableCell>{formatCurrency(form.loanAmount)}</TableCell>
                     <TableCell>
                       <Badge className={getStatusColor(form.status)}>
                         {form.status}

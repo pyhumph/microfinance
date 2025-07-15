@@ -1,27 +1,39 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/common/Layout";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Label } from "../components/ui/Label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/Table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
 import { useLoans } from "../components/hooks/useLoans";
-import { 
-  Search, 
-  Eye, 
-  Download, 
-  CreditCard, 
-  User, 
-  Calendar, 
-  DollarSign, 
+import {
+  Search,
+  Eye,
+  Download,
+  CreditCard,
+  User,
+  Calendar,
+  DollarSign,
   Clock,
   CheckCircle,
   AlertCircle,
   TrendingUp,
   MapPin,
   Phone,
-  FileText
+  FileText,
 } from "lucide-react";
 
 const LoanCollection = () => {
@@ -39,13 +51,13 @@ const LoanCollection = () => {
     amount: "",
     collectionDate: new Date().toISOString().split("T")[0],
     collector_id: currentUser.id || "Sarah",
-    collector_name: currentUser.name || ""
+    collector_name: currentUser.name || "",
   });
 
   const handleLoanNumberChange = async (e) => {
     const loanNumber = e.target.value;
-    setPaymentData(prev => ({ ...prev, loan_number: loanNumber }));
-    
+    setPaymentData((prev) => ({ ...prev, loan_number: loanNumber }));
+
     if (loanNumber) {
       try {
         setIsLoading(true);
@@ -73,7 +85,11 @@ const LoanCollection = () => {
   };
 
   const handleRecordPayment = async () => {
-    if (!paymentData.loan_number || !paymentData.week_number || !paymentData.amount) {
+    if (
+      !paymentData.loan_number ||
+      !paymentData.week_number ||
+      !paymentData.amount
+    ) {
       setError("Please fill all required fields");
       return;
     }
@@ -86,20 +102,20 @@ const LoanCollection = () => {
         amount_paid: parseFloat(paymentData.amount),
         payment_date: paymentData.collectionDate,
         collector_id: paymentData.collector_id,
-        collector_name: paymentData.collector_name
+        collector_name: paymentData.collector_name,
       });
 
       // Refresh the data
       const updatedDetails = await getLoanDetails(paymentData.loan_number);
       setSelectedLoan(updatedDetails.loan);
       setPayments(updatedDetails.payment_records);
-      
+
       // Reset form
-      setPaymentData(prev => ({
+      setPaymentData((prev) => ({
         ...prev,
         week_number: "",
         amount: "",
-        collectionDate: new Date().toISOString().split("T")[0]
+        collectionDate: new Date().toISOString().split("T")[0],
       }));
       setError(null);
     } catch (err) {
@@ -111,18 +127,20 @@ const LoanCollection = () => {
 
   const getStatusColor = (status) => {
     switch (status) {
-      case "paid": return "bg-green-100 text-green-800 border-green-200";
-      case "overdue": return "bg-red-100 text-red-800 border-red-200";
-      default: return "bg-blue-100 text-blue-800 border-blue-200";
+      case "paid":
+        return "bg-green-100 text-green-800 border-green-200";
+      case "overdue":
+        return "bg-red-100 text-red-800 border-red-200";
+      default:
+        return "bg-blue-100 text-blue-800 border-blue-200";
     }
   };
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'TZS',
-      minimumFractionDigits: 2,
-    }).format(amount);
+  const formatCurrency = (amount: number) => {
+    if (typeof amount !== "number") return "";
+    return Number.isInteger(amount)
+      ? `Tsh ${amount.toLocaleString()}`
+      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   return (
@@ -166,7 +184,10 @@ const LoanCollection = () => {
                 <CardContent className="p-6 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <Label htmlFor="loan_number" className="text-sm font-medium text-gray-700">
+                      <Label
+                        htmlFor="loan_number"
+                        className="text-sm font-medium text-gray-700"
+                      >
                         <div className="flex items-center gap-2">
                           <CreditCard className="h-4 w-4 text-green-600" />
                           Loan Number *
@@ -182,7 +203,10 @@ const LoanCollection = () => {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="week_number" className="text-sm font-medium text-gray-700">
+                      <Label
+                        htmlFor="week_number"
+                        className="text-sm font-medium text-gray-700"
+                      >
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-blue-600" />
                           Week Number *
@@ -195,7 +219,10 @@ const LoanCollection = () => {
                         max={selectedLoan?.duration_weeks || "20"}
                         value={paymentData.week_number}
                         onChange={(e) =>
-                          setPaymentData(prev => ({ ...prev, week_number: e.target.value }))
+                          setPaymentData((prev) => ({
+                            ...prev,
+                            week_number: e.target.value,
+                          }))
                         }
                         placeholder="1-20"
                         disabled={isLoading || !selectedLoan}
@@ -203,7 +230,10 @@ const LoanCollection = () => {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="amount" className="text-sm font-medium text-gray-700">
+                      <Label
+                        htmlFor="amount"
+                        className="text-sm font-medium text-gray-700"
+                      >
                         <div className="flex items-center gap-2">
                           <DollarSign className="h-4 w-4 text-green-600" />
                           Amount *
@@ -214,7 +244,10 @@ const LoanCollection = () => {
                         type="number"
                         value={paymentData.amount}
                         onChange={(e) =>
-                          setPaymentData(prev => ({ ...prev, amount: e.target.value }))
+                          setPaymentData((prev) => ({
+                            ...prev,
+                            amount: e.target.value,
+                          }))
                         }
                         placeholder="0.00"
                         disabled={isLoading || !selectedLoan}
@@ -222,7 +255,10 @@ const LoanCollection = () => {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="collectionDate" className="text-sm font-medium text-gray-700">
+                      <Label
+                        htmlFor="collectionDate"
+                        className="text-sm font-medium text-gray-700"
+                      >
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-purple-600" />
                           Collection Date *
@@ -233,7 +269,7 @@ const LoanCollection = () => {
                         type="date"
                         value={paymentData.collectionDate}
                         onChange={(e) =>
-                          setPaymentData(prev => ({
+                          setPaymentData((prev) => ({
                             ...prev,
                             collectionDate: e.target.value,
                           }))
@@ -243,7 +279,10 @@ const LoanCollection = () => {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="collector_name" className="text-sm font-medium text-gray-700">
+                      <Label
+                        htmlFor="collector_name"
+                        className="text-sm font-medium text-gray-700"
+                      >
                         <div className="flex items-center gap-2">
                           <User className="h-4 w-4 text-indigo-600" />
                           Collected By
@@ -253,7 +292,7 @@ const LoanCollection = () => {
                         id="collector_name"
                         value={paymentData.collector_name}
                         onChange={(e) =>
-                          setPaymentData(prev => ({
+                          setPaymentData((prev) => ({
                             ...prev,
                             collector_name: e.target.value,
                           }))
@@ -264,8 +303,8 @@ const LoanCollection = () => {
                     </div>
                   </div>
                   <div className="flex gap-4">
-                    <Button 
-                      onClick={handleRecordPayment} 
+                    <Button
+                      onClick={handleRecordPayment}
                       disabled={isLoading || !selectedLoan}
                       className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-6 py-3 rounded-xl flex items-center gap-2"
                     >
@@ -290,28 +329,43 @@ const LoanCollection = () => {
                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
                       <span className="text-gray-600">Loan Number</span>
-                      <span className="font-semibold text-gray-900">{selectedLoan.loan_number}</span>
+                      <span className="font-semibold text-gray-900">
+                        {selectedLoan.loan_number}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
                       <span className="text-blue-600">Member ID</span>
-                      <span className="font-semibold text-blue-900">{selectedLoan.member_id}</span>
+                      <span className="font-semibold text-blue-900">
+                        {selectedLoan.member_id}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
                       <span className="text-green-600">Member Name</span>
-                      <span className="font-semibold text-green-900">{selectedLoan.member_name}</span>
+                      <span className="font-semibold text-green-900">
+                        {selectedLoan.member_name}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
                       <span className="text-purple-600">Principal Amount</span>
-                      <span className="font-semibold text-purple-900">{formatCurrency(selectedLoan.principal_amount)}</span>
+                      <span className="font-semibold text-purple-900">
+                        {formatCurrency(selectedLoan.principal_amount)}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center p-3 bg-orange-50 rounded-lg">
                       <span className="text-orange-600">Total Paid</span>
-                      <span className="font-semibold text-orange-900">{formatCurrency(selectedLoan.amount_paid || 0)}</span>
+                      <span className="font-semibold text-orange-900">
+                        {formatCurrency(selectedLoan.amount_paid || 0)}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg border-2 border-red-200">
-                      <span className="text-red-700 font-semibold">Remaining</span>
+                      <span className="text-red-700 font-semibold">
+                        Remaining
+                      </span>
                       <span className="font-bold text-red-900 text-lg">
-                        {formatCurrency((selectedLoan.total_repayment || 0) - (selectedLoan.amount_paid || 0))}
+                        {formatCurrency(
+                          (selectedLoan.total_repayment || 0) -
+                            (selectedLoan.amount_paid || 0),
+                        )}
                       </span>
                     </div>
                   </div>
@@ -327,24 +381,26 @@ const LoanCollection = () => {
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Total Payments</span>
-                    <span className="font-semibold text-gray-900">{payments.length}</span>
+                    <span className="font-semibold text-gray-900">
+                      {payments.length}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Paid Weeks</span>
                     <span className="font-semibold text-green-600">
-                      {payments.filter(p => p.status === 'paid').length}
+                      {payments.filter((p) => p.status === "paid").length}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Pending Weeks</span>
                     <span className="font-semibold text-orange-600">
-                      {payments.filter(p => p.status === 'pending').length}
+                      {payments.filter((p) => p.status === "pending").length}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Overdue Weeks</span>
                     <span className="font-semibold text-red-600">
-                      {payments.filter(p => p.status === 'overdue').length}
+                      {payments.filter((p) => p.status === "overdue").length}
                     </span>
                   </div>
                 </div>
@@ -367,19 +423,34 @@ const LoanCollection = () => {
                     <TableHeader>
                       <TableRow className="bg-gray-50">
                         <TableHead className="font-semibold">Week</TableHead>
-                        <TableHead className="font-semibold">Due Date</TableHead>
-                        <TableHead className="font-semibold">Amount Due</TableHead>
-                        <TableHead className="font-semibold">Amount Paid</TableHead>
-                        <TableHead className="font-semibold">Payment Date</TableHead>
+                        <TableHead className="font-semibold">
+                          Due Date
+                        </TableHead>
+                        <TableHead className="font-semibold">
+                          Amount Due
+                        </TableHead>
+                        <TableHead className="font-semibold">
+                          Amount Paid
+                        </TableHead>
+                        <TableHead className="font-semibold">
+                          Payment Date
+                        </TableHead>
                         <TableHead className="font-semibold">Status</TableHead>
-                        <TableHead className="font-semibold">Collected By</TableHead>
+                        <TableHead className="font-semibold">
+                          Collected By
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {payments.length > 0 ? (
                         payments.map((payment) => (
-                          <TableRow key={payment.id} className="hover:bg-gray-50">
-                            <TableCell className="font-medium">Week {payment.week_number}</TableCell>
+                          <TableRow
+                            key={payment.id}
+                            className="hover:bg-gray-50"
+                          >
+                            <TableCell className="font-medium">
+                              Week {payment.week_number}
+                            </TableCell>
                             <TableCell>
                               {new Date(payment.due_date).toLocaleDateString()}
                             </TableCell>
@@ -387,26 +458,35 @@ const LoanCollection = () => {
                               {formatCurrency(payment.amount_due)}
                             </TableCell>
                             <TableCell>
-                              {payment.amount_paid > 0 
+                              {payment.amount_paid > 0
                                 ? formatCurrency(payment.amount_paid)
-                                : '-'}
+                                : "-"}
                             </TableCell>
                             <TableCell>
-                              {payment.payment_date 
-                                ? new Date(payment.payment_date).toLocaleDateString()
-                                : '-'}
+                              {payment.payment_date
+                                ? new Date(
+                                    payment.payment_date,
+                                  ).toLocaleDateString()
+                                : "-"}
                             </TableCell>
                             <TableCell>
-                              <Badge className={`${getStatusColor(payment.status)} border`}>
+                              <Badge
+                                className={`${getStatusColor(payment.status)} border`}
+                              >
                                 {payment.status}
                               </Badge>
                             </TableCell>
-                            <TableCell>{payment.collector_name || '-'}</TableCell>
+                            <TableCell>
+                              {payment.collector_name || "-"}
+                            </TableCell>
                           </TableRow>
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+                          <TableCell
+                            colSpan={7}
+                            className="text-center py-8 text-gray-500"
+                          >
                             No payment records found for this loan
                           </TableCell>
                         </TableRow>
@@ -424,3 +504,4 @@ const LoanCollection = () => {
 };
 
 export default LoanCollection;
+

@@ -14,15 +14,15 @@ interface MoneyInputProps {
 
 function formatWithCommas(val: string | number) {
   if (val === "" || val === null || val === undefined) return "";
-  const [int, dec] = val.toString().split(".");
-  const formatted = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return dec !== undefined ? `${formatted}.${dec}` : formatted;
+  // Only format as integer, no decimals
+  const int = val.toString().replace(/\..*$/, "");
+  return int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 export default function MoneyInput({
   value,
   onChange,
-  placeholder = "0.00",
+  placeholder = "0",
   disabled = false,
   required = false,
   className = "",
@@ -32,22 +32,23 @@ export default function MoneyInput({
   const [displayValue, setDisplayValue] = useState("");
 
   useEffect(() => {
-    setDisplayValue(value ? formatWithCommas(value.toFixed(2)) : "");
+    setDisplayValue(value ? formatWithCommas(Math.floor(value)) : "");
   }, [value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const inputValue = e.target.value.replace(/,/g, "");
+    // Remove non-digit characters
+    const inputValue = e.target.value.replace(/\D/g, "");
     setDisplayValue(formatWithCommas(inputValue));
-    const numValue = parseFloat(inputValue) || 0;
+    const numValue = parseInt(inputValue, 10) || 0;
     if (numValue >= min && (!max || numValue <= max)) {
       onChange(numValue);
     }
   };
 
   const handleBlur = () => {
-    const raw = displayValue.replace(/,/g, "");
-    const numValue = parseFloat(raw) || 0;
-    setDisplayValue(numValue ? formatWithCommas(numValue.toFixed(2)) : "");
+    const raw = displayValue.replace(/\D/g, "");
+    const numValue = parseInt(raw, 10) || 0;
+    setDisplayValue(numValue ? formatWithCommas(numValue) : "");
     onChange(numValue);
   };
 
@@ -64,7 +65,7 @@ export default function MoneyInput({
         disabled={disabled}
         required={required}
         className={`pr-12 ${className}`}
-        inputMode="decimal"
+        inputMode="numeric"
         autoComplete="off"
       />
       <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">

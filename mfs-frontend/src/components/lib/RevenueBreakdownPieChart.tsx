@@ -9,8 +9,13 @@ const revenueData = [
 ];
 
 // Format values as currency
-const valueFormatter = (params: { value: number }) =>
-  `${params.value.toFixed(2)}Tsh`;
+const valueFormatter = (params: { value: number }) => {
+  const amount = params.value;
+  if (typeof amount !== 'number') return '';
+  return Number.isInteger(amount)
+    ? `${amount.toLocaleString()}Tsh`
+    : `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}Tsh`;
+};
 
 export default function RevenuePieChart() {
   return (

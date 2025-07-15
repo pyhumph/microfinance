@@ -17,7 +17,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/ui/Select";
-import { CheckCircle, AlertCircle, XCircle, Calculator } from "lucide-react";
+import {
+  CheckCircle,
+  AlertCircle,
+  XCircle,
+  Calculator,
+  CreditCard,
+  User,
+  Calendar,
+  DollarSign,
+} from "lucide-react";
 import { getLoanDetails } from "../components/api/loanApi";
 import { MemberSearch } from "../components/lib/MemberSearch";
 import {
@@ -32,7 +41,7 @@ interface PaymentPreview {
   penalties: Array<{ week_no: number; amount: number }>;
   total_due: number;
   excess_refund: number;
-  penalty_required: boolean; // Added for penalty requirement
+  penalty_required: boolean;
 }
 
 interface RepaymentSchedule {
@@ -79,11 +88,8 @@ export default function LoanCollectionPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [preview, setPreview] = useState<PaymentPreview | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
   const [formDisabled, setFormDisabled] = useState(true);
-  // Add state for penalty checkbox
   const [includePenalty, setIncludePenalty] = useState(false);
   const [penaltyAmount, setPenaltyAmount] = useState(0);
 
@@ -105,10 +111,8 @@ export default function LoanCollectionPage() {
     setError("");
     setSuccess("");
     setAmount(0);
-    setPreview(null);
-    setShowPreview(false);
-    setIncludePenalty(false); // Reset penalty checkbox
-    setPenaltyAmount(0); // Reset penalty amount
+    setIncludePenalty(false);
+    setPenaltyAmount(0);
     if (!member) {
       setFormDisabled(true);
       return;
@@ -121,7 +125,6 @@ export default function LoanCollectionPage() {
         setLoanNumber(response.loan_id);
         setCollectorName(localStorage.getItem("userName") || "");
         setFormDisabled(false);
-        // Auto-fill amount for normal payment
         setAmount(
           calculateWeeklyInstallment(
             response.principal_amount,
@@ -168,10 +171,8 @@ export default function LoanCollectionPage() {
   const handlePaymentTypeChange = (type: "normal" | "double" | "advance") => {
     setPaymentType(type);
     setSelectedWeeks([]);
-    setPreview(null);
-    setShowPreview(false);
-    setIncludePenalty(false); // Reset penalty checkbox
-    setPenaltyAmount(0); // Reset penalty amount
+    setIncludePenalty(false);
+    setPenaltyAmount(0);
     if (loan) {
       const weekly = calculateWeeklyInstallment(
         loan.principal_amount,
@@ -179,7 +180,7 @@ export default function LoanCollectionPage() {
       );
       if (type === "normal") setAmount(weekly);
       else if (type === "double") setAmount(weekly * 2);
-      else if (type === "advance") setAmount(0); // User will select weeks
+      else if (type === "advance") setAmount(0);
     } else {
       setAmount(0);
     }
@@ -218,7 +219,6 @@ export default function LoanCollectionPage() {
       case "advance":
         return weeklyInstallment * selectedWeeks.length;
       case "penalty":
-        // For penalty, we'll let the user enter the amount manually
         return amount;
       default:
         return 0;
@@ -237,57 +237,16 @@ export default function LoanCollectionPage() {
     }
   };
 
-  // Preview payment
-  const handlePreview = async () => {
-    if (!loan || !amount) {
-      setError("Please enter a valid amount");
-      return;
-    }
-    try {
-      setIsLoading(true);
-      setError("");
-      setShowPreview(false);
-      setPreview(null);
-      // Build payload for preview
-      const payload: any = {
-        loan_id: loan.loan_id,
-        amount,
-        payment_type: paymentType,
-        collection_date: collectionDate,
-      };
-      if (paymentType === "advance") {
-        payload.selected_week = selectedWeeks;
-      }
-      if (includePenalty) {
-        payload.penalty_amount = penaltyAmount;
-      }
-      // Call backend preview
-      const previewData = await previewRepayment(payload);
-      setPreview(previewData);
-      setShowPreview(true);
-      setError(previewData.warning || "");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to preview payment",
-      );
-      setShowPreview(false);
-      setPreview(null);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   // Submit payment
   const handleSubmit = async () => {
-    if (!loan || !amount || !preview) {
-      setError("Please preview the payment first");
+    if (!loan || !amount || !selectedMember) {
+      setError("Please select a member and enter an amount");
       return;
     }
     if (amount == null || amount <= 0) {
       setError("Payment amount must be greater than 0");
       return;
     }
-    // Penalty validation
     if (preview.penalty_required && !includePenalty) {
       setError(
         "Penalty is required for late payment. Please check 'Add Penalty'.",
@@ -297,7 +256,6 @@ export default function LoanCollectionPage() {
     try {
       setIsLoading(true);
       setError("");
-      // Build payload for submission
       const payload: any = {
         amount,
         payment_type: paymentType,
@@ -311,7 +269,6 @@ export default function LoanCollectionPage() {
       if (includePenalty) {
         payload.penalty_amount = penaltyAmount;
       }
-      // Call backend submit
       await submitRepayment(loan.loan_id, payload);
       setSuccess("Payment recorded successfully!");
       setLoanNumber("");
@@ -319,15 +276,16 @@ export default function LoanCollectionPage() {
       setPaymentType("normal");
       setSelectedWeeks([]);
       setAmount(0);
-      setPreview(null);
-      setShowPreview(false);
       setCollectionDate(new Date().toISOString().split("T")[0]);
       setIncludePenalty(false);
       setPenaltyAmount(0);
       setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("notNull Violation") || msg.includes("Payment amount must be greater than 0")) {
+      if (
+        msg.includes("notNull Violation") ||
+        msg.includes("Payment amount must be greater than 0")
+      ) {
         setError("Payment amount must be greater than 0");
       } else {
         setError(msg || "Failed to record payment");
@@ -337,107 +295,165 @@ export default function LoanCollectionPage() {
     }
   };
 
-  // Payment type options (dropdown)
+  // Payment type options
   const paymentTypeOptions = [
-    { value: "normal", label: "Normal Payment" },
-    { value: "double", label: "Double Payment" },
-    { value: "advance", label: "Advance Payment" },
+    { value: "normal", label: "Normal Payment", icon: CreditCard },
+    { value: "double", label: "Double Payment", icon: DollarSign },
+    { value: "advance", label: "Advance Payment", icon: Calculator },
   ];
 
   return (
     <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-4xl mx-auto">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 md:p-6">
+        <div className="max-w-7xl mx-auto">
           {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-gray-900 mb-3">
               Loan Payment Collection
             </h1>
-            <p className="text-gray-600">
-              Record loan payments and manage repayment schedules
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              Record loan payments and manage repayment schedules with our
+              streamlined collection system
             </p>
           </div>
 
           {/* Success/Error Messages */}
           {success && (
-            <Alert className="mb-6 border-green-200 bg-green-50">
+            <Alert className="mb-6 border-green-200 bg-green-50 shadow-md">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
+              <AlertDescription className="text-green-800 font-medium">
                 {success}
               </AlertDescription>
             </Alert>
           )}
 
           {error && (
-            <Alert className="mb-6 border-red-200 bg-red-50">
+            <Alert className="mb-6 border-red-200 bg-red-50 shadow-md">
               <XCircle className="h-4 w-4 text-red-600" />
-              <AlertDescription className="text-red-800">
+              <AlertDescription className="text-red-800 font-medium">
                 {error}
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6">
             {/* Payment Form */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Record Payment</CardTitle>
+            <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+              <CardHeader className="bg-gray-400 text-white rounded-t-lg">
+                <CardTitle className="text-xl flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" />
+                  Payment Information
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Member Search */}
-                <div>
-                  <MemberSearch
-                    onMemberSelect={handleMemberSelect}
-                    disabled={isLoading}
-                  />
+              <CardContent className="p-6 space-y-6">
+                {/* Member Search Section */}
+                <div className="bg-gray-50 p-4 rounded-lg border-l-4 border-blue-500">
+                  <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <User className="h-4 w-4" />
+                    Member Selection
+                  </h3>
+                  <div className="space-y-3">
+                    <MemberSearch
+                      onMemberSelect={handleMemberSelect}
+                      disabled={isLoading}
+                    />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <Label
+                          htmlFor="member-name"
+                          className="text-sm font-medium text-gray-700"
+                        >
+                          Member Name
+                        </Label>
+                        <Input
+                          id="member-name"
+                          value={selectedMember?.name || ""}
+                          readOnly
+                          disabled
+                          className="bg-gray-100 border-gray-300"
+                        />
+                      </div>
+                      <div>
+                        <Label
+                          htmlFor="loan-number"
+                          className="text-sm font-medium text-gray-700"
+                        >
+                          Loan Number
+                        </Label>
+                        <Input
+                          id="loan-number"
+                          value={loanNumber}
+                          readOnly
+                          disabled
+                          className="bg-gray-100 border-gray-300"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                {/* Member Name (read-only) */}
-                <div>
-                  <Label htmlFor="member-name">Member Name</Label>
-                  <Input
-                    id="member-name"
-                    value={selectedMember?.name || ""}
-                    readOnly
-                    disabled
-                  />
-                </div>
-                {/* Loan Number (read-only) */}
-                <div>
-                  <Label htmlFor="loan-number">Loan Number</Label>
-                  <Input
-                    id="loan-number"
-                    value={loanNumber}
-                    readOnly
-                    disabled
-                  />
-                </div>
+
                 {/* Loan Details */}
                 {loan && (
-                  <div className="p-4 bg-gray-50 rounded-lg">
-                    <h4 className="font-medium mb-2">Loan Details</h4>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div>Member: {loan.member_name}</div>
-                      <div>
-                        Principal: Tsh {loan.principal_amount.toLocaleString()}
+                  <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-4 rounded-lg border border-green-200">
+                    <h4 className="font-semibold text-green-800 mb-3">
+                      Loan Details
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Member:</span>
+                        <span className="font-medium">{loan.member_name}</span>
                       </div>
-                      <div>Interest: {loan.interest_rate}%</div>
-                      <div>Status: {loan.status}</div>
-                      <div>
-                        Weekly Installment: Tsh{" "}
-                        {calculateWeeklyInstallment(
-                          loan.principal_amount,
-                          loan.interest_rate,
-                        ).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Principal:</span>
+                        <span className="font-medium">
+                          Tsh {loan.principal_amount.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Interest:</span>
+                        <span className="font-medium">
+                          {loan.interest_rate}%
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Status:</span>
+                        <span
+                          className={`font-medium px-2 py-1 rounded text-xs ${
+                            loan.status === "active"
+                              ? "bg-green-100 text-green-800"
+                              : "bg-yellow-100 text-yellow-800"
+                          }`}
+                        >
+                          {loan.status}
+                        </span>
+                      </div>
+                      <div className="flex justify-between md:col-span-2">
+                        <span className="text-gray-600">
+                          Weekly Installment:
+                        </span>
+                        <span className="font-bold text-green-600">
+                          Tsh{" "}
+                          {calculateWeeklyInstallment(
+                            loan.principal_amount,
+                            loan.interest_rate,
+                          ).toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </span>
                       </div>
                     </div>
                   </div>
                 )}
-                {/* Payment Type Dropdown */}
+
+                {/* Payment Type Selection */}
                 <div>
-                  <Label htmlFor="payment-type">Payment Type *</Label>
+                  <Label
+                    htmlFor="payment-type"
+                    className="text-sm font-medium text-gray-700 mb-2 block"
+                  >
+                    Payment Type *
+                  </Label>
                   <Select
                     value={paymentType}
                     onValueChange={(value) =>
@@ -447,54 +463,71 @@ export default function LoanCollectionPage() {
                     }
                     disabled={isLoading || !loan || formDisabled}
                   >
-                    <SelectTrigger className="bg-white border-gray-400 text-gray-900">
+                    <SelectTrigger className="bg-white border-gray-300 h-12 text-base">
                       <SelectValue placeholder="Select payment type" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white text-gray-900 border border-gray-400">
+                    <SelectContent className="bg-white border border-gray-300">
                       {paymentTypeOptions.map((opt) => (
                         <SelectItem
                           key={opt.value}
                           value={opt.value}
-                          className="text-gray-900"
+                          className="text-gray-900 hover:bg-gray-50"
                         >
-                          {opt.label}
+                          <div className="flex items-center gap-2">
+                            <opt.icon className="h-4 w-4" />
+                            {opt.label}
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
+
                 {/* Week Selection for Advance Payment */}
                 {paymentType === "advance" && loan && (
                   <div>
-                    <Label>Select Weeks to Pay</Label>
-                    <div className="grid grid-cols-4 gap-2 mt-2">
+                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                      Select Weeks to Pay
+                    </Label>
+                    <div className="grid grid-cols-4 md:grid-cols-6 gap-2 mt-2">
                       {getPendingWeeks().map((weekNo) => (
                         <button
                           key={weekNo}
                           type="button"
                           onClick={() => handleWeekSelection(weekNo)}
-                          className={`p-2 text-sm border rounded ${
+                          className={`p-3 text-sm border rounded-lg font-medium transition-all duration-200 ${
                             selectedWeeks.includes(weekNo)
-                              ? "bg-blue-500 text-white border-blue-500"
-                              : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                              ? "bg-blue-500 text-white border-blue-500 shadow-md transform scale-105"
+                              : "bg-white text-gray-700 border-gray-300 hover:bg-blue-50 hover:border-blue-300"
                           }`}
                         >
                           Week {weekNo}
                         </button>
                       ))}
                     </div>
+                    {selectedWeeks.length > 0 && (
+                      <p className="text-sm text-blue-600 mt-2">
+                        Selected: {selectedWeeks.length} week(s)
+                      </p>
+                    )}
                   </div>
                 )}
-                {/* Amount (MoneyInput) */}
+
+                {/* Amount Input */}
                 <div>
-                  <Label htmlFor="amount">Amount (Tsh) *</Label>
+                  <Label
+                    htmlFor="amount"
+                    className="text-sm font-medium text-gray-700 mb-2 block"
+                  >
+                    Amount (Tsh) *
+                  </Label>
                   <MoneyInput
                     value={amount}
                     onChange={handleAmountChange}
                     placeholder="0.00"
                     disabled={isLoading || !loan || formDisabled}
                     min={0}
-                    className="w-full"
+                    className="w-full h-12 text-base"
                   />
                   {paymentType === "double" && (
                     <p className="text-sm text-gray-600 mt-1">
@@ -502,125 +535,101 @@ export default function LoanCollectionPage() {
                     </p>
                   )}
                 </div>
-                {/* Penalty Checkbox */}
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="include-penalty"
-                    checked={includePenalty}
-                    onChange={(e) => setIncludePenalty(e.target.checked)}
-                    disabled={isLoading || formDisabled}
-                  />
-                  <Label htmlFor="include-penalty">Add Penalty</Label>
-                </div>
-                {/* Penalty Amount Input (only if checked) */}
-                {includePenalty && (
-                  <div>
-                    <Label htmlFor="penalty-amount">Penalty Amount (Tsh)</Label>
-                    <MoneyInput
-                      value={penaltyAmount}
-                      onChange={setPenaltyAmount}
-                      placeholder="10,000"
+
+                {/* Penalty Section */}
+                <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                  <div className="flex items-center space-x-3 mb-3">
+                    <input
+                      type="checkbox"
+                      id="include-penalty"
+                      checked={includePenalty}
+                      onChange={(e) => setIncludePenalty(e.target.checked)}
                       disabled={isLoading || formDisabled}
-                      className="w-full"
+                      className="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500"
+                    />
+                    <Label
+                      htmlFor="include-penalty"
+                      className="text-sm font-medium text-orange-800"
+                    >
+                      Add Penalty for Late Payment
+                    </Label>
+                  </div>
+                  {includePenalty && (
+                    <div>
+                      <Label
+                        htmlFor="penalty-amount"
+                        className="text-sm font-medium text-gray-700 mb-2 block"
+                      >
+                        Penalty Amount (Tsh)
+                      </Label>
+                      <MoneyInput
+                        value={penaltyAmount}
+                        onChange={setPenaltyAmount}
+                        placeholder="10,000"
+                        disabled={isLoading || formDisabled}
+                        className="w-full h-12"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Date and Collector */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label
+                      htmlFor="collection-date"
+                      className="text-sm font-medium text-gray-700 mb-2 block"
+                    >
+                      Collection Date *
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="collection-date"
+                        type="date"
+                        value={collectionDate}
+                        onChange={(e) => setCollectionDate(e.target.value)}
+                        disabled={isLoading}
+                        className="h-12 pl-10"
+                      />
+                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    </div>
+                  </div>
+                  <div>
+                    <Label
+                      htmlFor="collector-name"
+                      className="text-sm font-medium text-gray-700 mb-2 block"
+                    >
+                      Collected By
+                    </Label>
+                    <Input
+                      id="collector-name"
+                      value={collectorName}
+                      onChange={(e) => setCollectorName(e.target.value)}
+                      placeholder="Enter collector name"
+                      disabled={isLoading}
+                      className="h-12"
                     />
                   </div>
-                )}
-                {/* Collection Date */}
-                <div>
-                  <Label htmlFor="collection-date">Collection Date *</Label>
-                  <Input
-                    id="collection-date"
-                    type="date"
-                    value={collectionDate}
-                    onChange={(e) => setCollectionDate(e.target.value)}
-                    disabled={isLoading}
-                  />
                 </div>
-                {/* Collector Name */}
-                <div>
-                  <Label htmlFor="collector-name">Collected By</Label>
-                  <Input
-                    id="collector-name"
-                    value={collectorName}
-                    onChange={(e) => setCollectorName(e.target.value)}
-                    placeholder="Enter collector name"
-                    disabled={isLoading}
-                  />
-                </div>
+
                 {/* Action Buttons */}
-                <div className="flex gap-2 pt-4">
-                  <Button
-                    onClick={handlePreview}
-                    disabled={isLoading || !loan || !amount || formDisabled}
-                    variant="outline"
-                  >
-                    <Calculator className="h-4 w-4 mr-2" />
-                    Preview
-                  </Button>
+                <div className="flex flex-col sm:flex-row gap-3 pt-4">
                   <Button
                     onClick={handleSubmit}
                     disabled={
-                      isLoading || !loan || !amount || !preview || formDisabled
+                      isLoading ||
+                      !loan ||
+                      !amount ||
+                      !selectedMember ||
+                      formDisabled
                     }
+                    className="flex-1 h-12 text-base bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
                   >
                     {isLoading ? "Processing..." : "Record Payment"}
                   </Button>
                 </div>
               </CardContent>
             </Card>
-
-            {/* Preview Card */}
-            {showPreview && preview && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Payment Preview</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>Weeks Covered</Label>
-                      <div className="text-sm text-gray-600">
-                        {preview.weeks_covered.join(", ")}
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label>Total Due</Label>
-                      <div className="text-lg font-semibold">
-                        Tsh{" "}
-                        {typeof preview.total_due === "number"
-                          ? preview.total_due.toFixed(2)
-                          : "0.00"}
-                      </div>
-                    </div>
-                  </div>
-
-                  {preview.penalties.length > 0 && (
-                    <div>
-                      <Label>Penalties</Label>
-                      <div className="text-sm text-gray-600">
-                        {preview.penalties.map((penalty, index) => (
-                          <div key={index}>
-                            Week {penalty.week_no}: Tsh{" "}
-                            {penalty.amount.toFixed(2)}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {preview.excess_refund > 0 && (
-                    <div>
-                      <Label>Excess Refund</Label>
-                      <div className="text-lg font-semibold text-green-600">
-                        Tsh {preview.excess_refund.toFixed(2)}
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
           </div>
         </div>
       </div>

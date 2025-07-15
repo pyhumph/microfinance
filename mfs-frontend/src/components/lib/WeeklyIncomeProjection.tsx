@@ -26,7 +26,12 @@ export default function WeeklyIncomeProjection() {
         yAxis={[
           {
             label: "Amount (Tsh)",
-            valueFormatter: (value: number) => `${value.toLocaleString()}Tsh`,
+            valueFormatter: (value: number) => {
+              if (typeof value !== 'number') return '';
+              return Number.isInteger(value)
+                ? `${value.toLocaleString()}Tsh`
+                : `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}Tsh`;
+            },
           },
         ]}
         series={[
