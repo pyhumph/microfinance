@@ -4,7 +4,9 @@ import axios from "axios";
 
 const VerifyEmail: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const [status, setStatus] = useState<"pending" | "success" | "error">("pending");
+  const [status, setStatus] = useState<"pending" | "success" | "error">(
+    "pending",
+  );
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
 
@@ -16,7 +18,7 @@ const VerifyEmail: React.FC = () => {
       return;
     }
     axios
-      .get(`http://localhost:5000/auth/verify?token=${token}`)
+      .get(`http://localhost:8080/auth/verify?token=${token}`)
       .then((res) => {
         setStatus("success");
         setMessage(res.data.message || "Email verified successfully!");
@@ -25,7 +27,8 @@ const VerifyEmail: React.FC = () => {
       .catch((err) => {
         setStatus("error");
         setMessage(
-          err.response?.data?.message || "Verification failed. Please try again or contact support."
+          err.response?.data?.message ||
+            "Verification failed. Please try again or contact support.",
         );
       });
   }, [searchParams, navigate]);
@@ -36,14 +39,16 @@ const VerifyEmail: React.FC = () => {
         <h2 className="text-2xl font-bold mb-4">Email Verification</h2>
         {status === "pending" && <p>Verifying your email...</p>}
         {status === "success" && (
-          <p className="text-green-700">{message} <br />Redirecting to login...</p>
+          <p className="text-green-700">
+            {message} <br />
+            Redirecting to login...
+          </p>
         )}
-        {status === "error" && (
-          <p className="text-red-700">{message}</p>
-        )}
+        {status === "error" && <p className="text-red-700">{message}</p>}
       </div>
     </div>
   );
 };
 
-export default VerifyEmail; 
+export default VerifyEmail;
+

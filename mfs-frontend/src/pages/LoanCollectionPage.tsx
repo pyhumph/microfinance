@@ -19,7 +19,6 @@ import {
 } from "../components/ui/Select";
 import {
   CheckCircle,
-  AlertCircle,
   XCircle,
   Calculator,
   CreditCard,
@@ -27,27 +26,20 @@ import {
   Calendar,
   DollarSign,
 } from "lucide-react";
-import { getLoanDetails } from "../components/api/loanApi";
-import { MemberSearch } from "../components/lib/MemberSearch";
 import {
+  getRepaymentSchedule,
   getActiveLoanForMember,
-  previewRepayment,
-  submitRepayment,
 } from "../components/api/loanApi";
+import { MemberSearch } from "../components/lib/MemberSearch";
+import { submitRepayment } from "../components/api/loanApi";
 import MoneyInput from "../components/shared/MoneyInput";
-
-interface PaymentPreview {
-  weeks_covered: number[];
-  penalties: Array<{ week_no: number; amount: number }>;
-  total_due: number;
-  excess_refund: number;
-  penalty_required: boolean;
-}
+import type { MemberSearchResult } from "../components/types";
 
 interface RepaymentSchedule {
   week_no: number;
   due_date: string;
   weekly_due: number;
+  amount_due: number;
   status: string;
   paid_amount: number;
   paid_date: string | null;
@@ -73,6 +65,154 @@ function calculateWeeklyInstallment(
   return (principal + interest) / weeks;
 }
 
+// Helper: Find the first unpaid week (current collection week)
+function getFirstUnpaidWeek(loan: Loan | null): RepaymentSchedule | null {
+  console.log("Loan Schedules:", loan?.repayment_schedules);
+  if (!loan) return null;
+  return loan.repayment_schedules.find((s) => s.status === "pending") || null;
+}
+
+// Helper: Check if a week is overdue
+function isWeekOverdue(
+  week: RepaymentSchedule | null,
+  collectionDate: string,
+): boolean {
+  if (!week) return false;
+  return new Date(collectionDate) > new Date(week.due_date);
+}
+
+// Helper: Validate normal payment
+function validateNormalPayment(
+  loan: Loan | null,
+  amount: number,
+  collectionDate: string,
+  includePenalty: boolean,
+  penaltyAmount: number,
+): { valid: boolean; error?: string; penaltyRequired: boolean } {
+  const week = getFirstUnpaidWeek(loan);
+  console.log("Return first unpaid week" + week);
+  if (!loan || !week)
+    return {
+      valid: false,
+      error: "No unpaid week found.",
+      penaltyRequired: false,
+    };
+  const overdue = isWeekOverdue(week, collectionDate);
+  const weeklyDue = week.weekly_due ?? week.amount_due;
+  console.log("Weekly Due", weeklyDue);
+  if (overdue && !includePenalty) {
+    return {
+      valid: false,
+      error:
+        "Collection for this loan is overdue. Please add a penalty to proceed.",
+      penaltyRequired: true,
+    };
+  }
+  if (overdue && includePenalty && (!penaltyAmount || penaltyAmount <= 0)) {
+    return {
+      valid: false,
+      error: "Penalty amount is required for overdue payment.",
+      penaltyRequired: true,
+    };
+  }
+  if (amount !== weeklyDue) {
+    return {
+      valid: false,
+      error: `Amount must match the weekly due (Tsh ${weeklyDue}).`,
+      penaltyRequired: overdue,
+    };
+  }
+  return { valid: true, penaltyRequired: overdue };
+}
+
+// Helper: Validate double payment
+function validateDoublePayment(
+  loan: Loan | null,
+  amount: number,
+  collectionDate: string,
+): { valid: boolean; error?: string } {
+  if (!loan) return { valid: false, error: "No loan selected." };
+  const unpaid = loan.repayment_schedules.filter((s) => s.status === "pending");
+  if (unpaid.length < 2) {
+    return {
+      valid: false,
+      error: "Not enough unpaid weeks for double payment.",
+    };
+  }
+  const weeklyDue = unpaid[0].weekly_due;
+  const multiples = Math.floor(amount / weeklyDue);
+  if (multiples < 2) {
+    return {
+      valid: false,
+      error: "Double payment must cover at least two weeks.",
+    };
+  }
+  if (amount !== weeklyDue * multiples) {
+    return {
+      valid: false,
+      error: `Amount must be a multiple of weekly due (Tsh ${weeklyDue}).`,
+    };
+  }
+  if (multiples > unpaid.length) {
+    return { valid: false, error: "Cannot pay more weeks than are unpaid." };
+  }
+  // Check for overdue in the range
+  for (let i = 0; i < multiples; i++) {
+    if (isWeekOverdue(unpaid[i], collectionDate)) {
+      return {
+        valid: false,
+        error:
+          "One or more weeks are overdue. Please pay overdue weeks with penalty first.",
+      };
+    }
+  }
+  return { valid: true };
+}
+
+// Helper: Validate advance payment
+function validateAdvancePayment(
+  loan: Loan | null,
+  selectedWeeks: number[],
+  amount: number,
+): { valid: boolean; error?: string } {
+  if (!loan) return { valid: false, error: "No loan selected." };
+  if (selectedWeeks.length !== 1) {
+    return {
+      valid: false,
+      error: "You can only pay one future week at a time.",
+    };
+  }
+  const weekNo = selectedWeeks[0];
+  const allSchedules = loan.repayment_schedules;
+  const week = allSchedules.find((s) => s.week_no === weekNo);
+  if (!week) return { valid: false, error: "Selected week not found." };
+  // Must be in the future
+  const firstUnpaid = getFirstUnpaidWeek(loan);
+  if (!firstUnpaid || week.week_no <= firstUnpaid.week_no) {
+    return {
+      valid: false,
+      error: "Advance payment must be for a future week only.",
+    };
+  }
+  // All previous weeks must be paid
+  for (let i = 1; i < week.week_no; i++) {
+    const prev = allSchedules.find((s) => s.week_no === i);
+    if (prev && prev.status !== "paid") {
+      return {
+        valid: false,
+        error: `All previous weeks (up to week ${week.week_no - 1}) must be paid first.`,
+      };
+    }
+  }
+  if (amount !== week.weekly_due) {
+    return {
+      valid: false,
+      error: `Amount must match the weekly due (Tsh ${week.weekly_due}).`,
+    };
+  }
+  return { valid: true };
+}
+
 export default function LoanCollectionPage() {
   const [loanNumber, setLoanNumber] = useState("");
   const [loan, setLoan] = useState<Loan | null>(null);
@@ -88,10 +228,13 @@ export default function LoanCollectionPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [selectedMember, setSelectedMember] = useState(null);
+  const [selectedMember, setSelectedMember] =
+    useState<MemberSearchResult | null>(null);
   const [formDisabled, setFormDisabled] = useState(true);
   const [includePenalty, setIncludePenalty] = useState(false);
   const [penaltyAmount, setPenaltyAmount] = useState(0);
+  const [validationError, setValidationError] = useState("");
+  const [penaltyRequired, setPenaltyRequired] = useState(false);
 
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
@@ -104,7 +247,7 @@ export default function LoanCollectionPage() {
   };
 
   // Handle member selection and fetch active loan
-  const handleMemberSelect = async (member) => {
+  const handleMemberSelect = async (member: MemberSearchResult | null) => {
     setSelectedMember(member);
     setLoan(null);
     setLoanNumber("");
@@ -121,7 +264,12 @@ export default function LoanCollectionPage() {
       setIsLoading(true);
       const response = await getActiveLoanForMember(member.member_id);
       if (response && response.loan_id) {
-        setLoan(response);
+        // Fetch repayment schedule and attach
+        const schedule = await getRepaymentSchedule(response.loan_id);
+        setLoan({
+          ...response,
+          repayment_schedules: schedule,
+        });
         setLoanNumber(response.loan_id);
         setCollectorName(localStorage.getItem("userName") || "");
         setFormDisabled(false);
@@ -135,35 +283,13 @@ export default function LoanCollectionPage() {
         setError("No active loan for this member.");
         setFormDisabled(true);
       }
-    } catch (err) {
+    } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : "No active loan for this member.",
       );
       setFormDisabled(true);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  // Handle loan number change
-  const handleLoanNumberChange = async (value: string) => {
-    setLoanNumber(value);
-    if (value) {
-      try {
-        setIsLoading(true);
-        setError("");
-        const response = await getLoanDetails(value);
-        setLoan(response.data);
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Failed to fetch loan details",
-        );
-        setLoan(null);
-      } finally {
-        setIsLoading(false);
-      }
-    } else {
-      setLoan(null);
     }
   };
 
@@ -237,6 +363,38 @@ export default function LoanCollectionPage() {
     }
   };
 
+  // Validation effect
+  useEffect(() => {
+    setValidationError("");
+    setPenaltyRequired(false);
+    if (!loan) return;
+    if (paymentType === "normal") {
+      const result = validateNormalPayment(
+        loan,
+        amount,
+        collectionDate,
+        includePenalty,
+        penaltyAmount,
+      );
+      setValidationError(result.error || "");
+      setPenaltyRequired(result.penaltyRequired);
+    } else if (paymentType === "double") {
+      const result = validateDoublePayment(loan, amount, collectionDate);
+      setValidationError(result.error || "");
+    } else if (paymentType === "advance") {
+      const result = validateAdvancePayment(loan, selectedWeeks, amount);
+      setValidationError(result.error || "");
+    }
+  }, [
+    loan,
+    amount,
+    collectionDate,
+    includePenalty,
+    penaltyAmount,
+    paymentType,
+    selectedWeeks,
+  ]);
+
   // Submit payment
   const handleSubmit = async () => {
     if (!loan || !amount || !selectedMember) {
@@ -247,26 +405,23 @@ export default function LoanCollectionPage() {
       setError("Payment amount must be greater than 0");
       return;
     }
-    if (preview.penalty_required && !includePenalty) {
-      setError(
-        "Penalty is required for late payment. Please check 'Add Penalty'.",
-      );
+    if (validationError) {
+      setError(validationError);
       return;
     }
     try {
       setIsLoading(true);
       setError("");
       const payload: any = {
-        amount,
+        amount_paid: amount,
         payment_type: paymentType,
         collection_date: collectionDate,
         collected_by: collectorName,
-        include_penalty: includePenalty,
       };
       if (paymentType === "advance") {
-        payload.selected_week = selectedWeeks;
+        payload.week_numbers = selectedWeeks;
       }
-      if (includePenalty) {
+      if (penaltyRequired && includePenalty) {
         payload.penalty_amount = penaltyAmount;
       }
       await submitRepayment(loan.loan_id, payload);
@@ -280,16 +435,9 @@ export default function LoanCollectionPage() {
       setIncludePenalty(false);
       setPenaltyAmount(0);
       setTimeout(() => setSuccess(""), 3000);
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (
-        msg.includes("notNull Violation") ||
-        msg.includes("Payment amount must be greater than 0")
-      ) {
-        setError("Payment amount must be greater than 0");
-      } else {
-        setError(msg || "Failed to record payment");
-      }
+      setError(msg || "Failed to record payment");
     } finally {
       setIsLoading(false);
     }
@@ -327,11 +475,11 @@ export default function LoanCollectionPage() {
             </Alert>
           )}
 
-          {error && (
+          {(error || validationError) && (
             <Alert className="mb-6 border-red-200 bg-red-50 shadow-md">
               <XCircle className="h-4 w-4 text-red-600" />
               <AlertDescription className="text-red-800 font-medium">
-                {error}
+                {error || validationError}
               </AlertDescription>
             </Alert>
           )}
@@ -367,7 +515,7 @@ export default function LoanCollectionPage() {
                         </Label>
                         <Input
                           id="member-name"
-                          value={selectedMember?.name || ""}
+                          value={selectedMember ? selectedMember.name : ""}
                           readOnly
                           disabled
                           className="bg-gray-100 border-gray-300"
@@ -544,7 +692,7 @@ export default function LoanCollectionPage() {
                       id="include-penalty"
                       checked={includePenalty}
                       onChange={(e) => setIncludePenalty(e.target.checked)}
-                      disabled={isLoading || formDisabled}
+                      disabled={isLoading || formDisabled || !penaltyRequired}
                       className="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500"
                     />
                     <Label
@@ -554,7 +702,7 @@ export default function LoanCollectionPage() {
                       Add Penalty for Late Payment
                     </Label>
                   </div>
-                  {includePenalty && (
+                  {includePenalty && penaltyRequired && (
                     <div>
                       <Label
                         htmlFor="penalty-amount"
@@ -621,7 +769,8 @@ export default function LoanCollectionPage() {
                       !loan ||
                       !amount ||
                       !selectedMember ||
-                      formDisabled
+                      formDisabled ||
+                      !!validationError
                     }
                     className="flex-1 h-12 text-base bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
                   >

@@ -281,11 +281,15 @@ export default function LoanApplicationPage() {
         setSuccessMessage("");
       }, 2000);
     } catch (error) {
-      setValidationError(
-        error instanceof Error
-          ? error.message
-          : "Failed to submit loan application",
-      );
+      if (error.response && error.response.status === 409) {
+        setValidationError(
+          "This member already has an active loan. Please complete or close the existing loan before creating a new one.",
+        );
+      } else {
+        setValidationError(
+          "Failed to create loan. Please check your input and try again.",
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }

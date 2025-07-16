@@ -27,16 +27,15 @@ export function generateWeeklySchedule(loan, weeks = 20) {
   const principal = parseFloat(loan.principal_amount);
   const interest = principal * (parseFloat(loan.interest_rate) / 100);
   const totalRepayment = principal + interest;
-  const weeklyDue = totalRepayment / weeks;
+  const weeklyInstallment = parseFloat((totalRepayment / weeks).toFixed(2));
   let remaining = totalRepayment;
   for (let i = 0; i < weeks; i++) {
     const dueDate = addWeeks(new Date(loan.repayment_start_date), i);
-    remaining -= weeklyDue;
     schedule.push({
       week_no: i + 1,
       repayment_date: format(dueDate, 'yyyy-MM-dd'),
       amount_paid: 0,
-      remaining_balance: Math.max(0, remaining),
+      remaining_balance: parseFloat(remaining.toFixed(2)),
       total_amount: totalRepayment,
       status: 'pending',
       payment_date: null,
@@ -46,6 +45,7 @@ export function generateWeeklySchedule(loan, weeks = 20) {
       paid_date: null,
       payment_type: null,
     });
+    remaining -= weeklyInstallment;
   }
   return schedule;
 }

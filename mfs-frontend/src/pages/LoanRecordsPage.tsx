@@ -20,7 +20,11 @@ import {
 import { Badge } from "../components/ui/Badge";
 import { Search, Eye, Download, ExternalLink } from "lucide-react";
 import StatusBadge from "../components/shared/StatusBadge";
-import { getLoans, getLoanDetails, getRepaymentSchedule } from "../components/api/loanApi";
+import {
+  getLoans,
+  getLoanDetails,
+  getRepaymentSchedule,
+} from "../components/api/loanApi";
 import {
   CreditCard,
   User,
@@ -44,7 +48,6 @@ interface Loan {
   interest_rate: number;
   total_repayment: number;
   amount_paid: number;
-  tol: number;
   status: string;
   penalties: number;
   issued_date: string;
@@ -66,6 +69,13 @@ interface RepaymentScheduleDrawerProps {
   schedule: RepaymentSchedule[];
 }
 
+const formatCurrency = (amount: number) => {
+  if (typeof amount !== "number") return "";
+  return Number.isInteger(amount)
+    ? `Tsh ${amount.toLocaleString()}`
+    : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
 function RepaymentScheduleDrawer({
   isOpen,
   onClose,
@@ -73,6 +83,18 @@ function RepaymentScheduleDrawer({
   schedule,
 }: RepaymentScheduleDrawerProps) {
   if (!isOpen || !loan) return null;
+
+  // Ensure we always show 20 weeks, even if schedule is missing or incomplete
+  const fullSchedule = Array.from({ length: 20 }, (_, i) => {
+    return schedule[i] || {
+      week_no: i + 1,
+      due_date: '',
+      weekly_due: 0,
+      status: 'pending',
+      paid_amount: 0,
+      paid_date: null,
+    };
+  });
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
@@ -97,7 +119,8 @@ function RepaymentScheduleDrawer({
         </div>
 
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          {/* Loan Info and Financial Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <div className="p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl border border-blue-200">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="h-4 w-4 text-blue-600" />
@@ -113,22 +136,11 @@ function RepaymentScheduleDrawer({
               <div className="flex items-center gap-2 mb-2">
                 <CheckCircle className="h-4 w-4 text-green-600" />
                 <div className="text-sm text-green-600 font-medium">
-                  Total Paid
+                  Amount Paid
                 </div>
               </div>
               <div className="text-lg font-bold text-green-900">
                 {formatCurrency(loan.amount_paid)}
-              </div>
-            </div>
-            <div className="p-4 bg-gradient-to-r from-red-50 to-red-100 rounded-xl border border-red-200">
-              <div className="flex items-center gap-2 mb-2">
-                <AlertTriangle className="h-4 w-4 text-red-600" />
-                <div className="text-sm text-red-600 font-medium">
-                  Remaining
-                </div>
-              </div>
-              <div className="text-lg font-bold text-red-900">
-                {formatCurrency((loan.total_repayment || 0) - loan.amount_paid)}
               </div>
             </div>
             <div className="p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-xl border border-orange-200">
@@ -145,8 +157,57 @@ function RepaymentScheduleDrawer({
                 %
               </div>
             </div>
+            <div className="p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-xl border border-purple-200">
+              <div className="flex items-center gap-2 mb-2">
+                <BarChart3 className="h-4 w-4 text-purple-600" />
+                <div className="text-sm text-purple-600 font-medium">
+                  Interest Rate
+                </div>
+              </div>
+              <div className="text-lg font-bold text-purple-900">
+                {loan.interest_rate}%
+              </div>
+            </div>
           </div>
 
+          {/* Loan Information Details */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div>
+              <div className="mb-2 text-sm text-gray-600 font-medium">
+                Loan ID
+              </div>
+              <div className="font-semibold text-gray-900">{loan.loan_id}</div>
+            </div>
+            <div>
+              <div className="mb-2 text-sm text-gray-600 font-medium">
+                Member
+              </div>
+              <div className="font-semibold text-gray-900">
+                {loan.member_name}
+              </div>
+              <div className="text-sm text-gray-500">{loan.member_id}</div>
+            </div>
+            <div>
+              <div className="mb-2 text-sm text-gray-600 font-medium">
+                Issued Date
+              </div>
+              <div className="font-semibold text-gray-900">
+                {loan.issued_date}
+              </div>
+            </div>
+            <div>
+              <div className="mb-2 text-sm text-gray-600 font-medium">
+                Status
+              </div>
+              <Badge
+                className={`border ${loan.status === "active" ? "bg-green-100 text-green-800 border-green-200" : loan.status === "completed" ? "bg-blue-100 text-blue-800 border-blue-200" : loan.status === "overdue" ? "bg-red-100 text-red-800 border-red-200" : "bg-gray-100 text-gray-800 border-gray-200"}`}
+              >
+                {loan.status}
+              </Badge>
+            </div>
+          </div>
+
+          {/* Repayment Schedule Table */}
           <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <Table>
               <TableHeader>
@@ -164,7 +225,7 @@ function RepaymentScheduleDrawer({
                     Amount Paid
                   </TableHead>
                   <TableHead className="font-semibold text-gray-700">
-                    Payment Date
+                    Remaining Amount
                   </TableHead>
                   <TableHead className="font-semibold text-gray-700">
                     Status
@@ -172,32 +233,52 @@ function RepaymentScheduleDrawer({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {schedule.map((item) => (
-                  <TableRow key={item.week_no} className="hover:bg-gray-50">
-                    <TableCell className="font-medium">
-                      Week {item.week_no}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(item.due_date).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell className="font-semibold">
-                      {formatCurrency(item.weekly_due)}
-                    </TableCell>
-                    <TableCell>
-                      {item.paid_amount > 0
-                        ? formatCurrency(item.paid_amount)
-                        : "-"}
-                    </TableCell>
-                    <TableCell>
-                      {item.paid_date
-                        ? new Date(item.paid_date).toLocaleDateString()
-                        : "-"}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={item.status} />
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {fullSchedule.map((item, idx) => {
+                  // Status logic
+                  let status = item.status;
+                  if (item.paid_amount > 0) {
+                    status = "paid";
+                  } else if (item.due_date) {
+                    const dueDate = new Date(item.due_date);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    if (dueDate < today) {
+                      status = "overdue";
+                    } else {
+                      status = "pending";
+                    }
+                  }
+                  // Remaining amount logic: TOL for first week
+                  let remaining = idx === 0 ? formatCurrency(loan.total_repayment) : "-";
+                  if (idx > 0 && fullSchedule[idx - 1].paid_amount > 0) {
+                    remaining = formatCurrency(
+                      (loan.total_repayment || 0) -
+                        fullSchedule
+                          .slice(0, idx + 1)
+                          .reduce((sum, s) => sum + (s.paid_amount || 0), 0),
+                    );
+                  }
+                  return (
+                    <TableRow key={item.week_no} className="hover:bg-gray-50">
+                      <TableCell className="font-medium">
+                        {item.week_no}
+                      </TableCell>
+                      <TableCell>
+                        {item.due_date ? new Date(item.due_date).toLocaleDateString() : '-'}
+                      </TableCell>
+                      <TableCell className="font-semibold">
+                        {formatCurrency(item.weekly_due)}
+                      </TableCell>
+                      <TableCell>
+                        {item.paid_amount > 0 ? formatCurrency(item.paid_amount) : '-'}
+                      </TableCell>
+                      <TableCell>{remaining}</TableCell>
+                      <TableCell>
+                        <StatusBadge status={status} />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -219,7 +300,9 @@ export default function LoanRecordsPage() {
     [],
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [allRepaymentSchedules, setAllRepaymentSchedules] = useState<Record<string, RepaymentSchedule[]>>({});
+  const [allRepaymentSchedules, setAllRepaymentSchedules] = useState<
+    Record<string, RepaymentSchedule[]>
+  >({});
 
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
@@ -283,7 +366,7 @@ export default function LoanRecordsPage() {
   const handleRowClick = async (loan: Loan) => {
     try {
       const response = await getLoanDetails(loan.loan_id);
-      setSelectedLoan(loan);
+      setSelectedLoan(response.data); // Use full loan details from API
       setSelectedSchedule(response.data.repayment_schedules || []);
       setIsDrawerOpen(true);
     } catch (error) {
@@ -299,13 +382,6 @@ export default function LoanRecordsPage() {
 
   const handleViewDetails = (loanId: string) => {
     navigate(`/loan-records/${loanId}`);
-  };
-
-  const formatCurrency = (amount: number) => {
-    if (typeof amount !== 'number') return '';
-    return Number.isInteger(amount)
-      ? `Tsh ${amount.toLocaleString()}`
-      : `Tsh ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   const getStatusColor = (status: string) => {
@@ -334,7 +410,10 @@ export default function LoanRecordsPage() {
     // Sum all paid_amounts from all repayment schedules
     let totalPaid = 0;
     Object.values(allRepaymentSchedules).forEach((schedules) => {
-      totalPaid += schedules.reduce((sum, sched) => sum + (sched.paid_amount || 0), 0);
+      totalPaid += schedules.reduce(
+        (sum, sched) => sum + (sched.paid_amount || 0),
+        0,
+      );
     });
     return { totalLoans, activeLoans, completedLoans, totalAmount, totalPaid };
   };
@@ -348,9 +427,9 @@ export default function LoanRecordsPage() {
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-3 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl">
-                <BarChart3 className="h-8 w-8 text-white" />
-              </div>
+              {/* <div className="p-3 bg-gray-400 rounded-xl"> */}
+              {/*   <BarChart3 className="h-8 w-8 text-white" /> */}
+              {/* </div> */}
               <div>
                 <h1 className="text-4xl font-bold text-gray-900 mb-2">
                   Loan Records
@@ -469,7 +548,7 @@ export default function LoanRecordsPage() {
                   <Button
                     onClick={loadLoans}
                     disabled={isLoading}
-                    className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-6 py-3 rounded-xl flex items-center gap-2"
+                    className="bg-blue-600 hover:bg-blue-800 text-white px-6 py-3 rounded-xl flex items-center gap-2"
                   >
                     <RefreshCw
                       className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
@@ -483,7 +562,7 @@ export default function LoanRecordsPage() {
 
           {/* Loans Table */}
           <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4">
+            <div className="bg-gray-400 px-6 py-4">
               <h3 className="text-xl font-semibold text-white flex items-center gap-2">
                 <FileText className="h-5 w-5" />
                 Loan Records ({filteredLoans.length})
@@ -564,7 +643,7 @@ export default function LoanRecordsPage() {
                           </TableCell>
                           <TableCell>
                             <span className="text-blue-600 font-semibold">
-                              {formatCurrency(loan.tol || 0)}
+                              {formatCurrency(loan.total_repayment || 0)}
                             </span>
                           </TableCell>
                           <TableCell>
@@ -585,18 +664,18 @@ export default function LoanRecordsPage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRowClick(loan);
-                                }}
-                                className="cursor-pointer hover:bg-purple-50 text-purple-600"
-                                title="Quick View"
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
+                              {/* <Button */}
+                              {/*   variant="ghost" */}
+                              {/*   size="sm" */}
+                              {/*   onClick={(e) => { */}
+                              {/*     e.stopPropagation(); */}
+                              {/*     handleRowClick(loan); */}
+                              {/*   }} */}
+                              {/*   className="cursor-pointer hover:bg-purple-50 text-purple-600" */}
+                              {/*   title="Quick View" */}
+                              {/* > */}
+                              {/*   <Eye className="h-4 w-4" /> */}
+                              {/* </Button> */}
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -607,7 +686,7 @@ export default function LoanRecordsPage() {
                                 className="cursor-pointer hover:bg-green-50 text-green-600"
                                 title="View Full Details"
                               >
-                                <ExternalLink className="h-4 w-4" />
+                                <Eye className="h-4 w-4" />
                               </Button>
                             </div>
                           </TableCell>
@@ -646,4 +725,3 @@ export default function LoanRecordsPage() {
     </Layout>
   );
 }
-
