@@ -30,6 +30,7 @@ interface RepaymentRow {
   status: string;
   payment_type?: string;
   paid_date?: string;
+  penalty?: number;
 }
 
 export default function LoanDetailsPage() {
@@ -193,6 +194,9 @@ export default function LoanDetailsPage() {
                     <TableHead className="font-semibold text-gray-700">
                       Status
                     </TableHead>
+                    <TableHead className="font-semibold text-gray-700">
+                      Penalty
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -231,6 +235,9 @@ export default function LoanDetailsPage() {
                         </TableCell>
                         <TableCell className="text-center">
                           {getStatusBadge(row.status)}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {row.penalty && row.penalty > 0 ? formatCurrency(row.penalty) : "-"}
                         </TableCell>
                       </TableRow>
                     );

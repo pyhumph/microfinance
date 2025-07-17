@@ -244,11 +244,17 @@ export const getRepaymentSchedule = async (req, res) => {
     const weeks = schedules.length;
     const amount_due =
       weeks > 0 ? parseFloat(schedules[0].total_amount) / weeks : 0;
-    // Map fields for frontend, using amount_paid or paid_amount from schedule
-    const data = schedules.map((s) => {
+    // For each week, fetch penalty (if any)
+    const Penalty = db.penalty;
+    const data = await Promise.all(schedules.map(async (s) => {
       let paid = s.amount_paid;
       if (paid === undefined || paid === null) paid = s.paid_amount;
       if (paid === undefined || paid === null) paid = null;
+      // Find penalty for this week (if any)
+      const penaltyRecord = await Penalty.findOne({
+        where: { loan_id: s.loan_id, week_no: s.week_no },
+      });
+      const penalty = penaltyRecord ? parseFloat(penaltyRecord.amount) : 0;
       return {
         week_number: s.week_no,
         due_date: s.repayment_date,
@@ -261,8 +267,9 @@ export const getRepaymentSchedule = async (req, res) => {
         status: deriveRepaymentStatus(s),
         payment_type: s.payment_type,
         paid_date: s.paid_date,
+        penalty,
       };
-    });
+    }));
     res.json({
       success: true,
       data,
