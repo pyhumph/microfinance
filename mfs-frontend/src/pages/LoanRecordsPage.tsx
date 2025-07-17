@@ -48,6 +48,7 @@ interface RepaymentSchedule {
   paid_date: string | null;
   amount_paid?: number; // allow for backend data
   remaining_balance?: number; // allow for backend data
+  payment_type?: string; // Add payment_type
 }
 
 interface RepaymentScheduleDrawerProps {
@@ -221,6 +222,12 @@ function RepaymentScheduleDrawer({
                     Remaining Amount
                   </TableHead>
                   <TableHead className="font-semibold text-gray-700">
+                    Payment Type
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-700">
+                    Paid Time (EAT)
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-700">
                     Status
                   </TableHead>
                 </TableRow>
@@ -248,6 +255,14 @@ function RepaymentScheduleDrawer({
                       {item.remaining_balance != null
                         ? formatCurrency(Number(item.remaining_balance))
                         : ""}
+                    </TableCell>
+                    <TableCell>
+                      {item.payment_type || "-"}
+                    </TableCell>
+                    <TableCell>
+                      {item.paid_date
+                        ? new Date(item.paid_date).toLocaleString("en-GB", { timeZone: "Africa/Nairobi" })
+                        : "-"}
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={item.status} />

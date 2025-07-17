@@ -1,6 +1,7 @@
 import db from "../models/index.js";
 import { Sequelize } from "sequelize";
 import { DateTime } from "luxon";
+import { updateLoanStatusIfCompleted } from "./loanController.js";
 
 // Helper: get pending weeks for a loan
 async function getPendingWeeks(loan_id) {
@@ -151,6 +152,9 @@ export const collect = async (req, res) => {
       { transaction: t },
     );
     await t.commit();
+
+    // After commit, check if loan should be marked as completed
+    await updateLoanStatusIfCompleted(loan_id);
 
     return res.status(200).json({ success: true });
   } catch (err) {

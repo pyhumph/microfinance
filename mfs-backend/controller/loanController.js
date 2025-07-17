@@ -160,7 +160,7 @@ export const getLoans = async (req, res) => {
           },
         });
         return { ...loan.toJSON(), amount_paid: amount_paid || 0 };
-      })
+      }),
     );
     res.json({
       success: true,
@@ -259,6 +259,8 @@ export const getRepaymentSchedule = async (req, res) => {
             ? parseFloat(s.remaining_balance)
             : null,
         status: deriveRepaymentStatus(s),
+        payment_type: s.payment_type,
+        paid_date: s.paid_date,
       };
     });
     res.json({
@@ -344,3 +346,18 @@ export const deleteLoan = async (req, res) => {
     });
   }
 };
+
+// Utility function to check and update loan status
+async function updateLoanStatusIfCompleted(loan_id) {
+  // Count the number of repayment_schedules for this loan with status 'paid'
+  const paidCount = await RepaymentSchedule.count({
+    where: { loan_id, status: "paid" },
+  });
+  if (paidCount === 20) {
+    // All 20 weeks are paid, update loan status to 'completed'
+    await Loan.update({ status: "completed" }, { where: { loan_id } });
+  }
+}
+
+// Export the utility for use in repaymentController
+export { updateLoanStatusIfCompleted };

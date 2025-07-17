@@ -28,6 +28,8 @@ interface RepaymentRow {
   amount_paid: number;
   remaining_amount: number;
   status: string;
+  payment_type?: string;
+  paid_date?: string;
 }
 
 export default function LoanDetailsPage() {
@@ -183,6 +185,12 @@ export default function LoanDetailsPage() {
                       Remaining Amount
                     </TableHead>
                     <TableHead className="font-semibold text-gray-700">
+                      Payment Type
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-700">
+                      Paid Time (EAT)
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-700">
                       Status
                     </TableHead>
                   </TableRow>
@@ -212,6 +220,14 @@ export default function LoanDetailsPage() {
                         </TableCell>
                         <TableCell className="text-center">
                           {remaining != null ? formatCurrency(remaining) : ""}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {row.payment_type || "-"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {row.paid_date
+                            ? new Date(row.paid_date).toLocaleString("en-GB", { timeZone: "Africa/Nairobi" })
+                            : "-"}
                         </TableCell>
                         <TableCell className="text-center">
                           {getStatusBadge(row.status)}
