@@ -79,22 +79,24 @@ export default (sequelize, DataTypes) => {
             });
             let nextNumber = 1;
             if (lastLoan?.loan_id) {
-              const lastNumber = parseInt(
-                lastLoan.loan_id.replace("LID", ""),
-              );
+              const lastNumber = parseInt(lastLoan.loan_id.replace("LID", ""));
               if (!isNaN(lastNumber)) {
                 nextNumber = lastNumber + 1;
               }
             }
             loan.loan_id = `LID${nextNumber.toString().padStart(4, "0")}`;
           }
-          
+
           // Calculate total repayment if not provided
-          if (loan.principal_amount && loan.interest_rate && !loan.total_repayment) {
+          if (
+            loan.principal_amount &&
+            loan.interest_rate &&
+            !loan.total_repayment
+          ) {
             const interest = loan.principal_amount * (loan.interest_rate / 100);
             loan.total_repayment = loan.principal_amount + interest;
           }
-          
+
           // Calculate processing fee if not provided
           if (loan.principal_amount && !loan.processing_fee) {
             loan.processing_fee = loan.principal_amount * 0.07;
@@ -130,4 +132,5 @@ export default (sequelize, DataTypes) => {
   };
 
   return Loan;
-}; 
+};
+

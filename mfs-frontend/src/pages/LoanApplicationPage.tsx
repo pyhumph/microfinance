@@ -66,7 +66,7 @@ export default function LoanApplicationPage() {
     member_name: "",
     member_phone: "",
     principal_amount: 0,
-    interest_rate: 17.5,
+    interest_rate: 26,
     loan_purpose: "",
     issued_date: new Date().toISOString().split("T")[0],
     issued_by: "",

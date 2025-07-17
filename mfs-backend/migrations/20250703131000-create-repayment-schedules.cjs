@@ -30,7 +30,7 @@ module.exports = {
       },
       amount_paid: {
         type: Sequelize.DECIMAL(10, 2),
-        allowNull: false,
+        allowNull: true,
         defaultValue: 0,
       },
       paid_amount: {
@@ -40,7 +40,7 @@ module.exports = {
       },
       remaining_balance: {
         type: Sequelize.DECIMAL(10, 2),
-        allowNull: false,
+        allowNull: true,
       },
       total_amount: {
         type: Sequelize.DECIMAL(10, 2),
@@ -87,4 +87,3 @@ module.exports = {
     await queryInterface.dropTable("repayment_schedule");
   },
 };
-

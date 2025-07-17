@@ -62,7 +62,9 @@ export const collect = async (req, res) => {
     }
     if (amount_paid == null || parseFloat(amount_paid) <= 0) {
       await t.rollback();
-      return res.status(400).json({ error: "Payment amount must be greater than 0" });
+      return res
+        .status(400)
+        .json({ error: "Payment amount must be greater than 0" });
     }
     if (parseFloat(amount_paid) < totalDue) {
       await t.rollback();
@@ -70,37 +72,64 @@ export const collect = async (req, res) => {
         .status(400)
         .json({ error: "Amount paid is less than required" });
     }
+
     // Update repayment schedule
     for (const week of weeksToPay) {
       await week.update(
         {
           status: "paid",
-          paid_amount: week.weekly_due,
+          paid_amount: amount_paid,
+          amount_paid: amount_paid,
+          remaining_balance: null,
           paid_date: new Date(),
           payment_type,
         },
         { transaction: t },
       );
     }
-    // Update remaining_balance for all subsequent weeks
+
+    // Fetch all weeks, ordered
     const allWeeks = await db.repayment_schedule.findAll({
       where: { loan_id },
       order: [["week_no", "ASC"]],
       transaction: t,
     });
-    let runningBalance = 0;
+
+    // Recalculate running balance
+    let runningBalance = parseFloat(allWeeks[0].total_amount);
     for (let i = 0; i < allWeeks.length; i++) {
       if (allWeeks[i].status === "paid") {
-        runningBalance += parseFloat(allWeeks[i].weekly_due || allWeeks[i].paid_amount || 0);
-        await allWeeks[i].update({ remaining_balance: Math.max(0, allWeeks[0].total_amount - runningBalance) }, { transaction: t });
-      } else {
-        await allWeeks[i].update({ remaining_balance: Math.max(0, allWeeks[0].total_amount - runningBalance) }, { transaction: t });
+        runningBalance -= parseFloat(
+          allWeeks[i].paid_amount || allWeeks[i].amount_paid || 0,
+        );
+        // For paid weeks, you can set remaining_balance to null or leave as is
+        await allWeeks[i].update(
+          { remaining_balance: null },
+          { transaction: t },
+        );
+      } else if (allWeeks[i].status === "pending") {
+        // Only the first pending week gets the running balance
+        await allWeeks[i].update(
+          { remaining_balance: runningBalance },
+          { transaction: t },
+        );
+        // All subsequent pending weeks get null
+        for (let j = i + 1; j < allWeeks.length; j++) {
+          await allWeeks[j].update(
+            { remaining_balance: null },
+            { transaction: t },
+          );
+        }
+        break;
       }
     }
     // If all weeks are paid or last week remaining_balance is 0, mark loan as completed
     const lastWeek = allWeeks[allWeeks.length - 1];
-    if (allWeeks.every(w => w.status === "paid") || (lastWeek && parseFloat(lastWeek.remaining_balance) === 0)) {
-      await loan.update({ status: "completed", completed_date: new Date() }, { transaction: t });
+    if (parseFloat(lastWeek.remaining_balance) === 0) {
+      await loan.update(
+        { status: "completed", completed_date: new Date() },
+        { transaction: t },
+      );
     }
     // Mark penalties as paid if penalty payment
     if (payment_type === "penalty") {
@@ -119,12 +148,14 @@ export const collect = async (req, res) => {
         week_start: weeksToPay[0].week_no,
         weeks_covered: weeksToPay.length,
         amount_paid,
+        remaining_balance: null,
         payment_type,
         collected_by,
       },
       { transaction: t },
     );
     await t.commit();
+
     return res.status(200).json({ success: true });
   } catch (err) {
     await t.rollback();
@@ -182,4 +213,3 @@ export const preview = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
-

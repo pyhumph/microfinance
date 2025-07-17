@@ -20,12 +20,12 @@ export default (sequelize, DataTypes) => {
       },
       amount_paid: {
         type: DataTypes.DECIMAL(10, 2),
-        allowNull: false,
+        allowNull: true,
         defaultValue: 0,
       },
       remaining_balance: {
         type: DataTypes.DECIMAL(10, 2),
-        allowNull: false,
+        allowNull: true,
       },
       total_amount: {
         type: DataTypes.DECIMAL(10, 2),
@@ -81,4 +81,5 @@ export default (sequelize, DataTypes) => {
   };
 
   return RepaymentSchedule;
-}; 
+};
+

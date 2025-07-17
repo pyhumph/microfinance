@@ -1,5 +1,5 @@
-import db from '../models/index.js';
-import { addWeeks, format } from 'date-fns';
+import db from "../models/index.js";
+import { addWeeks, format } from "date-fns";
 
 /**
  * Checks if a member has an active loan
@@ -10,7 +10,7 @@ export async function memberHasActiveLoan(memberId) {
   const activeLoan = await db.loan.findOne({
     where: {
       member_id: memberId,
-      status: 'active',
+      status: "active",
     },
   });
   return !!activeLoan;
@@ -22,30 +22,32 @@ export async function memberHasActiveLoan(memberId) {
  * @param {number} weeks - Number of weeks (default 20)
  * @returns {Array<object>} Repayment schedule
  */
+
 export function generateWeeklySchedule(loan, weeks = 20) {
   const schedule = [];
   const principal = parseFloat(loan.principal_amount);
   const interest = principal * (parseFloat(loan.interest_rate) / 100);
   const totalRepayment = principal + interest;
   const weeklyInstallment = parseFloat((totalRepayment / weeks).toFixed(2));
-  let remaining = totalRepayment;
+
   for (let i = 0; i < weeks; i++) {
-    const dueDate = addWeeks(new Date(loan.repayment_start_date), i);
     schedule.push({
       week_no: i + 1,
-      repayment_date: format(dueDate, 'yyyy-MM-dd'),
-      amount_paid: 0,
-      remaining_balance: parseFloat(remaining.toFixed(2)),
+      repayment_date: format(
+        addWeeks(new Date(loan.repayment_start_date), i),
+        "yyyy-MM-dd",
+      ),
+      amount_paid: null, // or 0 if you want, but null/empty is best for blank cell
+      remaining_balance: i === 0 ? totalRepayment : null, // Only first week gets the total
       total_amount: totalRepayment,
-      status: 'pending',
+      status: "pending",
       payment_date: null,
       collector_id: null,
       collector_name: null,
-      paid_amount: 0,
+      paid_amount: null,
       paid_date: null,
       payment_type: null,
     });
-    remaining -= weeklyInstallment;
   }
   return schedule;
 }
@@ -56,9 +58,10 @@ export function generateWeeklySchedule(loan, weeks = 20) {
  * @returns {string} status
  */
 export function deriveRepaymentStatus(row) {
-  const today = new Date().toISOString().split('T')[0];
-  if (row.paid_date) return 'paid';
-  if (row.repayment_date === today) return 'due';
-  if (row.repayment_date < today) return 'overdue';
-  return 'pending';
-} 
+  const today = new Date().toISOString().split("T")[0];
+  if (row.paid_date) return "paid";
+  if (row.repayment_date === today) return "due";
+  if (row.repayment_date < today) return "overdue";
+  return "pending";
+}
+
