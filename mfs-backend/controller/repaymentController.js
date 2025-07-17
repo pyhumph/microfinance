@@ -80,7 +80,6 @@ export const collect = async (req, res) => {
           status: "paid",
           paid_amount: amount_paid,
           amount_paid: amount_paid,
-          remaining_balance: null,
           paid_date: new Date(),
           payment_type,
         },
@@ -98,29 +97,19 @@ export const collect = async (req, res) => {
     // Recalculate running balance
     let runningBalance = parseFloat(allWeeks[0].total_amount);
     for (let i = 0; i < allWeeks.length; i++) {
-      if (allWeeks[i].status === "paid") {
-        runningBalance -= parseFloat(
-          allWeeks[i].paid_amount || allWeeks[i].amount_paid || 0,
-        );
-        // For paid weeks, you can set remaining_balance to null or leave as is
-        await allWeeks[i].update(
-          { remaining_balance: null },
-          { transaction: t },
-        );
-      } else if (allWeeks[i].status === "pending") {
-        // Only the first pending week gets the running balance
-        await allWeeks[i].update(
+      const week = allWeeks[i];
+      const paid = parseFloat(week.paid_amount || week.amount_paid || 0);
+
+      if (week.status === "paid") {
+        runningBalance -= paid;
+        // For paid weeks, keep their original remaining_balance (don't update)
+      } else if (week.status === "pending") {
+        // Only update the next pending week's remaining_balance
+        await week.update(
           { remaining_balance: runningBalance },
           { transaction: t },
         );
-        // All subsequent pending weeks get null
-        for (let j = i + 1; j < allWeeks.length; j++) {
-          await allWeeks[j].update(
-            { remaining_balance: null },
-            { transaction: t },
-          );
-        }
-        break;
+        break; // Only update the first pending week
       }
     }
     // If all weeks are paid or last week remaining_balance is 0, mark loan as completed
