@@ -188,28 +188,37 @@ export default function LoanDetailsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {schedule.map((row) => (
-                    <TableRow key={row.week_number}>
-                      <TableCell className="text-center">
-                        {row.week_number}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {formatDate(row.due_date)}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {formatCurrency(row.amount_due)}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {formatCurrency(row.amount_paid)}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {formatCurrency(row.remaining_amount)}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {getStatusBadge(row.status)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {schedule.map((row) => {
+                    // Use paid_amount if available, else amount_paid
+                    const paid =
+                      row.amount_paid != null ? Number(row.amount_paid) : null;
+                    const remaining =
+                      row.remaining_amount != null
+                        ? Number(row.remaining_amount)
+                        : null;
+                    return (
+                      <TableRow key={row.week_number}>
+                        <TableCell className="text-center">
+                          {row.week_number}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {formatDate(row.due_date)}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {formatCurrency(row.amount_due)}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {paid != null ? formatCurrency(paid) : "-"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {remaining != null ? formatCurrency(remaining) : ""}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {getStatusBadge(row.status)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>

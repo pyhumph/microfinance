@@ -4,12 +4,6 @@ import Layout from "../components/common/Layout";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../components/ui/Card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -18,27 +12,13 @@ import {
   TableRow,
 } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
-import { Search, Eye, Download, ExternalLink } from "lucide-react";
+import { Search, Eye, DollarSign, FileText, Filter, RefreshCw, BarChart3, CheckCircle, Clock } from "lucide-react";
 import StatusBadge from "../components/shared/StatusBadge";
 import {
   getLoans,
   getLoanDetails,
   getRepaymentSchedule,
 } from "../components/api/loanApi";
-import {
-  CreditCard,
-  User,
-  TrendingUp,
-  DollarSign,
-  Calendar,
-  FileText,
-  Filter,
-  RefreshCw,
-  BarChart3,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-} from "lucide-react";
 
 interface Loan {
   loan_id: string;
@@ -60,6 +40,8 @@ interface RepaymentSchedule {
   status: string;
   paid_amount: number;
   paid_date: string | null;
+  amount_paid?: number; // allow for backend data
+  remaining_balance?: number; // allow for backend data
 }
 
 interface RepaymentScheduleDrawerProps {
@@ -83,6 +65,9 @@ function RepaymentScheduleDrawer({
   schedule,
 }: RepaymentScheduleDrawerProps) {
   if (!isOpen || !loan) return null;
+
+  // Log the schedule prop for debugging
+  console.log('RepaymentScheduleDrawer schedule:', schedule);
 
   // Ensure we always show 20 weeks, even if schedule is missing or incomplete
   const fullSchedule = Array.from({ length: 20 }, (_, i) => {
@@ -145,7 +130,7 @@ function RepaymentScheduleDrawer({
             </div>
             <div className="p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-xl border border-orange-200">
               <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className="h-4 w-4 text-orange-600" />
+                <BarChart3 className="h-4 w-4 text-orange-600" />
                 <div className="text-sm text-orange-600 font-medium">
                   Progress
                 </div>
@@ -233,52 +218,26 @@ function RepaymentScheduleDrawer({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {fullSchedule.map((item, idx) => {
-                  // Status logic
-                  let status = item.status;
-                  if (item.paid_amount > 0) {
-                    status = "paid";
-                  } else if (item.due_date) {
-                    const dueDate = new Date(item.due_date);
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    if (dueDate < today) {
-                      status = "overdue";
-                    } else {
-                      status = "pending";
-                    }
-                  }
-                  // Remaining amount logic: TOL for first week
-                  let remaining = idx === 0 ? formatCurrency(loan.total_repayment) : "-";
-                  if (idx > 0 && fullSchedule[idx - 1].paid_amount > 0) {
-                    remaining = formatCurrency(
-                      (loan.total_repayment || 0) -
-                        fullSchedule
-                          .slice(0, idx + 1)
-                          .reduce((sum, s) => sum + (s.paid_amount || 0), 0),
-                    );
-                  }
-                  return (
-                    <TableRow key={item.week_no} className="hover:bg-gray-50">
-                      <TableCell className="font-medium">
-                        {item.week_no}
-                      </TableCell>
-                      <TableCell>
-                        {item.due_date ? new Date(item.due_date).toLocaleDateString() : '-'}
-                      </TableCell>
-                      <TableCell className="font-semibold">
-                        {formatCurrency(item.weekly_due)}
-                      </TableCell>
-                      <TableCell>
-                        {item.paid_amount > 0 ? formatCurrency(item.paid_amount) : '-'}
-                      </TableCell>
-                      <TableCell>{remaining}</TableCell>
-                      <TableCell>
-                        <StatusBadge status={status} />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                {fullSchedule.map((item) => (
+                  <TableRow key={item.week_no} className="hover:bg-gray-50">
+                    <TableCell className="font-medium">
+                      {item.week_no}
+                    </TableCell>
+                    <TableCell>
+                      {item.due_date ? new Date(item.due_date).toLocaleDateString() : '-'}
+                    </TableCell>
+                    <TableCell className="font-semibold">
+                      {formatCurrency(item.weekly_due)}
+                    </TableCell>
+                    <TableCell>
+                      {item.amount_paid != null ? formatCurrency(Number(item.amount_paid)) : '-'}
+                    </TableCell>
+                    <TableCell>{item.remaining_amount != null ? formatCurrency(Number(item.remaining_amount)) : ''}</TableCell>
+                    <TableCell>
+                      <StatusBadge status={item.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </div>
@@ -446,7 +405,7 @@ export default function LoanRecordsPage() {
             <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg">
-                  <CreditCard className="h-6 w-6 text-white" />
+                  {/* <CreditCard className="h-6 w-6 text-white" /> */}
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Total Loans</p>
@@ -459,7 +418,7 @@ export default function LoanRecordsPage() {
             <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg">
-                  <CheckCircle className="h-6 w-6 text-white" />
+                  {/* <CheckCircle className="h-6 w-6 text-white" /> */}
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Active Loans</p>
@@ -472,7 +431,7 @@ export default function LoanRecordsPage() {
             <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg">
-                  <DollarSign className="h-6 w-6 text-white" />
+                  {/* <DollarSign className="h-6 w-6 text-white" /> */}
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Total Amount</p>
@@ -485,7 +444,7 @@ export default function LoanRecordsPage() {
             <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-gradient-to-r from-orange-600 to-red-600 rounded-lg">
-                  <TrendingUp className="h-6 w-6 text-white" />
+                  {/* <TrendingUp className="h-6 w-6 text-white" /> */}
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Total Paid</p>
@@ -505,7 +464,6 @@ export default function LoanRecordsPage() {
                 Filters
               </h3>
             </div>
-            <CardContent className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -557,7 +515,6 @@ export default function LoanRecordsPage() {
                   </Button>
                 </div>
               </div>
-            </CardContent>
           </div>
 
           {/* Loans Table */}
@@ -568,7 +525,6 @@ export default function LoanRecordsPage() {
                 Loan Records ({filteredLoans.length})
               </h3>
             </div>
-            <CardContent className="p-6">
               {isLoading ? (
                 <div className="text-center py-12">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
@@ -710,7 +666,6 @@ export default function LoanRecordsPage() {
                   </p>
                 </div>
               )}
-            </CardContent>
           </div>
         </div>
 
