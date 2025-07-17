@@ -1,5 +1,6 @@
 import db from "../models/index.js";
 import { Op } from "sequelize";
+import { DateTime } from "luxon";
 
 const Payment = db.repayment;
 const Loan = db.loan;
@@ -42,7 +43,7 @@ export const recordPayment = async (req, res) => {
       // Update existing payment
       await existingPayment.update({
         amount_paid,
-        payment_date: payment_date || new Date().toISOString().split("T")[0],
+        payment_date: payment_date || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
         collector_id,
         collector_name,
         status: "paid",
@@ -53,7 +54,7 @@ export const recordPayment = async (req, res) => {
         loan_id,
         week_number,
         amount_paid,
-        payment_date: payment_date || new Date().toISOString().split("T")[0],
+        payment_date: payment_date || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
         collector_id,
         collector_name,
         status: "paid",
@@ -74,7 +75,7 @@ export const recordPayment = async (req, res) => {
         loan_id,
         week_number,
         amount_paid,
-        payment_date: payment_date || new Date().toISOString().split("T")[0],
+        payment_date: payment_date || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
         collector_name,
       },
     });

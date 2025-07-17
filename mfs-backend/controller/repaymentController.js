@@ -1,5 +1,6 @@
 import db from "../models/index.js";
 import { Sequelize } from "sequelize";
+import { DateTime } from "luxon";
 
 // Helper: get pending weeks for a loan
 async function getPendingWeeks(loan_id) {
@@ -80,7 +81,7 @@ export const collect = async (req, res) => {
           status: "paid",
           paid_amount: amount_paid,
           amount_paid: amount_paid,
-          paid_date: new Date(),
+          paid_date: DateTime.utc().setZone("Africa/Nairobi").toJSDate(),
           payment_type,
         },
         { transaction: t },
@@ -116,14 +117,20 @@ export const collect = async (req, res) => {
     const lastWeek = allWeeks[allWeeks.length - 1];
     if (parseFloat(lastWeek.remaining_balance) === 0) {
       await loan.update(
-        { status: "completed", completed_date: new Date() },
+        {
+          status: "completed",
+          completed_date: DateTime.utc().setZone("Africa/Nairobi").toJSDate(),
+        },
         { transaction: t },
       );
     }
     // Mark penalties as paid if penalty payment
     if (payment_type === "penalty") {
       await db.penalty.update(
-        { paid: true, paid_date: new Date() },
+        {
+          paid: true,
+          paid_date: DateTime.utc().setZone("Africa/Nairobi").toJSDate(),
+        },
         {
           where: { loan_id, paid: false },
           transaction: t,

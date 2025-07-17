@@ -12,13 +12,19 @@ import {
   TableRow,
 } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
-import { Search, Eye, DollarSign, FileText, Filter, RefreshCw, BarChart3, CheckCircle, Clock } from "lucide-react";
-import StatusBadge from "../components/shared/StatusBadge";
 import {
-  getLoans,
-  getLoanDetails,
-  getRepaymentSchedule,
-} from "../components/api/loanApi";
+  Search,
+  Eye,
+  DollarSign,
+  FileText,
+  Filter,
+  RefreshCw,
+  BarChart3,
+  CheckCircle,
+  Clock,
+} from "lucide-react";
+import StatusBadge from "../components/shared/StatusBadge";
+import { getLoans } from "../components/api/loanApi";
 
 interface Loan {
   loan_id: string;
@@ -67,18 +73,20 @@ function RepaymentScheduleDrawer({
   if (!isOpen || !loan) return null;
 
   // Log the schedule prop for debugging
-  console.log('RepaymentScheduleDrawer schedule:', schedule);
+  console.log("RepaymentScheduleDrawer schedule:", schedule);
 
   // Ensure we always show 20 weeks, even if schedule is missing or incomplete
   const fullSchedule = Array.from({ length: 20 }, (_, i) => {
-    return schedule[i] || {
-      week_no: i + 1,
-      due_date: '',
-      weekly_due: 0,
-      status: 'pending',
-      paid_amount: 0,
-      paid_date: null,
-    };
+    return (
+      schedule[i] || {
+        week_no: i + 1,
+        due_date: "",
+        weekly_due: 0,
+        status: "pending",
+        paid_amount: 0,
+        paid_date: null,
+      }
+    );
   });
 
   return (
@@ -224,15 +232,23 @@ function RepaymentScheduleDrawer({
                       {item.week_no}
                     </TableCell>
                     <TableCell>
-                      {item.due_date ? new Date(item.due_date).toLocaleDateString() : '-'}
+                      {item.due_date
+                        ? new Date(item.due_date).toLocaleDateString()
+                        : "-"}
                     </TableCell>
                     <TableCell className="font-semibold">
                       {formatCurrency(item.weekly_due)}
                     </TableCell>
                     <TableCell>
-                      {item.amount_paid != null ? formatCurrency(Number(item.amount_paid)) : '-'}
+                      {item.amount_paid != null
+                        ? formatCurrency(Number(item.amount_paid))
+                        : "-"}
                     </TableCell>
-                    <TableCell>{item.remaining_amount != null ? formatCurrency(Number(item.remaining_amount)) : ''}</TableCell>
+                    <TableCell>
+                      {item.remaining_balance != null
+                        ? formatCurrency(Number(item.remaining_balance))
+                        : ""}
+                    </TableCell>
                     <TableCell>
                       <StatusBadge status={item.status} />
                     </TableCell>
@@ -259,9 +275,6 @@ export default function LoanRecordsPage() {
     [],
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [allRepaymentSchedules, setAllRepaymentSchedules] = useState<
-    Record<string, RepaymentSchedule[]>
-  >({});
 
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
@@ -269,26 +282,6 @@ export default function LoanRecordsPage() {
   useEffect(() => {
     loadLoans();
   }, []);
-
-  // Load all repayment schedules for all loans
-  const loadAllRepaymentSchedules = async (loansList: Loan[]) => {
-    const schedules: Record<string, RepaymentSchedule[]> = {};
-    for (const loan of loansList) {
-      try {
-        const resp = await getRepaymentSchedule(loan.loan_id);
-        schedules[loan.loan_id] = resp.data || [];
-      } catch (e) {
-        schedules[loan.loan_id] = [];
-      }
-    }
-    setAllRepaymentSchedules(schedules);
-  };
-
-  useEffect(() => {
-    if (loans.length > 0) {
-      loadAllRepaymentSchedules(loans);
-    }
-  }, [loans]);
 
   // Filter loans based on search and status
   useEffect(() => {
@@ -307,6 +300,7 @@ export default function LoanRecordsPage() {
       filtered = filtered.filter((loan) => loan.status === statusFilter);
     }
 
+    console.log("filtered:" + filtered);
     setFilteredLoans(filtered);
   }, [loans, searchTerm, statusFilter]);
 
@@ -314,7 +308,16 @@ export default function LoanRecordsPage() {
     try {
       setIsLoading(true);
       const response = await getLoans();
-      setLoans(response.data || []);
+      // Convert string fields to numbers
+      const loans = (response.data || []).map((loan: Loan) => ({
+        ...loan,
+        principal_amount: Number(loan.principal_amount),
+        interest_rate: Number(loan.interest_rate),
+        total_repayment: Number(loan.total_repayment),
+        amount_paid: Number(loan.amount_paid),
+        penalties: Number(loan.penalties),
+      }));
+      setLoans(loans);
     } catch (error) {
       console.error("Error loading loans:", error);
     } finally {
@@ -322,16 +325,7 @@ export default function LoanRecordsPage() {
     }
   };
 
-  const handleRowClick = async (loan: Loan) => {
-    try {
-      const response = await getLoanDetails(loan.loan_id);
-      setSelectedLoan(response.data); // Use full loan details from API
-      setSelectedSchedule(response.data.repayment_schedules || []);
-      setIsDrawerOpen(true);
-    } catch (error) {
-      console.error("Error loading loan details:", error);
-    }
-  };
+  // handleRowClick is not used, so remove it
 
   const closeDrawer = () => {
     setIsDrawerOpen(false);
@@ -363,17 +357,17 @@ export default function LoanRecordsPage() {
       (loan) => loan.status === "completed",
     ).length;
     const totalAmount = loans.reduce(
-      (sum, loan) => sum + loan.principal_amount,
+      (sum, loan) =>
+        sum +
+        loan.principal_amount +
+        (loan.principal_amount * loan.interest_rate) / 100,
       0,
     );
-    // Sum all paid_amounts from all repayment schedules
-    let totalPaid = 0;
-    Object.values(allRepaymentSchedules).forEach((schedules) => {
-      totalPaid += schedules.reduce(
-        (sum, sched) => sum + (sched.paid_amount || 0),
-        0,
-      );
-    });
+    // Sum all amount_paid from all loans
+    const totalPaid = loans.reduce(
+      (sum, loan) => sum + (loan.amount_paid || 0),
+      0,
+    );
     return { totalLoans, activeLoans, completedLoans, totalAmount, totalPaid };
   };
 
@@ -464,57 +458,57 @@ export default function LoanRecordsPage() {
                 Filters
               </h3>
             </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    <div className="flex items-center gap-2">
-                      <Search className="h-4 w-4 text-gray-500" />
-                      Search
-                    </div>
-                  </label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input
-                      placeholder="Search by loan ID, member name, or member ID..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10 border-gray-200 focus:border-purple-500 focus:ring-purple-500"
-                    />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <div className="flex items-center gap-2">
+                    <Search className="h-4 w-4 text-gray-500" />
+                    Search
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-gray-500" />
-                      Status
-                    </div>
-                  </label>
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:border-purple-500 focus:ring-purple-500"
-                  >
-                    <option value="">All Statuses</option>
-                    <option value="active">Active</option>
-                    <option value="completed">Completed</option>
-                    <option value="overdue">Overdue</option>
-                  </select>
-                </div>
-
-                <div className="flex items-end">
-                  <Button
-                    onClick={loadLoans}
-                    disabled={isLoading}
-                    className="bg-blue-600 hover:bg-blue-800 text-white px-6 py-3 rounded-xl flex items-center gap-2"
-                  >
-                    <RefreshCw
-                      className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
-                    />
-                    {isLoading ? "Loading..." : "Refresh"}
-                  </Button>
+                </label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
+                    placeholder="Search by loan ID, member name, or member ID..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 border-gray-200 focus:border-purple-500 focus:ring-purple-500"
+                  />
                 </div>
               </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-gray-500" />
+                    Status
+                  </div>
+                </label>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full p-3 border border-gray-200 rounded-lg focus:border-purple-500 focus:ring-purple-500"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="active">Active</option>
+                  <option value="completed">Completed</option>
+                  <option value="overdue">Overdue</option>
+                </select>
+              </div>
+
+              <div className="flex items-end">
+                <Button
+                  onClick={loadLoans}
+                  disabled={isLoading}
+                  className="bg-blue-600 hover:bg-blue-800 text-white px-6 py-3 rounded-xl flex items-center gap-2"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+                  />
+                  {isLoading ? "Loading..." : "Refresh"}
+                </Button>
+              </div>
+            </div>
           </div>
 
           {/* Loans Table */}
@@ -525,147 +519,147 @@ export default function LoanRecordsPage() {
                 Loan Records ({filteredLoans.length})
               </h3>
             </div>
-              {isLoading ? (
-                <div className="text-center py-12">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
-                  <p className="text-gray-500 mt-4">Loading loan records...</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
-                        <TableHead className="font-semibold text-gray-700">
-                          Loan ID
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          Member
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          Principal
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          Interest Rate
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          Amount Paid
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          TOL
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          Status
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          Penalties
-                        </TableHead>
-                        <TableHead className="font-semibold text-gray-700">
-                          Actions
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredLoans.map((loan) => (
-                        <TableRow
-                          key={loan.loan_id}
-                          className="hover:bg-gray-50 transition-colors"
-                          /* onClick={() => handleRowClick(loan)} */
-                        >
-                          <TableCell className="font-medium text-purple-600">
-                            {loan.loan_id}
-                          </TableCell>
-                          <TableCell>
-                            <div>
-                              <div className="font-medium text-gray-900">
-                                {loan.member_name}
-                              </div>
-                              <div className="text-sm text-gray-500">
-                                {loan.member_id}
-                              </div>
+            {isLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
+                <p className="text-gray-500 mt-4">Loading loan records...</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
+                      <TableHead className="font-semibold text-gray-700">
+                        Loan ID
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        Member
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        Principal
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        Interest Rate
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        Amount Paid
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        TOL
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        Status
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        Penalties
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-700">
+                        Actions
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredLoans.map((loan) => (
+                      <TableRow
+                        key={loan.loan_id}
+                        className="hover:bg-gray-50 transition-colors"
+                        /* onClick={() => handleRowClick(loan)} */
+                      >
+                        <TableCell className="font-medium text-purple-600">
+                          {loan.loan_id}
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium text-gray-900">
+                              {loan.member_name}
                             </div>
-                          </TableCell>
-                          <TableCell className="font-semibold">
-                            {formatCurrency(loan.principal_amount)}
-                          </TableCell>
-                          <TableCell>
-                            <span className="text-orange-600 font-medium">
-                              {loan.interest_rate}%
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <span className="text-green-600 font-semibold">
-                              {formatCurrency(loan.amount_paid)}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <span className="text-blue-600 font-semibold">
-                              {formatCurrency(loan.total_repayment || 0)}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              className={`${getStatusColor(loan.status)} border`}
-                            >
-                              {loan.status}
+                            <div className="text-sm text-gray-500">
+                              {loan.member_id}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-semibold">
+                          {formatCurrency(loan.principal_amount)}
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-orange-600 font-medium">
+                            {loan.interest_rate}%
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-green-600 font-semibold">
+                            {formatCurrency(loan.amount_paid)}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-blue-600 font-semibold">
+                            {formatCurrency(loan.total_repayment)}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            className={`${getStatusColor(loan.status)} border`}
+                          >
+                            {loan.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {loan.penalties > 0 ? (
+                            <Badge variant="destructive" className="border">
+                              {formatCurrency(loan.penalties)}
                             </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {loan.penalties > 0 ? (
-                              <Badge variant="destructive" className="border">
-                                {formatCurrency(loan.penalties)}
-                              </Badge>
-                            ) : (
-                              <span className="text-gray-500">-</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              {/* <Button */}
-                              {/*   variant="ghost" */}
-                              {/*   size="sm" */}
-                              {/*   onClick={(e) => { */}
-                              {/*     e.stopPropagation(); */}
-                              {/*     handleRowClick(loan); */}
-                              {/*   }} */}
-                              {/*   className="cursor-pointer hover:bg-purple-50 text-purple-600" */}
-                              {/*   title="Quick View" */}
-                              {/* > */}
-                              {/*   <Eye className="h-4 w-4" /> */}
-                              {/* </Button> */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleViewDetails(loan.loan_id);
-                                }}
-                                className="cursor-pointer hover:bg-green-50 text-green-600"
-                                title="View Full Details"
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
+                          ) : (
+                            <span className="text-gray-500">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            {/* <Button */}
+                            {/*   variant="ghost" */}
+                            {/*   size="sm" */}
+                            {/*   onClick={(e) => { */}
+                            {/*     e.stopPropagation(); */}
+                            {/*     handleRowClick(loan); */}
+                            {/*   }} */}
+                            {/*   className="cursor-pointer hover:bg-purple-50 text-purple-600" */}
+                            {/*   title="Quick View" */}
+                            {/* > */}
+                            {/*   <Eye className="h-4 w-4" /> */}
+                            {/* </Button> */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleViewDetails(loan.loan_id);
+                              }}
+                              className="cursor-pointer hover:bg-green-50 text-green-600"
+                              title="View Full Details"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
 
-              {!isLoading && filteredLoans.length === 0 && (
-                <div className="text-center py-12">
-                  <div className="text-gray-400 mb-4">
-                    <FileText className="h-16 w-16 mx-auto" />
-                  </div>
-                  <p className="text-gray-500 text-lg">
-                    No loans found matching your criteria
-                  </p>
-                  <p className="text-gray-400">
-                    Try adjusting your search or filters
-                  </p>
+            {!isLoading && filteredLoans.length === 0 && (
+              <div className="text-center py-12">
+                <div className="text-gray-400 mb-4">
+                  <FileText className="h-16 w-16 mx-auto" />
                 </div>
-              )}
+                <p className="text-gray-500 text-lg">
+                  No loans found matching your criteria
+                </p>
+                <p className="text-gray-400">
+                  Try adjusting your search or filters
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

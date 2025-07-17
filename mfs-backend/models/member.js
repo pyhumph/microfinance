@@ -1,3 +1,5 @@
+import { DateTime } from "luxon";
+
 export default (sequelize, DataTypes) => {
   const Member = sequelize.define(
     "member",
@@ -65,7 +67,7 @@ export default (sequelize, DataTypes) => {
           
           // Set registration date if not provided
           if (!member.registrationDate) {
-            member.registrationDate = new Date().toISOString().split("T")[0];
+            member.registrationDate = DateTime.utc().setZone("Africa/Nairobi").toISODate();
           }
         },
       },

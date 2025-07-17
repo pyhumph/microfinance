@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
+import { DateTime } from "luxon";
 
 const User = db.user;
 
@@ -165,7 +166,7 @@ export const verifyEmailCode = async (req, res) => {
     const codeMatch = await bcrypt.compare(code, payload.codeHash);
     if (!codeMatch) {
       verifyAttempts[email].attempts += 1;
-      verifyAttempts[email].lastAttempt = new Date();
+      verifyAttempts[email].lastAttempt = DateTime.utc().setZone("Africa/Nairobi").toJSDate();
       return res.status(401).json({ message: "Wrong code. Try again or resend verification code." });
     }
     // Check if user exists
@@ -202,7 +203,7 @@ export const resendCode = async (req, res) => {
       return res.status(409).json({ message: "User already verified. Please log in." });
     }
     // Cooldown: 2 minutes per email
-    const now = Date.now();
+    const now = DateTime.utc().setZone("Africa/Nairobi").toMillis();
     const lastSent = resendCooldowns[email] || 0;
     const cooldown = 2 * 60 * 1000; // 2 minutes
     if (now - lastSent < cooldown) {

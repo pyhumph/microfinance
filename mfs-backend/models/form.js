@@ -1,3 +1,5 @@
+import { DateTime } from "luxon";
+
 export default (sequelize, DataTypes) => {
   const Form = sequelize.define(
     "form",
@@ -86,7 +88,7 @@ export default (sequelize, DataTypes) => {
         beforeUpdate: async (form) => {
           // Update status_date when status changes
           if (form.changed('status')) {
-            const today = new Date().toISOString().split('T')[0];
+            const today = DateTime.utc().setZone("Africa/Nairobi").toISODate();
             
             switch (form.status) {
               case 'approved':

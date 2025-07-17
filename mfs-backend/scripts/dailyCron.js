@@ -1,8 +1,9 @@
 import db from '../models/index.js';
 import { Op } from 'sequelize';
+import { DateTime } from "luxon";
 
 async function runDailyOverdueAndPenaltyJob() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = DateTime.utc().setZone("Africa/Nairobi").toISODate();
   // 1. Find all active loans
   const loans = await db.loan.findAll({ where: { status: 'active' } });
   for (const loan of loans) {

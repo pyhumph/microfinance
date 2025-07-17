@@ -1,5 +1,6 @@
 import models from "../models/index.js";
 import { Op } from "sequelize";
+import { DateTime } from "luxon";
 const Loan = models.loan;
 const RepaymentSchedule = models.repayment_schedule;
 
@@ -135,7 +136,7 @@ export const createMember = async (req, res) => {
       phone,
       address,
       status: status || "active",
-      registrationDate: registrationDate || new Date().toISOString().split("T")[0],
+      registrationDate: registrationDate || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
       groupId,
     });
 

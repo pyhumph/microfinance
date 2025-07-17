@@ -1,5 +1,6 @@
 import models from "../models/index.js";
 import { Op } from "sequelize";
+import { DateTime } from "luxon";
 
 export const getAllForms = async (req, res) => {
   try {
@@ -56,7 +57,7 @@ export const createForm = async (req, res) => {
       form_price,
       reason,
       issued_by: issued_by || "System",
-      date_issued: date_issued || new Date().toISOString().split("T")[0],
+      date_issued: date_issued || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
     });
 
     res.status(201).json({

@@ -1,5 +1,6 @@
 import db from "../models/index.js";
 import { addWeeks, format } from "date-fns";
+import { DateTime } from "luxon";
 
 /**
  * Checks if a member has an active loan
@@ -34,7 +35,7 @@ export function generateWeeklySchedule(loan, weeks = 20) {
     schedule.push({
       week_no: i + 1,
       repayment_date: format(
-        addWeeks(new Date(loan.repayment_start_date), i),
+        addWeeks(DateTime.fromISO(loan.repayment_start_date, { zone: "Africa/Nairobi" }).toJSDate(), i),
         "yyyy-MM-dd",
       ),
       amount_paid: null, // or 0 if you want, but null/empty is best for blank cell
@@ -58,7 +59,7 @@ export function generateWeeklySchedule(loan, weeks = 20) {
  * @returns {string} status
  */
 export function deriveRepaymentStatus(row) {
-  const today = new Date().toISOString().split("T")[0];
+  const today = DateTime.utc().setZone("Africa/Nairobi").toISODate();
   if (row.paid_date) return "paid";
   if (row.repayment_date === today) return "due";
   if (row.repayment_date < today) return "overdue";

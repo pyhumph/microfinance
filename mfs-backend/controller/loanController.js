@@ -146,23 +146,22 @@ export const getLoans = async (req, res) => {
           as: "member",
           attributes: ["member_id", "name", "phone"],
         },
-        {
-          model: db.repayment_schedule,
-          as: "repayment_schedules",
-          attributes: ["paid_amount"],
-        },
       ],
       order: [["createdAt", "DESC"]],
     });
-    // Calculate total paid for each loan
-    const loansWithPaid = loans.map((loan) => {
-      const schedules = loan.repayment_schedules || [];
-      const amount_paid = schedules.reduce(
-        (sum, s) => sum + parseFloat(s.paid_amount || 0),
-        0,
-      );
-      return { ...loan.toJSON(), amount_paid };
-    });
+    // For each loan, fetch the sum of paid_amount from repayment_schedules
+    const loansWithPaid = await Promise.all(
+      loans.map(async (loan) => {
+        // Sum paid_amount for this loan
+        const amount_paid = await RepaymentSchedule.sum("paid_amount", {
+          where: {
+            loan_id: loan.loan_id,
+            paid_amount: { [Op.not]: null },
+          },
+        });
+        return { ...loan.toJSON(), amount_paid: amount_paid || 0 };
+      })
+    );
     res.json({
       success: true,
       data: loansWithPaid,
@@ -224,13 +223,16 @@ export const getLoanById = async (req, res) => {
 export const getRepaymentSchedule = async (req, res) => {
   try {
     const { loan_id } = req.params;
-    console.log('[getRepaymentSchedule] loan_id:', loan_id);
+    console.log("[getRepaymentSchedule] loan_id:", loan_id);
     const schedules = await RepaymentSchedule.findAll({
       where: { loan_id },
       order: [["week_no", "ASC"]],
     });
     if (schedules.length > 0) {
-      console.log('[getRepaymentSchedule] first schedule:', schedules[0].toJSON());
+      console.log(
+        "[getRepaymentSchedule] first schedule:",
+        schedules[0].toJSON(),
+      );
     }
     if (schedules.length === 0) {
       return res.status(404).json({
@@ -240,7 +242,8 @@ export const getRepaymentSchedule = async (req, res) => {
     }
     // Compute amount_due as total_amount / 20 (or weeks)
     const weeks = schedules.length;
-    const amount_due = weeks > 0 ? parseFloat(schedules[0].total_amount) / weeks : 0;
+    const amount_due =
+      weeks > 0 ? parseFloat(schedules[0].total_amount) / weeks : 0;
     // Map fields for frontend, using amount_paid or paid_amount from schedule
     const data = schedules.map((s) => {
       let paid = s.amount_paid;
@@ -251,7 +254,10 @@ export const getRepaymentSchedule = async (req, res) => {
         due_date: s.repayment_date,
         amount_due: amount_due,
         amount_paid: paid,
-        remaining_amount: s.remaining_balance !== undefined && s.remaining_balance !== null ? parseFloat(s.remaining_balance) : null,
+        remaining_amount:
+          s.remaining_balance !== undefined && s.remaining_balance !== null
+            ? parseFloat(s.remaining_balance)
+            : null,
         status: deriveRepaymentStatus(s),
       };
     });
