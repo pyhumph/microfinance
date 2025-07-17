@@ -29,8 +29,13 @@ import {
 import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import CustomDatePicker from "../components/CustomDatePicker";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { User } from "../components/types";
+import { getMembers } from "../components/api/memberApi";
+import { getGroups } from "../components/api/groupApi";
+import { fetchLoans, getRepaymentSchedule } from "../components/api/loanApi";
+import { fetchLoanStatements } from "../components/api/lStatementApi";
+import { getForms } from "../components/api/formApi";
 
 const Dashboard = () => {
   const userRole = localStorage.getItem("userRole") || "admin";
@@ -41,142 +46,105 @@ const Dashboard = () => {
   const [paymentDateFilter, setPaymentDateFilter] = useState<Date | null>(null);
   const [showAllPayments, setShowAllPayments] = useState(false);
 
-  // Sample data for June and July (up to today)
-  const sampleRegistrations = [
-    {
-      id: 1,
-      name: "John Doe",
-      groupName: "Group A",
-      time: "2024-06-05T09:30:00",
-    },
-    {
-      id: 2,
-      name: "Jane Smith",
-      groupName: "Group B",
-      time: "2024-06-10T10:15:00",
-    },
-    {
-      id: 3,
-      name: "Michael Johnson",
-      groupName: "Group C",
-      time: "2024-06-15T11:20:00",
-    },
-    {
-      id: 4,
-      name: "Emily Davis",
-      groupName: "Group A",
-      time: "2024-06-20T14:45:00",
-    },
-    {
-      id: 5,
-      name: "Robert Wilson",
-      groupName: "Group D",
-      time: "2024-06-25T16:30:00",
-    },
-    {
-      id: 6,
-      name: "Sarah Brown",
-      groupName: "Group B",
-      time: "2024-07-01T09:15:00",
-    },
-    {
-      id: 7,
-      name: "David Taylor",
-      groupName: "Group C",
-      time: "2024-07-05T10:30:00",
-    },
-    {
-      id: 8,
-      name: "Jennifer Martinez",
-      groupName: "Group D",
-      time: "2024-07-10T13:45:00",
-    },
-    {
-      id: 9,
-      name: "Thomas Anderson",
-      groupName: "Group A",
-      time: "2024-07-15T15:20:00",
-    },
-    {
-      id: 10,
-      name: "Lisa Jackson",
-      groupName: "Group B",
-      time: "2024-07-20T11:10:00",
-    },
-  ];
+  // Real data state
+  const [members, setMembers] = useState<any[]>([]);
+  const [groups, setGroups] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [formFee, setFormFee] = useState(0);
+  const [processingFee, setProcessingFee] = useState(0);
+  const [interestFee, setInterestFee] = useState(0);
 
-  const samplePayments = [
-    {
-      id: 1,
-      member: "John Doe",
-      amount: 50000,
-      type: "normal",
-      time: "2024-06-05T09:45:00",
-    },
-    {
-      id: 2,
-      member: "Jane Smith",
-      amount: 75000,
-      type: "late",
-      time: "2024-06-10T10:20:00",
-    },
-    {
-      id: 3,
-      member: "Michael Johnson",
-      amount: 60000,
-      type: "normal",
-      time: "2024-06-15T11:30:00",
-    },
-    {
-      id: 4,
-      member: "Emily Davis",
-      amount: 45000,
-      type: "normal",
-      time: "2024-06-20T15:00:00",
-    },
-    {
-      id: 5,
-      member: "Robert Wilson",
-      amount: 80000,
-      type: "late",
-      time: "2024-06-25T16:45:00",
-    },
-    {
-      id: 6,
-      member: "Sarah Brown",
-      amount: 55000,
-      type: "normal",
-      time: "2024-07-01T09:30:00",
-    },
-    {
-      id: 7,
-      member: "David Taylor",
-      amount: 70000,
-      type: "normal",
-      time: "2024-07-05T10:45:00",
-    },
-    {
-      id: 8,
-      member: "Jennifer Martinez",
-      amount: 65000,
-      type: "normal",
-      time: "2024-07-10T14:00:00",
-    },
-    {
-      id: 9,
-      member: "Thomas Anderson",
-      amount: 90000,
-      type: "late",
-      time: "2024-07-15T15:30:00",
-    },
-    {
-      id: 10,
-      member: "Lisa Jackson",
-      amount: 50000,
-      type: "normal",
-      time: "2024-07-20T11:30:00",
-    },
-  ];
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const [membersRes, groupsRes, loansRes, formsRes] = await Promise.all([
+          getMembers(),
+          getGroups(),
+          fetchLoans(),
+          getForms(),
+        ]);
+        setMembers(membersRes);
+        setGroups(groupsRes);
+        // Fetch all repayments for all loans
+        let allPayments: any[] = [];
+        let totalProcessingFee = 0;
+        let totalInterestFee = 0;
+        for (const loan of loansRes) {
+          const schedule = await getRepaymentSchedule(loan.loan_id);
+          // Flatten all paid weeks as payment records
+          const paidWeeks = schedule
+            .filter((w: any) => w.status === "paid")
+            .map((w: any) => ({
+              member: loan.member_name,
+              amount: w.amount_paid,
+              type: w.payment_type || "normal",
+              time: w.paid_date,
+            }));
+          allPayments = allPayments.concat(paidWeeks);
+          // Processing fee and interest fee from each loan
+          totalProcessingFee += Number(loan.processing_fee || 0);
+          // Interest fee = (principal * interest_rate / 100)
+          totalInterestFee += Number(loan.principal_amount) * Number(loan.interest_rate) / 100;
+        }
+        setPayments(allPayments);
+        setProcessingFee(totalProcessingFee);
+        setInterestFee(totalInterestFee);
+        // Form fee income: sum of all form_price
+        const totalFormFee = formsRes.reduce((sum: number, f: any) => sum + Number(f.form_price || 0), 0);
+        setFormFee(totalFormFee);
+      } catch (err) {
+        setError("Failed to load dashboard data");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // Stats
+  const activeMembers = members.filter((m) => m.status === "active").length;
+  const totalGroups = groups.length;
+  // Daily/Weekly income
+  const today = new Date().toDateString();
+  const weekStart = new Date();
+  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  const dailyIncome = payments
+    .filter((p) => new Date(p.time).toDateString() === today)
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const weeklyIncome = payments
+    .filter((p) => new Date(p.time) >= weekStart)
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+  // New Registered Members (sort by registrationDate/createdAt desc)
+  const sortedMembers = [...members].sort((a, b) =>
+    new Date(b.createdAt || b.registrationDate).getTime() - new Date(a.createdAt || a.registrationDate).getTime()
+  );
+
+  // Payments Collected (already in payments)
+
+  // Loading/Error UI
+  if (loading) {
+    return (
+      <Layout userRole={userRole} user={user}>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-lg text-gray-600">Loading dashboard...</div>
+        </div>
+      </Layout>
+    );
+  }
+  if (error) {
+    return (
+      <Layout userRole={userRole} user={user}>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-lg text-red-600">{error}</div>
+        </div>
+      </Layout>
+    );
+  }
 
   const StatCard = ({ title, value, icon: Icon, color, bgColor }: any) => (
     <div className="bg-white overflow-hidden shadow rounded-lg">
@@ -253,28 +221,28 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
             title="Active Members"
-            value={81}
+            value={activeMembers}
             icon={Users}
             color="text-yellow-600"
             bgColor="bg-yellow-100"
           />
           <StatCard
             title="Total Groups"
-            value={25}
+            value={totalGroups}
             icon={CheckCircle}
             color="text-green-600"
             bgColor="bg-green-100"
           />
           <StatCard
             title="Daily Total Income"
-            value={545000}
+            value={dailyIncome}
             icon={TrendingUp}
             color="text-blue-600"
             bgColor="bg-blue-100"
           />
           <StatCard
             title="Weekly Total Income"
-            value={2684000}
+            value={weeklyIncome}
             icon={DollarSign}
             color="text-purple-600"
             bgColor="bg-purple-100"
@@ -289,7 +257,7 @@ const Dashboard = () => {
               Revenue Breakdown
             </h2>
             <div className="h-[400px] flex items-center justify-center">
-              <RevenueBreakdownPieChart />
+              <RevenueBreakdownPieChart formFee={formFee} processingFee={processingFee} interestFee={interestFee} />
             </div>
           </div>
 
@@ -346,29 +314,29 @@ const Dashboard = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sampleRegistrations
+                {sortedMembers
                   .filter(
                     (reg) =>
                       !regDateFilter ||
-                      new Date(reg.time).toDateString() ===
+                      new Date(reg.createdAt || reg.registrationDate).toDateString() ===
                         regDateFilter.toDateString()
                   )
                   .slice(0, showAllRegistrations ? undefined : 5)
                   .map((registration) => (
-                    <TableRow key={registration.id}>
+                    <TableRow key={registration.member_id || registration.id}>
                       <TableCell className="font-medium">
                         {registration.name}
                       </TableCell>
-                      <TableCell>{registration.groupName}</TableCell>
+                      <TableCell>{registration.group?.name || registration.groupName || "-"}</TableCell>
                       <TableCell>
-                        {new Date(registration.time).toLocaleString()}
+                        {new Date(registration.createdAt || registration.registrationDate).toLocaleString()}
                       </TableCell>
                     </TableRow>
                   ))}
-                {sampleRegistrations.filter(
+                {sortedMembers.filter(
                   (reg) =>
                     !regDateFilter ||
-                    new Date(reg.time).toDateString() ===
+                    new Date(reg.createdAt || reg.registrationDate).toDateString() ===
                       regDateFilter.toDateString()
                 ).length === 0 && (
                   <TableRow>
@@ -382,7 +350,7 @@ const Dashboard = () => {
                 )}
               </TableBody>
             </Table>
-            {sampleRegistrations.length > 5 && (
+            {sortedMembers.length > 5 && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -419,7 +387,7 @@ const Dashboard = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {samplePayments
+                {payments
                   .filter(
                     (payment) =>
                       !paymentDateFilter ||
@@ -427,12 +395,12 @@ const Dashboard = () => {
                         paymentDateFilter.toDateString()
                   )
                   .slice(0, showAllPayments ? undefined : 5)
-                  .map((payment) => (
-                    <TableRow key={payment.id}>
+                  .map((payment, idx) => (
+                    <TableRow key={idx}>
                       <TableCell className="font-medium">
                         {payment.member}
                       </TableCell>
-                      <TableCell>Tsh {payment.amount.toFixed(2)}</TableCell>
+                      <TableCell>Tsh {Number(payment.amount).toFixed(2)}</TableCell>
                       <TableCell>
                         <Badge
                           variant={
@@ -443,11 +411,11 @@ const Dashboard = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {new Date(payment.time).toLocaleString()}
+                        {payment.time ? new Date(payment.time).toLocaleString() : "-"}
                       </TableCell>
                     </TableRow>
                   ))}
-                {samplePayments.filter(
+                {payments.filter(
                   (payment) =>
                     !paymentDateFilter ||
                     new Date(payment.time).toDateString() ===
@@ -464,7 +432,7 @@ const Dashboard = () => {
                 )}
               </TableBody>
             </Table>
-            {samplePayments.length > 5 && (
+            {payments.length > 5 && (
               <Button
                 variant="ghost"
                 size="sm"
