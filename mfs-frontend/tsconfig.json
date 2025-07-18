@@ -5,6 +5,8 @@
     { "path": "./tsconfig.node.json" }
   ],
   "compilerOptions": {
-    "types": ["@emotion/react/types"]
+    "types": ["@emotion/react/types"],
+    "skipLibCheck": true,
+    "noEmitOnError": false
   }
 }

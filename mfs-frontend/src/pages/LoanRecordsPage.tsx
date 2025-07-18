@@ -381,8 +381,8 @@ export default function LoanRecordsPage() {
     // Sum all amount_paid from all loans
     const totalPaid = loans.reduce(
       (sum, loan) => sum + (loan.amount_paid || 0),
-      0,
-    );
+        0,
+      );
     return { totalLoans, activeLoans, completedLoans, totalAmount, totalPaid };
   };
 

@@ -128,43 +128,46 @@ function validateNormalPayment(
 // Helper: Validate double payment
 function validateDoublePayment(
   loan: Loan | null,
+  selectedWeeks: number[],
   amount: number,
   collectionDate: string,
 ): { valid: boolean; error?: string } {
   if (!loan) return { valid: false, error: "No loan selected." };
-  const unpaid = loan.repayment_schedules.filter((s) => s.status === "pending");
-  if (unpaid.length < 2) {
+  if (selectedWeeks.length < 2) {
     return {
       valid: false,
-      error: "Not enough unpaid weeks for double payment.",
+      error: "Select at least 2 weeks for double payment.",
     };
   }
-  const weeklyDue = unpaid[0].weekly_due;
-  const multiples = Math.floor(amount / weeklyDue);
-  if (multiples < 2) {
-    return {
-      valid: false,
-      error: "Double payment must cover at least two weeks.",
-    };
+  // Always use sorted, up-to-date pending weeks
+  const pendingSchedules = loan.repayment_schedules
+    .filter((s) => s.status === "pending")
+    .sort((a, b) => a.week_no - b.week_no);
+  const pendingWeekNos = pendingSchedules.map((s) => s.week_no);
+  console.log("[validateDoublePayment] selectedWeeks:", selectedWeeks);
+  console.log("[validateDoublePayment] pendingWeekNos:", pendingWeekNos);
+  const weeks = pendingSchedules.filter((s) => selectedWeeks.includes(s.week_no));
+  if (weeks.length !== selectedWeeks.length) {
+    return { valid: false, error: "Invalid week selection." };
   }
-  if (amount !== weeklyDue * multiples) {
-    return {
-      valid: false,
-      error: `Amount must be a multiple of weekly due (Tsh ${weeklyDue}).`,
-    };
-  }
-  if (multiples > unpaid.length) {
-    return { valid: false, error: "Cannot pay more weeks than are unpaid." };
-  }
-  // Check for overdue in the range
-  for (let i = 0; i < multiples; i++) {
-    if (isWeekOverdue(unpaid[i], collectionDate)) {
+  // All selected weeks must be pending and not overdue
+  for (const w of weeks) {
+    if (w.status !== "pending") {
+      return { valid: false, error: `Week ${w.week_no} is not pending.` };
+    }
+    if (isWeekOverdue(w, collectionDate)) {
       return {
         valid: false,
-        error:
-          "One or more weeks are overdue. Please pay overdue weeks with penalty first.",
+        error: `Week ${w.week_no} is overdue. Please pay overdue weeks with penalty first.`,
       };
     }
+  }
+  const totalDue = weeks.reduce((sum, w) => sum + w.weekly_due, 0);
+  if (amount !== totalDue) {
+    return {
+      valid: false,
+      error: `Amount must match the total due for selected weeks (Tsh ${totalDue}).`,
+    };
   }
   return { valid: true };
 }
@@ -266,9 +269,19 @@ export default function LoanCollectionPage() {
       if (response && response.loan_id) {
         // Fetch repayment schedule and attach
         const schedule = await getRepaymentSchedule(response.loan_id);
+        // Map week_number to week_no for compatibility
+        const mappedSchedule: RepaymentSchedule[] = schedule.map((s: Partial<RepaymentSchedule> & { week_number?: number }) => ({
+          week_no: s.week_no ?? s.week_number ?? 0,
+          due_date: s.due_date ?? "",
+          weekly_due: s.weekly_due ?? s.amount_due ?? 0,
+          amount_due: s.amount_due ?? 0,
+          status: s.status ?? "pending",
+          paid_amount: s.paid_amount ?? 0,
+          paid_date: s.paid_date ?? null,
+        }));
         setLoan({
           ...response,
-          repayment_schedules: schedule,
+          repayment_schedules: mappedSchedule,
         });
         setLoanNumber(response.loan_id);
         setCollectorName(localStorage.getItem("userName") || "");
@@ -312,55 +325,56 @@ export default function LoanCollectionPage() {
     }
   };
 
-  // Handle week selection for advance payment
+  // Handle week selection for double and advance payment
   const handleWeekSelection = (weekNo: number) => {
     let newWeeks;
     if (selectedWeeks.includes(weekNo)) {
       newWeeks = selectedWeeks.filter((w) => w !== weekNo);
     } else {
-      newWeeks = [...selectedWeeks, weekNo];
+      // For advance payment, only allow one week
+      if (paymentType === "advance") {
+        newWeeks = [weekNo];
+      } else {
+        newWeeks = [...selectedWeeks, weekNo];
+      }
     }
+
     setSelectedWeeks(newWeeks);
-    if (paymentType === "advance" && loan) {
-      const weekly = calculateWeeklyInstallment(
-        loan.principal_amount,
-        loan.interest_rate,
-      );
-      setAmount(weekly * newWeeks.length);
+
+    if ((paymentType === "advance" || paymentType === "double") && loan) {
+      const allSchedules = loan.repayment_schedules;
+      const weeks = allSchedules.filter((s) => newWeeks.includes(s.week_no));
+      const totalDue = weeks.reduce((sum, w) => sum + w.weekly_due, 0);
+      setAmount(totalDue);
     }
   };
 
-  // Calculate amount based on payment type
-  const calculateAmount = () => {
-    if (!loan) return 0;
-    const weeklyInstallment = calculateWeeklyInstallment(
-      loan.principal_amount,
-      loan.interest_rate,
-    );
-    switch (paymentType) {
-      case "normal":
-        return weeklyInstallment;
-      case "double":
-        return weeklyInstallment * 2;
-      case "advance":
-        return weeklyInstallment * selectedWeeks.length;
-      case "penalty":
-        return amount;
-      default:
-        return 0;
-    }
+  // For double payment: handle number of weeks input
+  const handleDoubleWeeksInput = (numWeeks: number) => {
+    if (!loan) return;
+    // Get all pending schedules sorted by week_no
+    const pending = loan.repayment_schedules
+      .filter((s) => s.status === "pending")
+      .sort((a, b) => a.week_no - b.week_no);
+    const pendingWeekNos = pending.map((s) => s.week_no);
+    // Ensure at least 2 weeks and not more than available pending weeks
+    const n = Math.max(2, Math.min(numWeeks, pending.length));
+    // Select first n weeks
+    const selected = pending.slice(0, n).map((s) => s.week_no);
+    setSelectedWeeks(selected);
+    // Calculate total due for selected weeks - use weekly_due or amount_due as fallback
+    const totalDue = pending.slice(0, n).reduce((sum, w) => {
+      const weeklyAmount = w.weekly_due || w.amount_due || 0;
+      return sum + weeklyAmount;
+    }, 0);
+    setAmount(totalDue);
+    console.log("[handleDoubleWeeksInput] selected:", selected);
+    console.log("[handleDoubleWeeksInput] pendingWeekNos:", pendingWeekNos);
   };
 
-  // Handle amount change
+  // On amount input change, just set the amount
   const handleAmountChange = (value: number) => {
     setAmount(value);
-    if (
-      paymentType === "normal" ||
-      paymentType === "double" ||
-      paymentType === "advance"
-    ) {
-      setAmount(calculateAmount());
-    }
   };
 
   // Validation effect
@@ -379,7 +393,12 @@ export default function LoanCollectionPage() {
       setValidationError(result.error || "");
       setPenaltyRequired(result.penaltyRequired);
     } else if (paymentType === "double") {
-      const result = validateDoublePayment(loan, amount, collectionDate);
+      const result = validateDoublePayment(
+        loan,
+        selectedWeeks,
+        amount,
+        collectionDate,
+      );
       setValidationError(result.error || "");
     } else if (paymentType === "advance") {
       const result = validateAdvancePayment(loan, selectedWeeks, amount);
@@ -412,13 +431,13 @@ export default function LoanCollectionPage() {
     try {
       setIsLoading(true);
       setError("");
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         amount_paid: amount,
         payment_type: paymentType,
         collection_date: collectionDate,
         collected_by: collectorName,
       };
-      if (paymentType === "advance") {
+      if (paymentType === "advance" || paymentType === "double") {
         payload.week_numbers = selectedWeeks;
       }
       if (penaltyRequired && includePenalty) {
@@ -631,7 +650,38 @@ export default function LoanCollectionPage() {
                   </Select>
                 </div>
 
-                {/* Week Selection for Advance Payment */}
+                {/* Week Selection for Double and Advance Payment */}
+                {paymentType === "double" && loan && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                      Number of Weeks to Pay (2 or more)
+                    </Label>
+                    <Input
+                      type="number"
+                      min={2}
+                      max={
+                        loan.repayment_schedules.filter(
+                          (s) => s.status === "pending",
+                        ).length
+                      }
+                      value={
+                        selectedWeeks.length >= 2 ? selectedWeeks.length : 2
+                      }
+                      onChange={(e) =>
+                        handleDoubleWeeksInput(Number(e.target.value))
+                      }
+                      className="w-32 h-12 text-base"
+                      disabled={isLoading || !loan || formDisabled}
+                    />
+                    {selectedWeeks.length > 0 && (
+                      <p className="text-sm text-blue-600 mt-2">
+                        Selected: {selectedWeeks.length} week(s) - Total: Tsh{" "}
+                        {amount ? amount.toLocaleString() : "0"}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {paymentType === "advance" && loan && (
                   <div>
                     <Label className="text-sm font-medium text-gray-700 mb-2 block">
@@ -679,7 +729,8 @@ export default function LoanCollectionPage() {
                   />
                   {paymentType === "double" && (
                     <p className="text-sm text-gray-600 mt-1">
-                      Must be multiple of weekly payment
+                      Select 2 or more weeks. Amount must match the total due
+                      for selected weeks.
                     </p>
                   )}
                 </div>

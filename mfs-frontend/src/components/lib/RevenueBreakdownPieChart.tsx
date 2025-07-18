@@ -1,13 +1,5 @@
 import { PieChart } from "@mui/x-charts/PieChart";
 
-// Custom data for microfinance revenue breakdown
-const revenueData = [
-  { id: 0, value: 65000, label: "Form Fee Income" },
-  { id: 1, value: 20000, label: "Loan Interest" },
-  { id: 2, value: 10000, label: "Interest Fee" },
-  { id: 3, value: 5000, label: "Other Income" },
-];
-
 // Format values as currency
 const valueFormatter = (params: { value: number }) => {
   const amount = params.value;
@@ -17,7 +9,12 @@ const valueFormatter = (params: { value: number }) => {
     : `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}Tsh`;
 };
 
-export default function RevenuePieChart() {
+export default function RevenuePieChart({ formFee, processingFee, interestFee }: { formFee: number, processingFee: number, interestFee: number }) {
+  const revenueData = [
+    { id: 0, value: formFee, label: "Form Fee Income" },
+    { id: 1, value: processingFee, label: "Processing Fee (7%)" },
+    { id: 2, value: interestFee, label: "Interest Fee" },
+  ];
   return (
     <PieChart
       series={[
