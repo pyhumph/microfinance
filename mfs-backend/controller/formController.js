@@ -5,9 +5,9 @@ import { DateTime } from "luxon";
 export const getAllForms = async (req, res) => {
   try {
     const forms = await models.form.findAll({
+      where: { user_id: req.user.id },
       order: [["date_issued", "DESC"]],
     });
-
     res.json(
       forms.map((form) => ({
         id: form.id,
@@ -58,6 +58,7 @@ export const createForm = async (req, res) => {
       reason,
       issued_by: issued_by || "System",
       date_issued: date_issued || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
+      user_id: req.user.id,
     });
 
     res.status(201).json({
@@ -91,16 +92,13 @@ export const createForm = async (req, res) => {
 
 export const updateForm = async (req, res) => {
   try {
-    const form = await models.form.findByPk(req.params.id);
+    const form = await models.form.findOne({ where: { id: req.params.id, user_id: req.user.id } });
     if (!form) {
       return res.status(404).json({ message: "Form not found" });
     }
-
     // Prevent updating form_number
     const { form_number, ...updatableFields } = req.body;
-
     await form.update(updatableFields);
-
     res.json({
       id: form.id,
       form_number: form.form_number,
@@ -132,11 +130,10 @@ export const updateForm = async (req, res) => {
 
 export const updateFormStatus = async (req, res) => {
   try {
-    const form = await models.form.findByPk(req.params.id);
+    const form = await models.form.findOne({ where: { id: req.params.id, user_id: req.user.id } });
     if (!form) {
       return res.status(404).json({ message: "Form not found" });
     }
-
     const { 
       status, 
       reason, 
@@ -145,11 +142,9 @@ export const updateFormStatus = async (req, res) => {
       returned_date, 
       expired_date 
     } = req.body;
-    
     if (!status) {
       return res.status(400).json({ message: "Status is required" });
     }
-
     // Validate status transitions
     if (status === "approved" || status === "rejected") {
       if (form.status !== "returned") {
@@ -158,7 +153,6 @@ export const updateFormStatus = async (req, res) => {
         });
       }
     }
-
     // Update status and related fields
     form.status = status;
     if (reason !== undefined) form.reason = reason;
@@ -166,9 +160,7 @@ export const updateFormStatus = async (req, res) => {
     if (approved_date !== undefined) form.approved_date = approved_date;
     if (returned_date !== undefined) form.returned_date = returned_date;
     if (expired_date !== undefined) form.expired_date = expired_date;
-    
     await form.save();
-
     res.json({
       id: form.id,
       form_number: form.form_number,
@@ -199,11 +191,10 @@ export const updateFormStatus = async (req, res) => {
 
 export const deleteForm = async (req, res) => {
   try {
-    const form = await models.form.findByPk(req.params.id);
+    const form = await models.form.findOne({ where: { id: req.params.id, user_id: req.user.id } });
     if (!form) {
       return res.status(404).json({ message: "Form not found" });
     }
-
     await form.destroy();
     res.json({ message: "Form deleted successfully" });
   } catch (error) {
@@ -215,9 +206,7 @@ export const deleteForm = async (req, res) => {
 export const searchForms = async (req, res) => {
   try {
     const { query, status } = req.query;
-
-    const whereClause = {};
-
+    const whereClause = { user_id: req.user.id };
     if (query) {
       whereClause[Op.or] = [
         { form_number: { [Op.like]: `%${query}%` } },
@@ -226,16 +215,13 @@ export const searchForms = async (req, res) => {
         { address: { [Op.like]: `%${query}%` } },
       ];
     }
-
     if (status) {
       whereClause.status = status;
     }
-
     const forms = await models.form.findAll({
       where: whereClause,
       order: [["date_issued", "DESC"]],
     });
-
     res.json(
       forms.map((form) => ({
         id: form.id,

@@ -16,6 +16,7 @@ const Member = db.member;
 export const getNextLoanId = async (req, res) => {
   try {
     const lastLoan = await db.loan.findOne({
+      where: { user_id: req.user.id },
       order: [["createdAt", "DESC"]],
     });
 
@@ -40,6 +41,7 @@ export const validateDraft = async (req, res) => {
     if (!member_id) {
       return res.status(400).json({ error: "member_id is required" });
     }
+    // Optionally, filter by user_id if members are user-specific
     const hasActive = await memberHasActiveLoan(member_id);
     if (hasActive) {
       return res
@@ -98,6 +100,7 @@ export const create = async (req, res) => {
         repayment_start_date,
         reason,
         status: "active",
+        user_id: req.user.id,
       },
       { transaction: t },
     );
@@ -106,6 +109,7 @@ export const create = async (req, res) => {
     const schedule = generateWeeklySchedule(loan, 20).map((item) => ({
       ...item,
       loan_id: loan.loan_id,
+      user_id: req.user.id,
     }));
     await db.repayment_schedule.bulkCreate(schedule, { transaction: t });
 
@@ -113,17 +117,17 @@ export const create = async (req, res) => {
     if (Array.isArray(guarantors) && guarantors.length > 0) {
       for (const g of guarantors.slice(0, 3)) {
         let guarantor = await db.guarantor.findOne({
-          where: { phone: g.phone },
+          where: { phone: g.phone, user_id: req.user.id },
           transaction: t,
         });
         if (!guarantor) {
           guarantor = await db.guarantor.create(
-            { name: g.name, address: g.address, phone: g.phone },
+            { name: g.name, address: g.address, phone: g.phone, user_id: req.user.id },
             { transaction: t },
           );
         }
         await db.loan_guarantor.create(
-          { loan_id: loan.loan_id, guarantor_id: guarantor.guarantor_id },
+          { loan_id: loan.loan_id, guarantor_id: guarantor.guarantor_id, user_id: req.user.id },
           { transaction: t },
         );
       }
@@ -140,6 +144,7 @@ export const create = async (req, res) => {
 export const getLoans = async (req, res) => {
   try {
     const loans = await Loan.findAll({
+      where: { user_id: req.user.id },
       include: [
         {
           model: Member,
@@ -157,6 +162,7 @@ export const getLoans = async (req, res) => {
           where: {
             loan_id: loan.loan_id,
             paid_amount: { [Op.not]: null },
+            user_id: req.user.id,
           },
         });
         return { ...loan.toJSON(), amount_paid: amount_paid || 0 };
@@ -180,7 +186,7 @@ export const getLoanById = async (req, res) => {
   try {
     const { loan_id } = req.params;
     const loan = await Loan.findOne({
-      where: { loan_id },
+      where: { loan_id, user_id: req.user.id },
       include: [
         {
           model: Member,
@@ -191,6 +197,8 @@ export const getLoanById = async (req, res) => {
           model: db.repayment_schedule,
           as: "repayment_schedules",
           order: [["week_no", "ASC"]],
+          where: { user_id: req.user.id },
+          required: false,
         },
       ],
     });
@@ -225,7 +233,7 @@ export const getRepaymentSchedule = async (req, res) => {
     const { loan_id } = req.params;
     console.log("[getRepaymentSchedule] loan_id:", loan_id);
     const schedules = await RepaymentSchedule.findAll({
-      where: { loan_id },
+      where: { loan_id, user_id: req.user.id },
       order: [["week_no", "ASC"]],
     });
 
@@ -295,7 +303,7 @@ export const updateLoanStatus = async (req, res) => {
     const { status } = req.body;
 
     const loan = await Loan.findOne({
-      where: { loan_id },
+      where: { loan_id, user_id: req.user.id },
     });
 
     if (!loan) {
@@ -327,7 +335,7 @@ export const deleteLoan = async (req, res) => {
     const { loan_id } = req.params;
 
     const loan = await Loan.findOne({
-      where: { loan_id },
+      where: { loan_id, user_id: req.user.id },
     });
 
     if (!loan) {
@@ -339,7 +347,7 @@ export const deleteLoan = async (req, res) => {
 
     // Delete associated repayment schedules first
     await RepaymentSchedule.destroy({
-      where: { loan_id },
+      where: { loan_id, user_id: req.user.id },
     });
 
     // Delete the loan

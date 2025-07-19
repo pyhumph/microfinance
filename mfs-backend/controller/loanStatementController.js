@@ -8,55 +8,25 @@ const RepaymentSchedule = db.repayment_schedule;
 
 export const getLoanStatements = async (req, res) => {
   try {
-    const loans = await Loan.findAll({
-      include: [
-        {
-          model: Member,
-          as: "member",
-          attributes: ["member_id", "name", "phone"],
-        },
-        {
-          model: Payment,
-          as: "repayments",
-          attributes: ["week_number", "amount_paid", "payment_date", "status"],
-        },
-      ],
+    const statements = await db.loan_statement.findAll({
+      where: { user_id: req.user.id },
       order: [["createdAt", "DESC"]],
     });
-
-    const loanStatements = loans.map((loan) => {
-      const totalPaid = loan.repayments?.reduce((sum, payment) => sum + (payment.amount_paid || 0), 0) || 0;
-      const totalRemaining = (loan.total_repayment || 0) - totalPaid;
-      
-      return {
-        loan: {
-          id: loan.id,
-          loan_id: loan.loan_id,
-          member_id: loan.member_id,
-          member_name: loan.member?.name,
-          principal_amount: loan.principal_amount,
-          total_repayment: loan.total_repayment,
-          amount_paid: totalPaid,
-          status: loan.status,
-          issued_date: loan.loan_issued_date,
-        },
-        total_paid: totalPaid,
-        total_remaining: totalRemaining,
-        payment_records: loan.repayments || [],
-      };
-    });
-
-    res.json({
-      success: true,
-      data: loanStatements,
-    });
+    res.json(statements);
   } catch (error) {
-    console.error("Error fetching loan statements:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch loan statements",
-      error: error.message,
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getLoanStatementById = async (req, res) => {
+  try {
+    const statement = await db.loan_statement.findOne({
+      where: { id: req.params.id, user_id: req.user.id },
     });
+    if (!statement) return res.status(404).json({ message: "Statement not found" });
+    res.json(statement);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
 

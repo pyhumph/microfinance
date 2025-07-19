@@ -1,18 +1,19 @@
 require("dotenv").config();
 
+// All DB credentials and secrets must be set in .env or cPanel environment variables
 module.exports = {
   development: {
-    username: process.env.DB_USER || "devuser",
-    password: process.env.DB_PASSWORD || "devpassword",
-    database: process.env.DB_NAME || "mfs_db",
-    host: process.env.DB_HOST || "localhost",
+    username: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    host: process.env.DB_HOST,
     dialect: "mysql",
   },
   test: {
-    username: "devuser",
-    password: "devpassword",
-    database: "mfs_db",
-    host: "127.0.0.1",
+    username: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    host: process.env.DB_HOST,
     dialect: "mysql",
   },
   production: {

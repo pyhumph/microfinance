@@ -32,6 +32,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.DATE,
         allowNull: true,
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       timestamps: true,
@@ -54,5 +59,11 @@ export default (sequelize, DataTypes) => {
       },
     },
   );
+  Penalty.associate = (models) => {
+    Penalty.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
+    });
+  };
   return Penalty;
 }; 

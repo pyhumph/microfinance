@@ -4,9 +4,9 @@ import { DateTime } from "luxon";
 import { updateLoanStatusIfCompleted } from "./loanController.js";
 
 // Helper: get pending weeks for a loan
-async function getPendingWeeks(loan_id) {
+async function getPendingWeeks(loan_id, user_id) {
   return db.repayment_schedule.findAll({
-    where: { loan_id, status: "pending" },
+    where: { loan_id, user_id, status: "pending" },
     order: [["week_no", "ASC"]],
   });
 }
@@ -17,21 +17,19 @@ export const collect = async (req, res) => {
   try {
     const { id: loan_id } = req.params;
     const { amount_paid, payment_type, week_numbers, collected_by } = req.body;
-    
+    const user_id = req.user.id;
     // Get loan and validate
-    const loan = await db.loan.findOne({ where: { loan_id }, transaction: t });
+    const loan = await db.loan.findOne({ where: { loan_id, user_id }, transaction: t });
     if (!loan) {
       await t.rollback();
       return res.status(404).json({ error: "Loan not found" });
     }
-
     // Get all repayment schedules ordered by week_no
     const allWeeks = await db.repayment_schedule.findAll({
-      where: { loan_id },
+      where: { loan_id, user_id },
       order: [["week_no", "ASC"]],
       transaction: t,
     });
-
     // Calculate current running balance by summing all paid amounts
     let runningBalance = parseFloat(loan.total_repayment);
     for (const week of allWeeks) {
@@ -39,19 +37,16 @@ export const collect = async (req, res) => {
         runningBalance -= parseFloat(week.paid_amount || week.amount_paid || 0);
       }
     }
-
     // Get pending weeks and validate
     const pendingWeeks = allWeeks.filter(w => w.status === 'pending');
     if (!pendingWeeks.length) {
       await t.rollback();
       return res.status(400).json({ error: "No pending repayments" });
     }
-
     // Determine which weeks to pay and calculate total due
     let weeksToPay = [];
     let totalDue = 0;
     const weeklyPayment = 31500; // Fixed weekly payment amount
-    
     if (payment_type === "normal") {
       weeksToPay = [pendingWeeks[0]];
       totalDue = weeklyPayment;
@@ -68,13 +63,12 @@ export const collect = async (req, res) => {
     } else if (payment_type === "penalty") {
       weeksToPay = pendingWeeks.filter((w) => w.status === "overdue");
       totalDue = weeklyPayment * weeksToPay.length;
-      const penalties = await db.penalty.findAll({ where: { loan_id, paid: false }, transaction: t });
+      const penalties = await db.penalty.findAll({ where: { loan_id, user_id, paid: false }, transaction: t });
       totalDue += penalties.reduce((sum, p) => sum + parseFloat(p.amount), 0);
     } else {
       await t.rollback();
       return res.status(400).json({ error: "Invalid payment type" });
     }
-
     // Validate payment amount
     if (amount_paid == null || parseFloat(amount_paid) <= 0) {
       await t.rollback();
@@ -84,11 +78,9 @@ export const collect = async (req, res) => {
       await t.rollback();
       return res.status(400).json({ error: "Amount paid is less than required" });
     }
-
     // Process payments for each week
     for (const week of weeksToPay) {
       const newBalance = runningBalance - weeklyPayment;
-      
       await week.update({
         status: "paid",
         paid_amount: weeklyPayment,
@@ -97,23 +89,19 @@ export const collect = async (req, res) => {
         payment_type,
         remaining_balance: newBalance,
       }, { transaction: t });
-
       runningBalance = newBalance; // Update running balance
     }
-
     // Update the next pending week's remaining_balance
     const nextPendingWeek = allWeeks.find(w => 
       w.status === 'pending' && 
       (!weeksToPay.some(p => p.week_no === w.week_no))
     );
-    
     if (nextPendingWeek) {
       await nextPendingWeek.update(
         { remaining_balance: runningBalance },
         { transaction: t }
       );
     }
-
     // Mark penalties as paid if penalty payment
     if (payment_type === "penalty") {
       await db.penalty.update(
@@ -121,10 +109,9 @@ export const collect = async (req, res) => {
           paid: true,
           paid_date: DateTime.utc().setZone("Africa/Nairobi").toJSDate(),
         },
-        { where: { loan_id, paid: false }, transaction: t }
+        { where: { loan_id, user_id, paid: false }, transaction: t }
       );
     }
-
     // Record repayment
     await db.repayment.create(
       {
@@ -135,10 +122,10 @@ export const collect = async (req, res) => {
         remaining_balance: runningBalance,
         payment_type,
         collected_by,
+        user_id,
       },
       { transaction: t }
     );
-
     // Check if loan should be marked as completed
     if (runningBalance <= 0) {
       await loan.update(
@@ -149,7 +136,6 @@ export const collect = async (req, res) => {
         { transaction: t }
       );
     }
-
     await t.commit();
     return res.status(200).json({ success: true });
   } catch (err) {
@@ -162,9 +148,10 @@ export const collect = async (req, res) => {
 export const preview = async (req, res) => {
   try {
     const { loan_id, amount_paid, payment_type, week_numbers } = req.body;
-    const loan = await db.loan.findOne({ where: { loan_id } });
+    const user_id = req.user.id;
+    const loan = await db.loan.findOne({ where: { loan_id, user_id } });
     if (!loan) return res.status(404).json({ error: "Loan not found" });
-    let pendingWeeks = await getPendingWeeks(loan_id);
+    let pendingWeeks = await getPendingWeeks(loan_id, user_id);
     let weeksToPay = [];
     let totalDue = 0;
     let penalties = [];
@@ -189,7 +176,7 @@ export const preview = async (req, res) => {
         (sum, w) => sum + parseFloat(w.weekly_due),
         0,
       );
-      penalties = await db.penalty.findAll({ where: { loan_id, paid: false } });
+      penalties = await db.penalty.findAll({ where: { loan_id, user_id, paid: false } });
       totalDue += penalties.reduce((sum, p) => sum + parseFloat(p.amount), 0);
     } else {
       return res.status(400).json({ error: "Invalid payment type" });

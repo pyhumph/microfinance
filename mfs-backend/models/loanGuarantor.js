@@ -23,10 +23,21 @@ export default (sequelize, DataTypes) => {
           key: "guarantor_id",
         },
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       timestamps: true,
     },
   );
+  LoanGuarantor.associate = (models) => {
+    LoanGuarantor.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
+    });
+  };
   return LoanGuarantor;
 }; 

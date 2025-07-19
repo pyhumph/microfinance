@@ -20,6 +20,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: false,
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       timestamps: true,
@@ -42,5 +47,11 @@ export default (sequelize, DataTypes) => {
       },
     },
   );
+  Guarantor.associate = (models) => {
+    Guarantor.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
+    });
+  };
   return Guarantor;
 }; 

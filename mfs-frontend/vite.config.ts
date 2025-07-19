@@ -10,13 +10,15 @@ export default defineConfig({
       },
     }),
   ],
+  // For production deployment, set the base path if deploying to a subdirectory
+  // base: '/', // Uncomment and set if needed
+  // Remove the proxy for production
   server: {
     host: true,
     proxy: {
       "/api": {
-        target: "http://localhost:8080",
+        target: "https://system.reycanmicrofinance.co.tz",
         changeOrigin: true,
-        // secure: false,
       },
     },
   },

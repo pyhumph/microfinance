@@ -65,6 +65,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.DATEONLY,
         allowNull: true,
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       hooks: {
@@ -113,6 +118,12 @@ export default (sequelize, DataTypes) => {
     },
   );
   // No associations, form is independent
+  Form.associate = (models) => {
+    Form.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
+    });
+  };
   return Form;
 };
 

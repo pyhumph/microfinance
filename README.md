@@ -57,8 +57,6 @@ node scripts/init-db.js
 - npx sequelize-cli init
 - npx sequelize-cli db:migrate
 
-php -S localhost:8080
-
 ## Run the frontend
 
 Step into frontend directory

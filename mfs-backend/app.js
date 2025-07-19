@@ -14,7 +14,7 @@ const app = express();
 // Middleware fixes
 app.use(
   cors({
-    origin: true, // Allow all origins for development
+    origin: ["https://office.reycanmicrofinance.co.tz"],
     credentials: true,
   }),
 );
@@ -22,13 +22,18 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use("/auth", authRouter);
+app.use("/api/auth", authRouter);
 app.use("/api/forms", authenticateJWT, requireVerifiedUser, formRouter);
 app.use("/api/members", authenticateJWT, requireVerifiedUser, memberRouter);
 app.use("/api/groups", authenticateJWT, requireVerifiedUser, groupRouter);
 app.use("/api/loans", authenticateJWT, requireVerifiedUser, loanRouter);
 app.use("/api/payments", authenticateJWT, requireVerifiedUser, paymentRouter);
-app.use("/api/loan-statements", authenticateJWT, requireVerifiedUser, loanStatementRouter);
+app.use(
+  "/api/loan-statements",
+  authenticateJWT,
+  requireVerifiedUser,
+  loanStatementRouter,
+);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -36,7 +41,7 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: "Internal server error" });
 });
 
-const PORT = process.env.PORT || 8080;
+const PORT = process.env.PORT;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

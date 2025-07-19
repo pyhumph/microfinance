@@ -1,56 +1,67 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import ChatImage from "../../assets/chat-nobg.webp";
-import axios from "axios";
+import { api } from "../lib/utils";
+import { Input } from "../ui/Input";
+import { Button } from "../ui/Button";
 
 const SignUp = () => {
+  const [step, setStep] = useState(1); // 1: details, 2: code, 3: success
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [code, setCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [token, setToken] = useState("");
+  const [resendMsg, setResendMsg] = useState("");
   const navigate = useNavigate();
+  const [timer, setTimer] = useState(30);
+  const timerRef = useRef();
 
+  // Start/reset timer on step 2 or resend
+  useEffect(() => {
+    if (step === 2) {
+      setTimer(30);
+      if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = setInterval(() => {
+        setTimer((prev) => {
+          if (prev <= 1) {
+            clearInterval(timerRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(timerRef.current);
+  }, [step, token]);
+
+  // Responsive: make form scrollable on small screens
+  // Step 1: Register details
   const handleSignUp = async (e) => {
     e.preventDefault();
     setError("");
     setIsLoading(true);
     setSuccess(false);
-
+    setResendMsg("");
     try {
-      const response = await axios.post("http://localhost:8080/auth/register", {
+      const response = await api.post("/api/auth/signup", {
         email,
         password,
         fullName,
       });
-
-      // Handle successful signup
-      if (response.data) {
-        // Store the token in localStorage
-        localStorage.setItem("token", response.data.token);
-
-        // Store user data if needed
-        if (response.data.user) {
-          localStorage.setItem("user", JSON.stringify(response.data.user));
-        }
-
-        setSuccess(true);
-        // Optionally clear form fields
-        setEmail("");
-        setPassword("");
+      if (response.data && response.data.token) {
+        setToken(response.data.token);
+        setStep(2);
       }
     } catch (err) {
       if (err.response) {
-        // Server responded with error
-        setError(
-          err.response.data.message || "Failed to sign up. Please try again.",
-        );
+        setError(err.response.data.message || "Failed to sign up. Please try again.");
       } else if (err.request) {
-        // No response received
         setError("Network error. Please check your connection.");
       } else {
-        // Other errors
         setError("Something went wrong. Please try again.");
       }
     } finally {
@@ -58,10 +69,61 @@ const SignUp = () => {
     }
   };
 
+  // Step 2: Verify code
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+    setResendMsg("");
+    try {
+      const response = await api.post("/api/auth/verify-email", {
+        email,
+        code,
+        token,
+        password,
+        fullName,
+      });
+      if (response.data && response.data.message) {
+        setSuccess(true);
+        setStep(3);
+        setTimeout(() => navigate("/signin"), 2000);
+      }
+    } catch (err) {
+      if (err.response) {
+        setError(err.response.data.message || "Verification failed. Try again.");
+      } else if (err.request) {
+        setError("Network error. Please check your connection.");
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Resend code
+  const handleResend = async () => {
+    setError("");
+    setResendMsg("");
+    setIsLoading(true);
+    try {
+      const response = await api.post("/api/auth/resend-code", { email });
+      if (response.data && response.data.token) {
+        setToken(response.data.token);
+        setResendMsg("Verification code resent to your email.");
+        setTimer(30); // Reset timer
+      }
+    } catch (err) {
+      setError("Failed to resend code. Please try again later.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen w-screen bg-gradient-to-r from-gray-50 to-amber-100 relative">
+    <div className="min-h-screen w-screen bg-gradient-to-r from-gray-50 to-amber-100 flex flex-col items-center justify-center p-2">
       {/* Logo in top corner */}
-      <div className="absolute top-6 left-6">
+      <div className="absolute top-4 left-4 z-10">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center">
             <span className="text-white text-lg font-bold">R</span>
@@ -71,141 +133,118 @@ const SignUp = () => {
           </span>
         </div>
       </div>
-
-      {/* Main content */}
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-4xl h-[550px] grid grid-cols-2 bg-white rounded-lg shadow-lg overflow-hidden">
+      <div className="flex flex-1 items-center justify-center w-full max-w-4xl min-h-[90vh]">
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 bg-white rounded-lg shadow-lg overflow-hidden max-h-[700px]">
           {/* Left Side - Form */}
-          <div className="p-8">
-            <div className="mb-8">
+          <div className="p-6 md:p-8 flex flex-col justify-center h-full overflow-y-auto max-h-[700px]">
+            <div className="mb-6">
               <div className="w-10 h-10 bg-emerald-800 rounded-lg flex items-center justify-center mb-4">
                 <span className="text-white text-lg font-bold">R</span>
               </div>
-              <h2 className="text-2xl font-semibold">Get Started</h2>
+              <h2 className="text-2xl font-semibold">{step === 1 ? "Get Started" : step === 2 ? "Verify Your Email" : "Success"}</h2>
               <p className="text-gray-500 text-md">
-                Welcome to Reycan Microfinance - Let's create your account
+                {step === 1 && "Welcome to Reycan Microfinance - Let's create your account"}
+                {step === 2 && "To complete registration, please verify your account. Enter the 6-digit code sent to your email."}
+                {step === 3 && "Registration successful! Redirecting to sign in..."}
               </p>
             </div>
-
             {error && (
               <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md">
                 {error}
               </div>
             )}
-            {success && (
+            {resendMsg && (
               <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-md">
-                Registration successful! Please check your email for a
-                verification link before logging in.
+                {resendMsg}
               </div>
             )}
-
-            <form onSubmit={handleSignUp} className="space-y-4">
-              <div>
-                <label className="block text-md font-medium text-gray-700">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Your full name"
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div>
-                <label className="block text-md font-medium text-gray-700">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="email@reycanmicrofinance.com"
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div>
-                <div className="flex justify-between">
-                  <label className="block text-md font-medium text-gray-700">
-                    Password
-                  </label>
-                  <button
-                    type="button"
-                    className="text-sm text-emerald-800"
+            {step === 1 && (
+              <form onSubmit={handleSignUp} className="space-y-4">
+                <div>
+                  <label className="block text-md font-medium text-gray-700">Full Name</label>
+                  <Input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Your full name"
                     disabled={isLoading}
-                  >
-                    Forgot?
-                  </button>
+                  />
                 </div>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
-                  disabled={isLoading}
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-emerald-800 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <span className="flex items-center justify-center">
-                    <svg
-                      className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    Signing up...
+                <div>
+                  <label className="block text-md font-medium text-gray-700">Email</label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="email@reycanmicrofinance.com"
+                    disabled={isLoading}
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between">
+                    <label className="block text-md font-medium text-gray-700">Password</label>
+                  </div>
+                  <Input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading}
+                  />
+                </div>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? "Signing up..." : "Sign up"}
+                </Button>
+              </form>
+            )}
+            {step === 2 && (
+              <form onSubmit={handleVerify} className="space-y-4">
+                <div>
+                  <label className="block text-md font-medium text-gray-700">Verification Code</label>
+                  <Input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="Enter 6-digit code"
+                    maxLength={6}
+                    disabled={isLoading || timer === 0}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-500">
+                    {timer > 0
+                      ? `Code expires in ${timer}s`
+                      : "Code expired. Please resend code."}
                   </span>
-                ) : (
-                  "Sign up"
-                )}
-              </button>
-            </form>
-
+                  <Button type="button" variant="link" onClick={handleResend} disabled={isLoading || timer > 0}>
+                    Resend Code
+                  </Button>
+                </div>
+                <Button type="submit" className="w-full" disabled={isLoading || timer === 0}>
+                  {isLoading ? "Verifying..." : "Verify"}
+                </Button>
+              </form>
+            )}
+            {step === 3 && (
+              <div className="flex flex-col items-center justify-center min-h-[150px]">
+                <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-md">
+                  Registration successful! Redirecting to sign in...
+                </div>
+                <Button className="w-full mt-2" onClick={() => navigate("/signin")}>Go to Sign In</Button>
+              </div>
+            )}
             <p className="mt-4 text-center text-sm text-gray-600">
               Already have an account?{" "}
-              <button
-                onClick={() => navigate("/signin")}
-                className="font-medium text-emerald-800 hover:text-emerald-700"
-                disabled={isLoading}
-              >
-                Log in
-              </button>
+              <Button variant="link" onClick={() => navigate("/signin")}>Log in</Button>
             </p>
           </div>
-
           {/* Right Side - Marketing */}
-          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between">
+          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between min-h-[300px]">
             <div className="space-y-6">
               <h2 className="text-4xl font-serif text-center">
                 <span className="font-bold">Reycan Microfinance</span>{" "}
                 Empowering Communities - Where Financial Growth Begins...
               </h2>
             </div>
-
             <div className="flex justify-center">
               <img
                 src={ChatImage}

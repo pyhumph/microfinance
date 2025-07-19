@@ -60,6 +60,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.ENUM("normal", "double", "advance", "penalty"),
         allowNull: true,
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       indexes: [
@@ -73,6 +78,10 @@ export default (sequelize, DataTypes) => {
 
   // Define associations
   RepaymentSchedule.associate = (models) => {
+    RepaymentSchedule.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
+    });
     RepaymentSchedule.belongsTo(models.loan, {
       foreignKey: "loan_id",
       targetKey: "loan_id",

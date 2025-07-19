@@ -15,6 +15,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.TEXT,
         allowNull: true,
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       hooks: {
@@ -44,6 +49,10 @@ export default (sequelize, DataTypes) => {
     Group.hasMany(models.member, {
       foreignKey: "groupId",
       as: "members",
+    });
+    Group.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
     });
   };
 

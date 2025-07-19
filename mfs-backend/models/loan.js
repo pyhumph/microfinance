@@ -68,6 +68,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.DATEONLY,
         allowNull: true,
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       timestamps: true,
@@ -108,6 +113,10 @@ export default (sequelize, DataTypes) => {
 
   // Define associations
   Loan.associate = (models) => {
+    Loan.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
+    });
     Loan.belongsTo(models.member, {
       foreignKey: "member_id",
       targetKey: "member_id",

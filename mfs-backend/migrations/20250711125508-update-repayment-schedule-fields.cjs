@@ -3,10 +3,10 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.addColumn("repayment_schedule", "paid_amount", {
-      type: Sequelize.DECIMAL(10, 2),
-      allowNull: true,
-    });
+    // await queryInterface.addColumn("repayment_schedule", "paid_amount", {
+    //   type: Sequelize.DECIMAL(10, 2),
+    //   allowNull: true,
+    // });
     await queryInterface.addColumn("repayment_schedule", "paid_date", {
       type: Sequelize.DATE,
       allowNull: true,

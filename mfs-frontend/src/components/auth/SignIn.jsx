@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/utils";
+import { Input } from "../ui/Input";
+import { Button } from "../ui/Button";
 
 const SignIn = () => {
   const [email, setEmail] = useState("");
@@ -12,30 +14,22 @@ const SignIn = () => {
 
   const handleSignIn = async (e) => {
     e.preventDefault();
-    // Add your authentication logic here
     setError("");
     setUnverified(false);
     setIsLoading(true);
-
     try {
       const response = await api.post(
-        "auth/login",
+        "/api/auth/login",
         {
           email,
           password,
         }
       );
-
       if (response.data) {
-        // Store the token
         localStorage.setItem("token", response.data.token);
-
-        // Store user data
         if (response.data.user) {
           localStorage.setItem("user", JSON.stringify(response.data.user));
         }
-
-        // Redirect to dashboard
         navigate("/dashboard");
       }
     } catch (err) {
@@ -61,9 +55,9 @@ const SignIn = () => {
   };
 
   return (
-    <div className="min-h-screen w-screen bg-gradient-to-r from-gray-50 to-amber-100 relative">
+    <div className="min-h-screen w-screen bg-gradient-to-r from-gray-50 to-amber-100 flex flex-col items-center justify-center p-2">
       {/* Logo in top corner */}
-      <div className="absolute top-6 left-6">
+      <div className="absolute top-4 left-4 z-10">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center">
             <span className="text-white text-lg font-bold">R</span>
@@ -73,13 +67,11 @@ const SignIn = () => {
           </span>
         </div>
       </div>
-
-      {/* Main content */}
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-4xl h-[550px] grid grid-cols-2 bg-white rounded-lg shadow-lg overflow-hidden">
+      <div className="flex flex-1 items-center justify-center w-full max-w-4xl min-h-[90vh]">
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 bg-white rounded-lg shadow-lg overflow-hidden max-h-[700px]">
           {/* Left Side - Form */}
-          <div className="p-8">
-            <div className="mb-8">
+          <div className="p-6 md:p-8 flex flex-col justify-center h-full overflow-y-auto max-h-[700px]">
+            <div className="mb-6">
               <div className="w-10 h-10 bg-emerald-800 rounded-lg flex items-center justify-center mb-4">
                 <span className="text-white text-lg font-bold">R</span>
               </div>
@@ -88,122 +80,77 @@ const SignIn = () => {
                 Sign in to your Reycan Microfinance account
               </p>
             </div>
-
             <form onSubmit={handleSignIn} className="space-y-4">
               <div>
                 <label className="block text-md font-medium text-gray-700">
                   Email
                 </label>
-                <input
+                <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
                   placeholder="email@reycanmicrofinance.com"
                   disabled={isLoading}
                 />
               </div>
-
               <div>
                 <div className="flex justify-between">
                   <label className="block text-md font-medium text-gray-700">
                     Password
                   </label>
-                  <button
-                    type="button"
-                    className="text-sm text-emerald-800"
-                    disabled={isLoading}
-                  >
+                  <Button type="button" variant="link" disabled={isLoading}>
                     Forgot?
-                  </button>
+                  </Button>
                 </div>
-                <input
+                <Input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500"
+                  disabled={isLoading}
                 />
               </div>
-
               {unverified && (
                 <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-md">
                   Your email is not verified. Please check your inbox for a
                   verification link.
                   <br />
-                  <button
-                    className="mt-2 px-4 py-2 bg-emerald-800 text-white rounded-md"
-                    disabled
-                  >
+                  <Button className="mt-2" disabled>
                     Resend Verification Email (coming soon)
-                  </button>
+                  </Button>
                 </div>
               )}
-
               {error && (
                 <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md">
                   {error}
                   {error.toLowerCase().includes("invalid credentials") && (
                     <div className="mt-2">
                       <span>Don't have an account?</span>
-                      <button
+                      <Button
+                        variant="link"
                         onClick={() => navigate("/signup")}
-                        className="ml-2 px-3 py-1 bg-emerald-800 text-white rounded hover:bg-emerald-700"
+                        className="ml-2"
                       >
                         Sign up
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
               )}
-
-              <button
+              <Button
                 type="submit"
-                className="w-full py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-emerald-800 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full"
                 disabled={isLoading}
               >
-                {isLoading ? (
-                  <span className="flex items-center justify-center">
-                    <svg
-                      className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    Signing in...
-                  </span>
-                ) : (
-                  "Sign in"
-                )}
-              </button>
+                {isLoading ? "Signing in..." : "Sign in"}
+              </Button>
             </form>
-
             <p className="mt-4 text-center text-sm text-gray-600">
               Don't have an account?{" "}
-              <button
-                onClick={() => navigate("/signup")}
-                className="font-medium text-emerald-800 hover:text-emerald-700"
-              >
-                Sign up
-              </button>
+              <Button variant="link" onClick={() => navigate("/signup")}>Sign up</Button>
             </p>
           </div>
-
           {/* Right Side - Marketing */}
-          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between">
+          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between min-h-[300px]">
             <div className="space-y-6">
               <h2 className="text-4xl font-serif">
                 Empowering Your Financial Future
@@ -211,8 +158,6 @@ const SignIn = () => {
                 Secure, Fast, and Always Reliable
               </h2>
             </div>
-
-            {/* Add image */}
             <div className="flex justify-center mt-4">
               <img
                 src="/assets/chat-conversation.webp"

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from "../components/lib/utils";
 
 const VerifyEmail: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -17,8 +17,8 @@ const VerifyEmail: React.FC = () => {
       setMessage("Verification token is missing.");
       return;
     }
-    axios
-      .get(`http://localhost:8080/auth/verify?token=${token}`)
+    api
+      .get(`/api/auth/verify?token=${token}`)
       .then((res) => {
         setStatus("success");
         setMessage(res.data.message || "Email verified successfully!");
@@ -51,4 +51,3 @@ const VerifyEmail: React.FC = () => {
 };
 
 export default VerifyEmail;
-

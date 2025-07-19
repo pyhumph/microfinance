@@ -3,6 +3,7 @@ import models from "../models/index.js";
 export const getAllGroups = async (req, res) => {
   try {
     const groups = await models.group.findAll({
+      where: { user_id: req.user.id },
       include: [
         {
           model: models.member,
@@ -32,7 +33,8 @@ export const getAllGroups = async (req, res) => {
 
 export const getGroupById = async (req, res) => {
   try {
-    const group = await models.group.findByPk(req.params.id, {
+    const group = await models.group.findOne({
+      where: { id: req.params.id, user_id: req.user.id },
       include: [
         {
           model: models.member,
@@ -75,6 +77,7 @@ export const createGroup = async (req, res) => {
     const group = await models.group.create({
       name,
       description,
+      user_id: req.user.id,
     });
 
     res.status(201).json({
@@ -96,7 +99,9 @@ export const createGroup = async (req, res) => {
 
 export const updateGroup = async (req, res) => {
   try {
-    const group = await models.group.findByPk(req.params.id);
+    const group = await models.group.findOne({
+      where: { id: req.params.id, user_id: req.user.id },
+    });
     if (!group) {
       return res.status(404).json({ message: "Group not found" });
     }
@@ -127,7 +132,9 @@ export const updateGroup = async (req, res) => {
 
 export const deleteGroup = async (req, res) => {
   try {
-    const group = await models.group.findByPk(req.params.id);
+    const group = await models.group.findOne({
+      where: { id: req.params.id, user_id: req.user.id },
+    });
     if (!group) {
       return res.status(404).json({ message: "Group not found" });
     }
