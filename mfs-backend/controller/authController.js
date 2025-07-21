@@ -179,12 +179,7 @@ export const verifyEmailCode = async (req, res) => {
     } catch (err) {
       return res.status(400).json({ message: "Invalid or expired token" });
     }
-    if (payload.email !== email || payload.fullName !== fullName) {
-      return res
-        .status(400)
-        .json({ message: "Email or full name does not match token" });
-    }
-    // Compare code
+    // Only check the code for sign-up verification
     const codeMatch = await bcrypt.compare(code, payload.codeHash);
     if (!codeMatch) {
       verifyAttempts[email].attempts += 1;
