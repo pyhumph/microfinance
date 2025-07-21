@@ -18,13 +18,10 @@ const SignIn = () => {
     setUnverified(false);
     setIsLoading(true);
     try {
-      const response = await api.post(
-        "/api/auth/login",
-        {
-          email,
-          password,
-        }
-      );
+      const response = await api.post("/api/auth/login", {
+        email,
+        password,
+      });
       if (response.data) {
         localStorage.setItem("token", response.data.token);
         if (response.data.user) {
@@ -59,18 +56,18 @@ const SignIn = () => {
       {/* Logo in top corner */}
       <div className="absolute top-4 left-4 z-10">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center">
-            <span className="text-white text-lg font-bold">R</span>
-          </div>
-          <span className="text-xl font-bold bg-gradient-to-r from-emerald-800 to-amber-600 bg-clip-text text-transparent">
-            Reycan Microfinance
-          </span>
+          {/* <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center"> */}
+          {/*   <span className="text-white text-lg font-bold">R</span> */}
+          {/* </div> */}
+          {/* <span className="text-xl font-bold bg-gradient-to-r from-emerald-800 to-amber-600 bg-clip-text text-transparent"> */}
+          {/*   Reycan Microfinance */}
+          {/* </span> */}
         </div>
       </div>
       <div className="flex flex-1 items-center justify-center w-full max-w-4xl min-h-[90vh]">
         <div className="w-full grid grid-cols-1 md:grid-cols-2 bg-white rounded-lg shadow-lg overflow-hidden max-h-[700px]">
           {/* Left Side - Form */}
-          <div className="p-6 md:p-8 flex flex-col justify-center h-full overflow-y-auto max-h-[700px]">
+          <div className="p-6 md:p-8 flex flex-col justify-center h-full overflow-y-auto max-h-[700px] w-full">
             <div className="mb-6">
               <div className="w-10 h-10 bg-emerald-800 rounded-lg flex items-center justify-center mb-4">
                 <span className="text-white text-lg font-bold">R</span>
@@ -136,21 +133,19 @@ const SignIn = () => {
                   )}
                 </div>
               )}
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={isLoading}
-              >
+              <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Signing in..." : "Sign in"}
               </Button>
             </form>
             <p className="mt-4 text-center text-sm text-gray-600">
               Don't have an account?{" "}
-              <Button variant="link" onClick={() => navigate("/signup")}>Sign up</Button>
+              <Button variant="link" onClick={() => navigate("/signup")}>
+                Sign up
+              </Button>
             </p>
           </div>
           {/* Right Side - Marketing */}
-          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between min-h-[300px]">
+          <div className="hidden md:flex bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex-col justify-between min-h-[300px]">
             <div className="space-y-6">
               <h2 className="text-4xl font-serif">
                 Empowering Your Financial Future

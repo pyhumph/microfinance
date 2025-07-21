@@ -58,7 +58,9 @@ const SignUp = () => {
       }
     } catch (err) {
       if (err.response) {
-        setError(err.response.data.message || "Failed to sign up. Please try again.");
+        setError(
+          err.response.data.message || "Failed to sign up. Please try again.",
+        );
       } else if (err.request) {
         setError("Network error. Please check your connection.");
       } else {
@@ -90,7 +92,9 @@ const SignUp = () => {
       }
     } catch (err) {
       if (err.response) {
-        setError(err.response.data.message || "Verification failed. Try again.");
+        setError(
+          err.response.data.message || "Verification failed. Try again.",
+        );
       } else if (err.request) {
         setError("Network error. Please check your connection.");
       } else {
@@ -125,27 +129,36 @@ const SignUp = () => {
       {/* Logo in top corner */}
       <div className="absolute top-4 left-4 z-10">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center">
-            <span className="text-white text-lg font-bold">R</span>
-          </div>
-          <span className="text-xl font-bold bg-gradient-to-r from-emerald-800 to-amber-600 bg-clip-text text-transparent">
-            Reycan Microfinance
-          </span>
+          {/* <div className="w-8 h-8 bg-emerald-800 rounded-md flex items-center justify-center"> */}
+          {/*   <span className="text-white text-lg font-bold">R</span> */}
+          {/* </div> */}
+          {/* <span className="text-xl font-bold bg-gradient-to-r from-emerald-800 to-amber-600 bg-clip-text text-transparent"> */}
+          {/*   Reycan Microfinance */}
+          {/* </span> */}
         </div>
       </div>
       <div className="flex flex-1 items-center justify-center w-full max-w-4xl min-h-[90vh]">
         <div className="w-full grid grid-cols-1 md:grid-cols-2 bg-white rounded-lg shadow-lg overflow-hidden max-h-[700px]">
           {/* Left Side - Form */}
-          <div className="p-6 md:p-8 flex flex-col justify-center h-full overflow-y-auto max-h-[700px]">
+          <div className="p-6 md:p-8 flex flex-col justify-center h-full overflow-y-auto max-h-[700px] w-full">
             <div className="mb-6">
               <div className="w-10 h-10 bg-emerald-800 rounded-lg flex items-center justify-center mb-4">
                 <span className="text-white text-lg font-bold">R</span>
               </div>
-              <h2 className="text-2xl font-semibold">{step === 1 ? "Get Started" : step === 2 ? "Verify Your Email" : "Success"}</h2>
+              <h2 className="text-2xl font-semibold">
+                {step === 1
+                  ? "Get Started"
+                  : step === 2
+                    ? "Verify Your Email"
+                    : "Success"}
+              </h2>
               <p className="text-gray-500 text-md">
-                {step === 1 && "Welcome to Reycan Microfinance - Let's create your account"}
-                {step === 2 && "To complete registration, please verify your account. Enter the 6-digit code sent to your email."}
-                {step === 3 && "Registration successful! Redirecting to sign in..."}
+                {step === 1 &&
+                  "Welcome to Reycan Microfinance - Let's create your account"}
+                {step === 2 &&
+                  "To complete registration, please verify your account. Enter the 6-digit code sent to your email."}
+                {step === 3 &&
+                  "Registration successful! Redirecting to sign in..."}
               </p>
             </div>
             {error && (
@@ -161,7 +174,9 @@ const SignUp = () => {
             {step === 1 && (
               <form onSubmit={handleSignUp} className="space-y-4">
                 <div>
-                  <label className="block text-md font-medium text-gray-700">Full Name</label>
+                  <label className="block text-md font-medium text-gray-700">
+                    Full Name
+                  </label>
                   <Input
                     type="text"
                     value={fullName}
@@ -171,7 +186,9 @@ const SignUp = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-md font-medium text-gray-700">Email</label>
+                  <label className="block text-md font-medium text-gray-700">
+                    Email
+                  </label>
                   <Input
                     type="email"
                     value={email}
@@ -182,7 +199,9 @@ const SignUp = () => {
                 </div>
                 <div>
                   <div className="flex justify-between">
-                    <label className="block text-md font-medium text-gray-700">Password</label>
+                    <label className="block text-md font-medium text-gray-700">
+                      Password
+                    </label>
                   </div>
                   <Input
                     type="password"
@@ -199,7 +218,9 @@ const SignUp = () => {
             {step === 2 && (
               <form onSubmit={handleVerify} className="space-y-4">
                 <div>
-                  <label className="block text-md font-medium text-gray-700">Verification Code</label>
+                  <label className="block text-md font-medium text-gray-700">
+                    Verification Code
+                  </label>
                   <Input
                     type="text"
                     value={code}
@@ -215,11 +236,20 @@ const SignUp = () => {
                       ? `Code expires in ${timer}s`
                       : "Code expired. Please resend code."}
                   </span>
-                  <Button type="button" variant="link" onClick={handleResend} disabled={isLoading || timer > 0}>
+                  <Button
+                    type="button"
+                    variant="link"
+                    onClick={handleResend}
+                    disabled={isLoading || timer > 0}
+                  >
                     Resend Code
                   </Button>
                 </div>
-                <Button type="submit" className="w-full" disabled={isLoading || timer === 0}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isLoading || timer === 0}
+                >
                   {isLoading ? "Verifying..." : "Verify"}
                 </Button>
               </form>
@@ -229,16 +259,23 @@ const SignUp = () => {
                 <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-md">
                   Registration successful! Redirecting to sign in...
                 </div>
-                <Button className="w-full mt-2" onClick={() => navigate("/signin")}>Go to Sign In</Button>
+                <Button
+                  className="w-full mt-2"
+                  onClick={() => navigate("/signin")}
+                >
+                  Go to Sign In
+                </Button>
               </div>
             )}
             <p className="mt-4 text-center text-sm text-gray-600">
               Already have an account?{" "}
-              <Button variant="link" onClick={() => navigate("/signin")}>Log in</Button>
+              <Button variant="link" onClick={() => navigate("/signin")}>
+                Log in
+              </Button>
             </p>
           </div>
           {/* Right Side - Marketing */}
-          <div className="bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex flex-col justify-between min-h-[300px]">
+          <div className="hidden md:flex bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex-col justify-between min-h-[300px]">
             <div className="space-y-6">
               <h2 className="text-4xl font-serif text-center">
                 <span className="font-bold">Reycan Microfinance</span>{" "}
