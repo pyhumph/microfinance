@@ -248,7 +248,7 @@ const MemberManagement = () => {
 
   return (
     <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gray-50 p-6">
+      <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
         <div className="max-w-7xl mx-auto">
           {error && (
             <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-md">
@@ -261,12 +261,14 @@ const MemberManagement = () => {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
               Member Management
             </h1>
-            <p className="text-gray-600">View and manage all members</p>
+            <p className="text-gray-600">
+              Manage and track members
+            </p>
           </div>
 
           {/* Controls */}
-          <div className="bg-white rounded-lg shadow-sm mb-6 p-6">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="bg-white rounded-lg shadow-sm mb-6 p-4 sm:p-6">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 w-full">
               {/* Search */}
               <div className="flex items-center gap-4">
                 <div className="relative">
@@ -335,9 +337,9 @@ const MemberManagement = () => {
 
           {/* Table */}
           {!loading && (
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
+            <div className="bg-white rounded-lg shadow-sm overflow-x-auto">
+              <div className="min-w-[700px] sm:min-w-0 overflow-x-auto">
+                <table className="w-full text-sm">
                   <thead className="bg-gray-50">
                     <tr>
                       <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -434,7 +436,7 @@ const MemberManagement = () => {
               </div>
 
               {/* Pagination */}
-              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+              <div className="px-2 sm:px-6 py-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <div className="text-sm text-gray-700">
                   Showing {startIndex + 1} to{" "}
                   {Math.min(endIndex, filteredMembers.length)} of{" "}

@@ -22,6 +22,8 @@ import {
   BarChart3,
   CheckCircle,
   Clock,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import StatusBadge from "../components/shared/StatusBadge";
 import { getLoans } from "../components/api/loanApi";
@@ -286,10 +288,10 @@ export default function LoanRecordsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
-  const [selectedSchedule, setSelectedSchedule] = useState<RepaymentSchedule[]>(
-    [],
-  );
+  const [selectedSchedule, setSelectedSchedule] = useState<RepaymentSchedule[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
 
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
@@ -301,7 +303,6 @@ export default function LoanRecordsPage() {
   // Filter loans based on search and status
   useEffect(() => {
     let filtered = loans;
-
     if (searchTerm) {
       filtered = filtered.filter(
         (loan) =>
@@ -310,14 +311,18 @@ export default function LoanRecordsPage() {
           loan.member_id.toLowerCase().includes(searchTerm.toLowerCase()),
       );
     }
-
     if (statusFilter) {
       filtered = filtered.filter((loan) => loan.status === statusFilter);
     }
-
-    console.log("filtered:" + filtered);
     setFilteredLoans(filtered);
+    setCurrentPage(1); // Reset to first page on filter change
   }, [loans, searchTerm, statusFilter]);
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredLoans.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentLoans = filteredLoans.slice(startIndex, endIndex);
 
   const loadLoans = async () => {
     try {
@@ -527,7 +532,7 @@ export default function LoanRecordsPage() {
           </div>
 
           {/* Loans Table */}
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-x-auto">
             <div className="bg-gray-400 px-6 py-4">
               <h3 className="text-xl font-semibold text-white flex items-center gap-2">
                 <FileText className="h-5 w-5" />
@@ -540,7 +545,7 @@ export default function LoanRecordsPage() {
                 <p className="text-gray-500 mt-4">Loading loan records...</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="min-w-[700px] sm:min-w-0 overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
@@ -574,7 +579,7 @@ export default function LoanRecordsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredLoans.map((loan) => (
+                    {currentLoans.map((loan) => (
                       <TableRow
                         key={loan.loan_id}
                         className="hover:bg-gray-50 transition-colors"
@@ -659,6 +664,34 @@ export default function LoanRecordsPage() {
                     ))}
                   </TableBody>
                 </Table>
+              </div>
+            )}
+
+            {/* Pagination */}
+            {!isLoading && filteredLoans.length > itemsPerPage && (
+              <div className="px-2 sm:px-6 py-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div className="text-sm text-gray-700">
+                  Showing {startIndex + 1} to {Math.min(endIndex, filteredLoans.length)} of {filteredLoans.length} results
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="px-4 py-2 text-sm text-gray-700">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             )}
 

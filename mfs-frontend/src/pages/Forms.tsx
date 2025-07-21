@@ -405,7 +405,7 @@ const Forms = () => {
 
   return (
     <Layout userRole="">
-      <div className="min-h-screen bg-gray-50 p-6">
+      <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="mb-8">
@@ -418,10 +418,10 @@ const Forms = () => {
           </div>
 
           {/* Controls */}
-          <div className="bg-white rounded-lg shadow-sm mb-6 p-6">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="bg-white rounded-lg shadow-sm mb-6 p-4 sm:p-6">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 w-full">
               {/* Status Filter Buttons */}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                 <button
                   onClick={() => handleStatusFilter("issued")}
                   className={`px-4 py-2 rounded-lg font-medium transition-colors ${getButtonColor("issued")}`}
@@ -455,7 +455,7 @@ const Forms = () => {
               </div>
 
               {/* Search and Add Button */}
-              <div className="flex items-center gap-4">
+              <div className="flex flex-col sm:flex-row items-stretch gap-2 w-full sm:w-auto">
                 <div className="relative">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
@@ -516,9 +516,9 @@ const Forms = () => {
 
           {/* Table */}
           {!loading && (
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
+            <div className="bg-white rounded-lg shadow-sm overflow-x-auto">
+              <div className="min-w-[700px] sm:min-w-0 overflow-x-auto">
+                <table className="w-full text-sm">
                   <thead className="bg-gray-50">
                     <tr>
                       <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -612,7 +612,7 @@ const Forms = () => {
               </div>
 
               {/* Pagination */}
-              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+              <div className="px-2 sm:px-6 py-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <div className="text-sm text-gray-700">
                   Showing {startIndex + 1} to{" "}
                   {Math.min(endIndex, filteredForms.length)} of{" "}

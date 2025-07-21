@@ -16,12 +16,20 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
   });
 
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-50">
+    <div className="h-screen flex overflow-hidden bg-gray-50 relative">
       <Sidebar
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
         userRole={userRole}
       />
+
+      {/* Overlay for small screens when sidebar is open */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
       <div className="flex flex-col w-0 flex-1 overflow-hidden">
         <Header
