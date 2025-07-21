@@ -1,6 +1,6 @@
 import React from "react";
 import { Users } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   UserPlus,
@@ -72,6 +72,7 @@ const navigationItems = [
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
   const location = useLocation();
+  const navigate = useNavigate();
 
   return (
     <>
@@ -139,7 +140,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
             onClick={() => {
               localStorage.removeItem("userRole");
               localStorage.removeItem("isAuthenticated");
-              window.location.href = "/signin";
+              localStorage.removeItem("token");
+              localStorage.removeItem("user");
+              sessionStorage.clear();
+              // Add any other keys you use for user session
+              navigate("/signin");
             }}
             className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
           >
