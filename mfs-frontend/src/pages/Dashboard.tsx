@@ -27,7 +27,7 @@ import {
   PopoverTrigger,
 } from "../components/ui/Popover";
 import { CalendarIcon } from "lucide-react";
-import { format } from "date-fns";
+import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 import CustomDatePicker from "../components/CustomDatePicker";
 import { useState, useEffect } from "react";
 import type { User } from "../components/types";
@@ -204,6 +204,70 @@ const Dashboard = () => {
     );
   };
 
+  // Helper: Get daily income for a week
+  function getDailyIncomeData(payments: any[], weekStart: Date) {
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const weekData = Array(7).fill(0).map((_, i) => ({ day: days[i], income: 0 }));
+    payments.forEach((p) => {
+      const d = new Date(p.time);
+      if (d >= weekStart && d < endOfWeek(weekStart)) {
+        const dayIdx = d.getDay();
+        weekData[dayIdx].income += Number(p.amount) || 0;
+      }
+    });
+    return weekData;
+  }
+
+  // Helper: Get disbursement data by month/week
+  function getDisbursementData(loans: any[]) {
+    // { month: 'Jan', week1: 0, week2: 0, ... }
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const result: any[] = months.map((m, idx) => ({ month: m, week1: 0, week2: 0, week3: 0, week4: 0 }));
+    loans.forEach((loan) => {
+      if (!loan.loan_issued_date) return;
+      const d = new Date(loan.loan_issued_date);
+      const monthIdx = d.getMonth();
+      const weekOfMonth = Math.floor((d.getDate() - 1) / 7) + 1;
+      const weekKey = `week${weekOfMonth}`;
+      if (result[monthIdx] && result[monthIdx][weekKey] !== undefined) {
+        result[monthIdx][weekKey] += Number(loan.principal_amount) || 0;
+      }
+    });
+    return result;
+  }
+
+  // Helper: Get weekly income projection
+  function getWeeklyIncomeProjection(payments: any[], weekStart: Date) {
+    // For the current month, sum actuals per week, project next weeks as 0
+    const now = new Date();
+    const month = now.getMonth();
+    const year = now.getFullYear();
+    const firstDay = startOfMonth(now);
+    const lastDay = endOfMonth(now);
+    const weeks: { week: string; projected: number; actual: number | null }[] = [];
+    let weekIdx = 1;
+    let weekStartDate = startOfWeek(firstDay, { weekStartsOn: 0 });
+    while (weekStartDate <= lastDay) {
+      const weekEndDate = endOfWeek(weekStartDate, { weekStartsOn: 0 });
+      const weekPayments = payments.filter((p) => {
+        const d = new Date(p.time);
+        return d >= weekStartDate && d <= weekEndDate && d.getMonth() === month;
+      });
+      const actual = weekPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      weeks.push({ week: `Week ${weekIdx}`, projected: actual, actual });
+      weekIdx++;
+      weekStartDate = new Date(weekStartDate);
+      weekStartDate.setDate(weekStartDate.getDate() + 7);
+    }
+    return weeks;
+  }
+
+  // Calculate real chart data
+  const weekStartForCharts = startOfWeek(new Date(), { weekStartsOn: 0 });
+  const dailyIncomeData = getDailyIncomeData(payments, weekStartForCharts);
+  const disbursementData = getDisbursementData(payments.map(p => p.loan) || []); // You may need to fetch loans separately if not available
+  const weeklyIncomeProjection = getWeeklyIncomeProjection(payments, weekStartForCharts);
+
   return (
     <Layout userRole={userRole} user={user}>
       <div className="space-y-6">
@@ -267,7 +331,7 @@ const Dashboard = () => {
               Weekly Income Projection
             </h2>
             <div className="h-[400px]">
-              <WeeklyIncomeProjection />
+              <WeeklyIncomeProjection data={weeklyIncomeProjection} />
             </div>
           </div>
         </div>
@@ -277,7 +341,7 @@ const Dashboard = () => {
             Daily Income Overview
           </h2>
           <div className="h-[400px]">
-            <DailyIncomeChart />
+            <DailyIncomeChart data={dailyIncomeData} weekLabel={`Week of ${format(weekStartForCharts, "MMM d")}`} />
           </div>
         </div>
 
@@ -287,7 +351,7 @@ const Dashboard = () => {
             Monthly Disbursement Overview
           </h2>
           <div className="h-[400px]">
-            <DisbursementChart height={400} />
+            <DisbursementChart dataset={disbursementData} height={400} />
           </div>
         </div>
 

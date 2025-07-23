@@ -3,7 +3,7 @@ import { twMerge } from "tailwind-merge";
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://system.reycanmicrofinance.co.tz",
+  baseURL: "http://localhost:8080",
 });
 
 // Add a request interceptor to attach the Authorization header

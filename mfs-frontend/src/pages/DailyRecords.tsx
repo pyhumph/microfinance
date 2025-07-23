@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "../components/common/Layout";
 import {
   Card,
@@ -18,6 +18,9 @@ import {
 } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
 import { Calendar, Users, FileText, DollarSign } from "lucide-react";
+import { getMembers } from "../components/api/memberApi";
+import { fetchLoans } from "../components/api/loanApi";
+import { getForms } from "../components/api/formApi";
 
 const DailyRecords = () => {
   const [selectedDate, setSelectedDate] = useState(
@@ -25,83 +28,37 @@ const DailyRecords = () => {
   );
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
-  // Mock daily data
-  const dailyData = {
-    newRegistrations: [
-      {
-        id: 1,
-        name: "Alice Johnson",
-        groupName: "Unity Group",
-        time: "09:30 AM",
-      },
-      {
-        id: 2,
-        name: "Bob Wilson",
-        groupName: "Progress Group",
-        time: "11:15 AM",
-      },
-    ],
-    loanApplications: [
-      {
-        id: 1,
-        member: "Mary Smith",
-        amount: 5000,
-        status: "pending",
-        time: "10:00 AM",
-      },
-      {
-        id: 2,
-        member: "John Doe",
-        amount: 3000,
-        status: "approved",
-        time: "02:30 PM",
-      },
-    ],
-    payments: [
-      {
-        id: 1,
-        member: "Sarah Brown",
-        amount: 25700,
-        type: "normal",
-        time: "09:00 AM",
-      },
-      {
-        id: 2,
-        member: "Mike Davis",
-        amount: 45200,
-        type: "double",
-        time: "01:00 PM",
-      },
-      {
-        id: 3,
-        member: "Lisa Garcia",
-        amount: 92000,
-        type: "advance",
-        time: "03:45 PM",
-      },
-    ],
-    forms: [
-      {
-        id: 1,
-        formNumber: "F001",
-        member: "Tom Anderson",
-        status: "issued",
-        time: "11:30 AM",
-      },
-      {
-        id: 2,
-        formNumber: "F002",
-        member: "Jane Miller",
-        status: "returned",
-        time: "04:00 PM",
-      },
-    ],
-  };
+  // Real data state
+  const [registrations, setRegistrations] = useState<any[]>([]);
+  const [loanApplications, setLoanApplications] = useState<any[]>([]);
+  const [forms, setForms] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const totalCollected = dailyData.payments.reduce(
-    (sum, payment) => sum + payment.amount,
-    0,
-  );
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const [membersRes, loansRes, formsRes] = await Promise.all([
+          getMembers(),
+          fetchLoans(),
+          getForms(),
+        ]);
+        // Filter by selected date
+        setRegistrations(membersRes.filter((m: any) => (m.createdAt || m.registrationDate)?.slice(0,10) === selectedDate));
+        setLoanApplications(loansRes.filter((l: any) => l.loan_issued_date?.slice(0,10) === selectedDate));
+        setForms(formsRes.filter((f: any) => f.date_issued?.slice(0,10) === selectedDate));
+      } catch (err) {
+        setRegistrations([]);
+        setLoanApplications([]);
+        setForms([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [selectedDate]);
+
+  const totalCollected = 0;
 
   return (
     <Layout userRole={userRole}>
@@ -129,7 +86,7 @@ const DailyRecords = () => {
                 <div>
                   <p className="text-sm text-gray-600">New Registrations</p>
                   <p className="text-2xl font-bold">
-                    {dailyData.newRegistrations.length}
+                    {registrations.length}
                   </p>
                 </div>
               </div>
@@ -143,7 +100,7 @@ const DailyRecords = () => {
                 <div>
                   <p className="text-sm text-gray-600">Loan Applications</p>
                   <p className="text-2xl font-bold">
-                    {dailyData.loanApplications.length}
+                    {loanApplications.length}
                   </p>
                 </div>
               </div>
@@ -156,9 +113,7 @@ const DailyRecords = () => {
                 <DollarSign className="h-8 w-8 text-purple-600" />
                 <div>
                   <p className="text-sm text-gray-600">Total Collected</p>
-                  <p className="text-2xl font-bold">
-                    Tsh {totalCollected.toFixed(2)}
-                  </p>
+                  <p className="text-2xl font-bold">Tsh 0.00</p>
                 </div>
               </div>
             </CardContent>
@@ -170,7 +125,7 @@ const DailyRecords = () => {
                 <Calendar className="h-8 w-8 text-orange-600" />
                 <div>
                   <p className="text-sm text-gray-600">Forms Processed</p>
-                  <p className="text-2xl font-bold">{dailyData.forms.length}</p>
+                  <p className="text-2xl font-bold">{forms.length}</p>
                 </div>
               </div>
             </CardContent>
@@ -192,7 +147,7 @@ const DailyRecords = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {dailyData.newRegistrations.map((registration) => (
+                {registrations.map((registration) => (
                   <TableRow key={registration.id}>
                     <TableCell className="font-medium">
                       {registration.name}
@@ -221,26 +176,7 @@ const DailyRecords = () => {
                   <TableHead>Time</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {dailyData.payments.map((payment) => (
-                  <TableRow key={payment.id}>
-                    <TableCell className="font-medium">
-                      {payment.member}
-                    </TableCell>
-                    <TableCell>Tsh {payment.amount.toFixed(2)}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          payment.type === "normal" ? "default" : "secondary"
-                        }
-                      >
-                        {payment.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{payment.time}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
+              {/* Payments table removed */}
             </Table>
           </CardContent>
         </Card>

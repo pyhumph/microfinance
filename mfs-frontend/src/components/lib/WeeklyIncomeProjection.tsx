@@ -1,20 +1,12 @@
 import { LineChart } from "@mui/x-charts/LineChart";
-// import { Typography } from "@mui/material";
 
-// Sample data for weekly income projection (replace with API data)
-const weeklyData = [
-  { week: "Week 1", projected: 4200, actual: 3900 },
-  { week: "Week 2", projected: 4800, actual: 4500 },
-  { week: "Week 3", projected: 5200, actual: null }, // Future week (no actual data)
-  { week: "Week 4", projected: 5800, actual: null },
-];
+interface WeeklyIncomeProjectionProps {
+  data: { week: string; projected: number; actual: number | null }[];
+}
 
-export default function WeeklyIncomeProjection() {
+export default function WeeklyIncomeProjection({ data }: WeeklyIncomeProjectionProps) {
   return (
     <div>
-      {/* <Typography variant="h6" gutterBottom>
-        Weekly Income Projection
-      </Typography> */}
       <LineChart
         xAxis={[
           {
@@ -49,7 +41,7 @@ export default function WeeklyIncomeProjection() {
             showMark: true,
           },
         ]}
-        dataset={weeklyData}
+        dataset={data}
         height={350}
         margin={{ left: 70, right: 30, top: 30, bottom: 50 }}
         slotProps={{
@@ -60,6 +52,9 @@ export default function WeeklyIncomeProjection() {
           tooltip: {},
         }}
       />
+      {(!data || data.length === 0) && (
+        <div className="text-center text-gray-400 mt-8">No weekly income data available.</div>
+      )}
     </div>
   );
 }
