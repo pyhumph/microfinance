@@ -33,6 +33,30 @@ export default (sequelize) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      resetPasswordToken: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      resetPasswordExpires: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      loginAttempts: {
+        type: DataTypes.INTEGER,
+        defaultValue: 0,
+      },
+      lockUntil: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      refreshToken: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      refreshTokenExpires: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
     },
     {
       timestamps: true,

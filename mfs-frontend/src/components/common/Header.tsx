@@ -1,5 +1,7 @@
 import React from "react";
-import { Menu, User, Bell } from "lucide-react";
+import { Menu, User, Bell, LogOut } from "lucide-react";
+import { api } from "../lib/utils";
+import { useNavigate } from "react-router-dom";
 
 interface HeaderBarProps {
   onMenuClick: () => void;
@@ -8,12 +10,24 @@ interface HeaderBarProps {
 }
 
 const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole, user }) => {
+  const navigate = useNavigate();
   const currentDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
   });
+
+  const handleLogout = async () => {
+    try {
+      await api.post("/api/auth/logout");
+      navigate("/signin");
+    } catch (error) {
+      console.error("Logout error:", error);
+      // Force redirect even if logout fails
+      navigate("/signin");
+    }
+  };
 
   return (
     <div className="bg-indigo-50 shadow-sm border-b border-gray-200">
@@ -49,6 +63,13 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole, user }) => {
               <div className="h-8 w-8 bg-blue-500 rounded-full flex items-center justify-center">
                 <User className="h-4 w-4 text-white" />
               </div>
+              <button
+                onClick={handleLogout}
+                className="p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100 rounded-full"
+                title="Logout"
+              >
+                <LogOut className="h-5 w-5" />
+              </button>
             </div>
           </div>
         </div>

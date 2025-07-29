@@ -49,17 +49,39 @@ export const createForm = async (req, res) => {
       date_issued,
     } = req.body;
 
-    const form = await models.form.create({
-      full_name,
-      phone_number,
-      address,
-      gender,
-      form_price,
-      reason,
-      issued_by: issued_by || "System",
-      date_issued: date_issued || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
-      user_id: req.user.id,
-    });
+    // Retry logic for handling duplicate form numbers
+    let retries = 0;
+    const maxRetries = 3;
+    let form;
+
+    while (retries < maxRetries) {
+      try {
+        form = await models.form.create({
+          full_name,
+          phone_number,
+          address,
+          gender,
+          form_price,
+          reason,
+          issued_by: issued_by || "System",
+          date_issued: date_issued || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
+          user_id: req.user.id,
+        });
+        break; // Success, exit the retry loop
+      } catch (error) {
+        if (error.name === 'SequelizeUniqueConstraintError' && 
+            error.errors?.[0]?.path === 'form_number' && 
+            retries < maxRetries - 1) {
+          // If it's a duplicate form_number error, retry
+          retries++;
+          console.log(`Form number conflict, retrying... (attempt ${retries})`);
+          // Small delay to avoid immediate retry
+          await new Promise(resolve => setTimeout(resolve, 100));
+          continue;
+        }
+        throw error; // Re-throw if it's not a duplicate form_number error or max retries reached
+      }
+    }
 
     res.status(201).json({
       id: form.id,

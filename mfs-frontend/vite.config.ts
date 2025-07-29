@@ -17,8 +17,9 @@ export default defineConfig({
     host: true,
     proxy: {
       "/api": {
-        target: "https://system.reycanmicrofinance.co.tz",
+        target: "http://localhost:8080",
         changeOrigin: true,
+        secure: false,
       },
     },
   },

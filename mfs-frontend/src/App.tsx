@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import SignIn from "./components/auth/SignIn";
 import SignUp from "./components/auth/SignUp";
+import ForgotPassword from "./components/auth/ForgotPassword";
 import Dashboard from "./pages/Dashboard";
 import Members from "./pages/Members";
 import LoanCalculator from "./pages/LoanCalculator";
@@ -28,24 +29,46 @@ import { ToastProvider } from "./components/ui/Toast.tsx";
 import Groups from "./pages/Groups.tsx";
 import VerifyEmail from "./pages/VerifyEmail";
 
+// Check if user is authenticated by making a request to the server
+const checkAuth = async () => {
+  try {
+    const response = await fetch('/api/auth/check', {
+      credentials: 'include'
+    });
+    return response.ok;
+  } catch (error) {
+    return false;
+  }
+};
+
 function PrivateRoute() {
-  const token = localStorage.getItem("token");
-  return token ? <Outlet /> : <Navigate to="/signin" replace />;
+  const [isAuthenticated, setIsAuthenticated] = React.useState<boolean | null>(null);
+
+  React.useEffect(() => {
+    checkAuth().then(setIsAuthenticated);
+  }, []);
+
+  if (isAuthenticated === null) {
+    // Loading state
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  }
+
+  return isAuthenticated ? <Outlet /> : <Navigate to="/signin" replace />;
 }
 
 function App() {
-  const token = localStorage.getItem("token");
   return (
     <Router>
       <Routes>
         {/* Redirect root to dashboard or signin */}
         <Route
           path="/"
-          element={<Navigate to={token ? "/dashboard" : "/signin"} replace />}
+          element={<Navigate to="/dashboard" replace />}
         />
         {/* Public routes */}
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         {/* Protected routes */}
         <Route element={<PrivateRoute />}>

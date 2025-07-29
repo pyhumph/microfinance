@@ -3,13 +3,16 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/utils";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
+import { Eye, EyeOff } from "lucide-react";
 
 const SignIn = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [unverified, setUnverified] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const navigate = useNavigate();
 
   const handleSignIn = async (e) => {
@@ -21,21 +24,22 @@ const SignIn = () => {
       const response = await api.post("/api/auth/login", {
         email,
         password,
+      }, {
+        withCredentials: true // Important for cookies
       });
       if (response.data) {
-        localStorage.setItem("token", response.data.token);
-        if (response.data.user) {
-          localStorage.setItem("user", JSON.stringify(response.data.user));
-        }
+        // No need to store token in localStorage anymore - it's in cookies
         navigate("/dashboard");
       }
     } catch (err) {
       if (err.response) {
-        if (
-          err.response.status === 403 &&
-          err.response.data.message?.includes("verify")
-        ) {
+        if (err.response.status === 404) {
+          // User doesn't exist
+          setError("Account does not exist. Please sign up.");
+        } else if (err.response.status === 403) {
           setUnverified(true);
+          setError(err.response.data.message);
+        } else if (err.response.status === 423) {
           setError(err.response.data.message);
         } else {
           setError(err.response.data.message || "Invalid credentials");
@@ -95,16 +99,32 @@ const SignIn = () => {
                   <label className="block text-md font-medium text-gray-700">
                     Password
                   </label>
-                  <Button type="button" variant="link" disabled={isLoading}>
+                  <Button 
+                    type="button" 
+                    variant="link" 
+                    disabled={isLoading}
+                    onClick={() => navigate("/forgot-password")}
+                  >
                     Forgot?
                   </Button>
                 </div>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                />
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    disabled={isLoading}
+                  >
+                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
               </div>
               {unverified && (
                 <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-md">
@@ -119,7 +139,7 @@ const SignIn = () => {
               {error && (
                 <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md">
                   {error}
-                  {error.toLowerCase().includes("invalid credentials") && (
+                  {error.toLowerCase().includes("account does not exist") && (
                     <div className="mt-2">
                       <span>Don't have an account?</span>
                       <Button
@@ -147,17 +167,16 @@ const SignIn = () => {
           {/* Right Side - Marketing */}
           <div className="hidden md:flex bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex-col justify-between min-h-[300px]">
             <div className="space-y-6">
-              <h2 className="text-4xl font-serif">
-                Empowering Your Financial Future
-                <br />
-                Secure, Fast, and Always Reliable
+              <h2 className="text-4xl font-serif text-center">
+                <span className="font-bold">Reycan Microfinance</span>{" "}
+                Empowering Communities - Where Financial Growth Begins...
               </h2>
             </div>
-            <div className="flex justify-center mt-4">
+            <div className="flex justify-center">
               <img
                 src="/assets/chat-conversation.webp"
                 alt="Microfinance Illustration"
-                className="w-full rounded-lg object-cover"
+                className="w-full h-full"
               />
             </div>
           </div>

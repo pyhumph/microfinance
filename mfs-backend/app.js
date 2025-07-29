@@ -1,5 +1,7 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
+import helmet from "helmet";
 import formRouter from "./routes/formRouter.js";
 import memberRouter from "./routes/memberRouter.js";
 import groupRouter from "./routes/groupRouter.js";
@@ -11,15 +13,28 @@ import { authenticateJWT, requireVerifiedUser } from "./lib/authMiddleware.js";
 
 const app = express();
 
+// Security middleware
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https:"],
+    },
+  },
+}));
+
 // Middleware fixes
 app.use(
   cors({
-    origin: ["https://office.reycanmicrofinance.co.tz"],
+    origin: ["http://localhost:5173"],
     credentials: true,
   }),
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // Routes
 app.use("/api/auth", authRouter);

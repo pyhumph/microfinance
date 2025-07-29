@@ -4,13 +4,17 @@ import ChatImage from "../../assets/chat-nobg.webp";
 import { api } from "../lib/utils";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
+import { Eye, EyeOff } from "lucide-react";
 
 const SignUp = () => {
   const [step, setStep] = useState(1); // 1: details, 2: code, 3: success
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [code, setCode] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -38,11 +42,21 @@ const SignUp = () => {
     return () => clearInterval(timerRef.current);
   }, [step, token]);
 
-  // Responsive: make form scrollable on small screens
   // Step 1: Register details
   const handleSignUp = async (e) => {
     e.preventDefault();
     setError("");
+    
+    // Validation
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long");
+      return;
+    }
+    
     setIsLoading(true);
     setSuccess(false);
     setResendMsg("");
@@ -183,6 +197,7 @@ const SignUp = () => {
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Your full name"
                     disabled={isLoading}
+                    required
                   />
                 </div>
                 <div>
@@ -195,26 +210,61 @@ const SignUp = () => {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="email@reycanmicrofinance.com"
                     disabled={isLoading}
+                    required
                   />
                 </div>
                 <div>
-                  <div className="flex justify-between">
-                    <label className="block text-md font-medium text-gray-700">
-                      Password
-                    </label>
+                  <label className="block text-md font-medium text-gray-700">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={isLoading}
+                      className="pr-10"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      disabled={isLoading}
+                    >
+                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    </button>
                   </div>
-                  <Input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={isLoading}
-                  />
+                </div>
+                <div>
+                  <label className="block text-md font-medium text-gray-700">
+                    Confirm Password
+                  </label>
+                  <div className="relative">
+                    <Input
+                      type={showConfirmPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      disabled={isLoading}
+                      className="pr-10"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      disabled={isLoading}
+                    >
+                      {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    </button>
+                  </div>
                 </div>
                 <Button type="submit" className="w-full" disabled={isLoading}>
                   {isLoading ? "Signing up..." : "Sign up"}
                 </Button>
               </form>
             )}
+
             {step === 2 && (
               <form onSubmit={handleVerify} className="space-y-4">
                 <div>
@@ -226,34 +276,33 @@ const SignUp = () => {
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="Enter 6-digit code"
+                    disabled={isLoading}
                     maxLength={6}
-                    disabled={isLoading || timer === 0}
+                    required
                   />
+                  {timer > 0 && (
+                    <p className="text-sm text-gray-500 mt-1">
+                      Code expires in {timer} seconds
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-500">
-                    {timer > 0
-                      ? `Code expires in ${timer}s`
-                      : "Code expired. Please resend code."}
-                  </span>
+                <Button type="submit" className="w-full" disabled={isLoading || timer === 0}>
+                  {isLoading ? "Verifying..." : "Verify Code"}
+                </Button>
+                {timer === 0 && (
                   <Button
                     type="button"
-                    variant="link"
+                    variant="outline"
                     onClick={handleResend}
-                    disabled={isLoading || timer > 0}
+                    className="w-full"
+                    disabled={isLoading}
                   >
                     Resend Code
                   </Button>
-                </div>
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={isLoading || timer === 0}
-                >
-                  {isLoading ? "Verifying..." : "Verify"}
-                </Button>
+                )}
               </form>
             )}
+
             {step === 3 && (
               <div className="flex flex-col items-center justify-center min-h-[150px]">
                 <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-md">

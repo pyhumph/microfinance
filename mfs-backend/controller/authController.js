@@ -29,6 +29,9 @@ const verifyAttempts = {};
 // In-memory cooldown store: { [email]: Date }
 const resendCooldowns = {};
 
+// In-memory store for password reset codes: { [email]: { code: string, expires: Date } }
+const passwordResetCodes = {};
+
 export const register = async (req, res) => {
   const { email, password, fullName } = req.body;
   if (!email || !password || !fullName) {
@@ -79,18 +82,56 @@ export const login = async (req, res) => {
   }
   try {
     const user = await User.findOne({ where: { email } });
-    if (!user) return res.status(401).json({ message: "Invalid credentials" });
+    if (!user) {
+      // For frontend: user does not exist
+      return res.status(404).json({ message: "Account does not exist. Please sign up." });
+    }
+    // Check if account is locked
+    if (user.lockUntil && new Date(user.lockUntil) > new Date()) {
+      return res.status(423).json({ message: "Account locked due to too many failed login attempts. Try again later." });
+    }
     if (!user.isVerified)
-      return res
-        .status(403)
-        .json({ message: "Please verify your email before logging in." });
+      return res.status(403).json({ message: "Please verify your email before logging in." });
     const match = await bcrypt.compare(password, user.password);
-    if (!match) return res.status(401).json({ message: "Invalid credentials" });
-    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
+    if (!match) {
+      // Increment login attempts
+      user.loginAttempts = (user.loginAttempts || 0) + 1;
+      // Lock for 1 hour if 7 attempts
+      if (user.loginAttempts >= 7) {
+        user.lockUntil = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+        await user.save();
+        return res.status(423).json({ message: "Account locked due to too many failed login attempts. Try again in 1 hour." });
+      }
+      await user.save();
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+    // Reset login attempts on success
+    user.loginAttempts = 0;
+    user.lockUntil = null;
+    // Issue tokens
+    const accessToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
+      expiresIn: "1h",
+    });
+    const refreshToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
       expiresIn: "7d",
     });
+    user.refreshToken = refreshToken;
+    user.refreshTokenExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await user.save();
+    // Set cookies
+    res.cookie("accessToken", accessToken, {
+      httpOnly: true,
+      secure: false, // Allow both HTTP and HTTPS for now
+      maxAge: 60 * 60 * 1000, // 1 hour
+      sameSite: "lax", // Allow cross-site requests
+    });
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: false, // Allow both HTTP and HTTPS for now
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      sameSite: "lax", // Allow cross-site requests
+    });
     res.json({
-      token,
       user: { id: user.id, email: user.email, fullName: user.fullName },
     });
   } catch (err) {
@@ -267,5 +308,184 @@ export const resendCode = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Resend code failed" });
+  }
+};
+
+export const requestPasswordReset = async (req, res) => {
+  const { email } = req.body;
+  if (!email) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+  try {
+    const user = await User.findOne({ where: { email } });
+    if (!user) {
+      return res.status(404).json({ message: "Account does not exist. Please sign up." });
+    }
+    // Generate 6-digit code
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // Store code with 60-second expiry
+    passwordResetCodes[email] = {
+      code,
+      expires: new Date(Date.now() + 60 * 1000), // 60 seconds
+    };
+    // Send code to email
+    await transporter.sendMail({
+      from: `Reycan Microfinance <${SMTP_USER}>`,
+      to: email,
+      subject: "Password Reset Code - Reycan Microfinance",
+      html: `<p>Your password reset code is: <b>${code}</b></p><p>This code will expire in 60 seconds.</p>`,
+    });
+    res.json({ message: "Password reset code sent to your email." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to send reset code" });
+  }
+};
+
+export const verifyPasswordResetCode = async (req, res) => {
+  const { email, code } = req.body;
+  if (!email || !code) {
+    return res.status(400).json({ message: "Email and code are required" });
+  }
+  try {
+    const user = await User.findOne({ where: { email } });
+    if (!user) {
+      return res.status(404).json({ message: "Account does not exist." });
+    }
+    const resetData = passwordResetCodes[email];
+    if (!resetData) {
+      return res.status(400).json({ message: "No reset code found. Please request a new one." });
+    }
+    if (new Date() > resetData.expires) {
+      delete passwordResetCodes[email];
+      return res.status(400).json({ message: "Reset code has expired. Please request a new one." });
+    }
+    if (resetData.code !== code) {
+      return res.status(400).json({ message: "Invalid reset code. Please try again." });
+    }
+    // Code is valid, generate temporary token for password reset
+    const resetToken = jwt.sign({ email, type: "password_reset" }, JWT_SECRET, {
+      expiresIn: "5m", // 5 minutes
+    });
+    res.json({ 
+      message: "Code verified successfully.",
+      resetToken 
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Verification failed" });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  const { resetToken, newPassword } = req.body;
+  if (!resetToken || !newPassword) {
+    return res.status(400).json({ message: "Reset token and new password are required" });
+  }
+  try {
+    // Verify reset token
+    let payload;
+    try {
+      payload = jwt.verify(resetToken, JWT_SECRET);
+    } catch (err) {
+      return res.status(400).json({ message: "Invalid or expired reset token" });
+    }
+    if (payload.type !== "password_reset") {
+      return res.status(400).json({ message: "Invalid token type" });
+    }
+    const user = await User.findOne({ where: { email: payload.email } });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    // Hash new password
+    const hash = await bcrypt.hash(newPassword, 10);
+    user.password = hash;
+    // Clear reset code
+    delete passwordResetCodes[payload.email];
+    await user.save();
+    res.json({ message: "Password reset successfully. You can now log in with your new password." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Password reset failed" });
+  }
+};
+
+export const logout = async (req, res) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+    if (refreshToken) {
+      // Invalidate refresh token in database
+      const user = await User.findOne({ where: { refreshToken } });
+      if (user) {
+        user.refreshToken = null;
+        user.refreshTokenExpires = null;
+        await user.save();
+      }
+    }
+    // Clear cookies
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
+    res.json({ message: "Logged out successfully" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Logout failed" });
+  }
+};
+
+export const refreshAccessToken = async (req, res) => {
+  const refreshToken = req.cookies.refreshToken;
+  if (!refreshToken) {
+    return res.status(401).json({ message: "Refresh token required" });
+  }
+  try {
+    // Verify refresh token
+    const payload = jwt.verify(refreshToken, JWT_SECRET);
+    const user = await User.findOne({ 
+      where: { 
+        id: payload.id,
+        refreshToken,
+        refreshTokenExpires: { [db.Sequelize.Op.gt]: new Date() }
+      } 
+    });
+    if (!user) {
+      return res.status(401).json({ message: "Invalid refresh token" });
+    }
+    // Issue new access token
+    const accessToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
+      expiresIn: "1h",
+    });
+    res.cookie("accessToken", accessToken, {
+      httpOnly: true,
+      secure: false,
+      maxAge: 60 * 60 * 1000, // 1 hour
+      sameSite: "lax",
+    });
+    res.json({ message: "Access token refreshed" });
+  } catch (err) {
+    console.error(err);
+    res.status(401).json({ message: "Invalid refresh token" });
+  }
+};
+
+export const checkAuth = async (req, res) => {
+  try {
+    const accessToken = req.cookies.accessToken;
+    if (!accessToken) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    
+    const decoded = jwt.verify(accessToken, JWT_SECRET);
+    const user = await User.findByPk(decoded.id);
+    
+    if (!user) {
+      return res.status(401).json({ message: "User not found" });
+    }
+    
+    res.json({ 
+      authenticated: true, 
+      user: { id: user.id, email: user.email, fullName: user.fullName } 
+    });
+  } catch (err) {
+    res.status(401).json({ message: "Invalid token" });
   }
 };

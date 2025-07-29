@@ -5,32 +5,27 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const User = db.user;
 
 export const authenticateJWT = (req, res, next) => {
-  const authHeader = req.headers["authorization"];
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Missing or invalid Authorization header" });
+  const accessToken = req.cookies.accessToken;
+  if (!accessToken) {
+    return res.status(401).json({ message: "Access token required" });
   }
-  const token = authHeader.split(" ")[1];
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(accessToken, JWT_SECRET);
     req.user = decoded;
     next();
   } catch (err) {
-    return res.status(401).json({ message: "Invalid or expired token" });
+    return res.status(401).json({ message: "Invalid or expired access token" });
   }
 };
 
 export const requireVerifiedUser = async (req, res, next) => {
-  if (!req.user || !req.user.email) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
   try {
-    const user = await User.findOne({ where: { email: req.user.email } });
+    const user = await User.findByPk(req.user.id);
     if (!user || !user.isVerified) {
-      return res.status(403).json({ message: "Email not verified" });
+      return res.status(403).json({ message: "Email verification required" });
     }
-    req.user = user;
     next();
   } catch (err) {
-    return res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: "Authentication error" });
   }
 }; 
