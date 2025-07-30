@@ -14,26 +14,43 @@ import { authenticateJWT, requireVerifiedUser } from "./lib/authMiddleware.js";
 const app = express();
 
 // Security middleware
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      scriptSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", "https:"],
-    },
-  },
-}));
-
-// Middleware fixes
 app.use(
-  cors({
-    origin: ["http://localhost:5173"],
-    credentials: true,
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+        imgSrc: ["'self'", "data:", "https:"],
+      },
+    },
   }),
 );
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+
+// Simple request logging
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+  next();
+});
+
+// CORS configuration
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "http://161.97.122.124",
+      "http://161.97.122.124:5173",
+      "http://161.97.122.124:80",
+      "http://161.97.122.124:443",
+      "http://161.97.122.124:8080",
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  }),
+);
+// Body parsing middleware with debugging
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(cookieParser());
 
 // Routes
@@ -52,7 +69,21 @@ app.use(
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error("Error occurred:", err);
+  console.error("Error stack:", err.stack);
+  console.error("Request method:", req.method);
+  console.error("Request path:", req.path);
+  console.error("Request headers:", req.headers);
+
+  // Send CORS headers even on error
+  res.header("Access-Control-Allow-Origin", req.headers.origin);
+  res.header("Access-Control-Allow-Credentials", "true");
+  res.header("Access-Control-Allow-Methods", "GET,HEAD,PUT,PATCH,POST,DELETE");
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, X-Requested-With",
+  );
+
   res.status(500).json({ message: "Internal server error" });
 });
 

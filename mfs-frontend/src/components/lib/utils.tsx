@@ -2,18 +2,28 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import axios from "axios";
 
+// Determine the API URL based on the current environment
+const getApiUrl = () => {
+  // If we're in development (localhost), use the proxy
+  if (window.location.hostname === "localhost") {
+    return "";
+  }
+  // If we're on the VPS, use the backend URL
+  return "http://161.97.122.124:8080";
+};
+
 const api = axios.create({
-  baseURL: "http://localhost:8080",
-  withCredentials: true,
+  baseURL: getApiUrl(),
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Add a request interceptor to attach the Authorization header
+// Request interceptor to attach the Authorization header
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    console.log("Making request to:", config.url);
+    const token = localStorage.getItem("accessToken");
     if (token) {
       config.headers["Authorization"] = `Bearer ${token}`;
     }

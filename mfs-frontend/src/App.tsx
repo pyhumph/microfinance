@@ -29,14 +29,44 @@ import { ToastProvider } from "./components/ui/Toast.tsx";
 import Groups from "./pages/Groups.tsx";
 import VerifyEmail from "./pages/VerifyEmail";
 
-// Check if user is authenticated by making a request to the server
+// Check if user is authenticated by checking localStorage and making a request to the server
 const checkAuth = async () => {
   try {
-    const response = await fetch('/api/auth/check', {
-      credentials: 'include'
+    console.log('Checking authentication...');
+    
+    // First check if we have a token in localStorage
+    const token = localStorage.getItem("accessToken");
+    if (!token) {
+      console.log('No token found in localStorage');
+      return false;
+    }
+    
+    // Determine the API URL based on the current environment
+    const apiUrl = window.location.hostname === 'localhost' 
+      ? '/api/auth/check' 
+      : 'http://161.97.122.124:8080/api/auth/check';
+    
+    console.log('Making auth check request to:', apiUrl);
+    const response = await fetch(apiUrl, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
     });
+    console.log('Auth check response status:', response.status);
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.log('Auth check error:', errorData);
+      // If token is invalid, clear localStorage
+      if (response.status === 401) {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+      }
+    }
     return response.ok;
   } catch (error) {
+    console.error('Auth check failed:', error);
     return false;
   }
 };

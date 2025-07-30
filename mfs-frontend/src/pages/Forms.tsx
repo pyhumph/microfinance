@@ -13,6 +13,7 @@ import {
   Calendar,
   User,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import {
   getForms,
@@ -51,6 +52,7 @@ const Forms = () => {
   const [returnerName, setReturnerName] = useState("");
   const [returnDate, setReturnDate] = useState(new Date().toISOString().split("T")[0]);
   const [loading, setLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const itemsPerPage = 12;
 
   // Add form modal state
@@ -63,7 +65,7 @@ const Forms = () => {
     reason: "",
     issued_by: "",
     date_issued: new Date().toISOString().split("T")[0],
-    loan_amount: "",
+    status: "issued", // Add status field with default value
   });
 
   useEffect(() => {
@@ -174,7 +176,11 @@ const Forms = () => {
   };
 
   const handleAddForm = async () => {
+    if (isSubmitting) return; // Prevent double submission
+    
     try {
+      setIsSubmitting(true);
+      
       // Validate form data
       if (
         !formData.full_name ||
@@ -188,8 +194,9 @@ const Forms = () => {
         return;
       }
 
-      // Convert form price to number
-      const price = Number(formData.form_price);
+      // Convert form price to number (remove commas first)
+      const priceString = formData.form_price.toString().replace(/,/g, '');
+      const price = Number(priceString);
       if (isNaN(price)) {
         alert("Please enter a valid form price");
         return;
@@ -202,6 +209,7 @@ const Forms = () => {
         issued_by: formData.issued_by,
         date_issued:
           formData.date_issued || new Date().toISOString().split("T")[0],
+        status: formData.status || "issued", // Include status in submission
       };
 
       // Submit to API
@@ -218,12 +226,14 @@ const Forms = () => {
         reason: "",
         issued_by: "",
         date_issued: new Date().toISOString().split("T")[0],
-        loan_amount: "",
+        status: "issued", // Reset to default
       });
       setShowAddModal(false);
     } catch (error) {
       console.error("Form submission error:", error);
       alert(`Failed to create form: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -280,9 +290,9 @@ const Forms = () => {
   const handleApprovalAction = (action: "approve" | "reject") => {
     if (!selectedForm) return;
     
-    // Check if form is returned before allowing approval/rejection
-    if (selectedForm.status !== "returned") {
-      alert("Only returned forms can be approved or rejected");
+    // Allow approval/rejection for returned forms OR expired forms
+    if (selectedForm.status !== "returned" && selectedForm.status !== "expired") {
+      alert("Only returned or expired forms can be approved or rejected");
       return;
     }
 
@@ -402,6 +412,22 @@ const Forms = () => {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const currentForms = filteredForms.slice(startIndex, endIndex);
+
+  // Format number with commas
+  const formatNumberWithCommas = (value: string | number): string => {
+    if (!value) return '';
+    const stringValue = value.toString().replace(/,/g, '');
+    const numberValue = parseFloat(stringValue);
+    if (isNaN(numberValue)) return stringValue;
+    return numberValue.toLocaleString();
+  };
+
+  // Handle form price input with comma formatting
+  const handleFormPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/,/g, '');
+    const formattedValue = formatNumberWithCommas(value);
+    setFormData({ ...formData, form_price: formattedValue });
+  };
 
   return (
     <Layout userRole="">
@@ -748,11 +774,9 @@ const Forms = () => {
                           Form Price (TZS)
                         </label>
                         <input
-                          type="number"
+                          type="text"
                           value={formData.form_price}
-                          onChange={(e) =>
-                            setFormData({ ...formData, form_price: e.target.value })
-                          }
+                          onChange={handleFormPriceChange}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           placeholder="Enter form price"
                         />
@@ -772,6 +796,24 @@ const Forms = () => {
                         placeholder="Enter issuer name"
                       />
                     </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Status
+                      </label>
+                      <select
+                        value={formData.status}
+                        onChange={(e) =>
+                          setFormData({ ...formData, status: e.target.value as "issued" | "approved" | "rejected" | "returned" | "expired" })
+                        }
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      >
+                        <option value="issued">Issued</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="returned">Returned</option>
+                        <option value="expired">Expired</option>
+                      </select>
+                    </div>
                   </div>
                   <div className="flex gap-3 mt-6">
                     <button
@@ -784,10 +826,16 @@ const Forms = () => {
                         !formData.gender ||
                         !formData.form_price ||
                         !formData.issued_by ||
-                        !formData.date_issued
+                        !formData.date_issued ||
+                        isSubmitting
                       }
                     >
-                      Save
+                      {isSubmitting ? (
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      ) : (
+                        <Plus className="h-4 w-4 mr-2" />
+                      )}
+                      {isSubmitting ? "Saving..." : "Save"}
                     </button>
                     <button
                       onClick={() => setShowAddModal(false)}
@@ -907,7 +955,7 @@ const Forms = () => {
                           Mark as Returned
                         </button>
                       )}
-                      {selectedForm.status === "returned" && (
+                      {(selectedForm.status === "returned" || selectedForm.status === "expired") && (
                         <>
                           <button
                             onClick={() => handleApprovalAction("approve")}
@@ -925,7 +973,7 @@ const Forms = () => {
                           </button>
                         </>
                       )}
-                      {selectedForm.status !== "issued" && selectedForm.status !== "returned" && (
+                      {selectedForm.status !== "issued" && selectedForm.status !== "returned" && selectedForm.status !== "expired" && (
                         <div className="flex items-center gap-2 text-gray-500">
                           <AlertCircle className="h-4 w-4" />
                           <span>No actions available for {selectedForm.status} forms</span>

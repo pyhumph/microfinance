@@ -258,12 +258,12 @@ function RepaymentScheduleDrawer({
                         ? formatCurrency(Number(item.remaining_balance))
                         : ""}
                     </TableCell>
-                    <TableCell>
-                      {item.payment_type || "-"}
-                    </TableCell>
+                    <TableCell>{item.payment_type || "-"}</TableCell>
                     <TableCell>
                       {item.paid_date
-                        ? new Date(item.paid_date).toLocaleString("en-GB", { timeZone: "Africa/Nairobi" })
+                        ? new Date(item.paid_date).toLocaleString("en-GB", {
+                            timeZone: "Africa/Nairobi",
+                          })
                         : "-"}
                     </TableCell>
                     <TableCell>
@@ -288,7 +288,9 @@ export default function LoanRecordsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
-  const [selectedSchedule, setSelectedSchedule] = useState<RepaymentSchedule[]>([]);
+  const [selectedSchedule, setSelectedSchedule] = useState<RepaymentSchedule[]>(
+    [],
+  );
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
@@ -386,8 +388,8 @@ export default function LoanRecordsPage() {
     // Sum all amount_paid from all loans
     const totalPaid = loans.reduce(
       (sum, loan) => sum + (loan.amount_paid || 0),
-        0,
-      );
+      0,
+    );
     return { totalLoans, activeLoans, completedLoans, totalAmount, totalPaid };
   };
 
@@ -435,7 +437,7 @@ export default function LoanRecordsPage() {
                   {/* <CheckCircle className="h-6 w-6 text-white" /> */}
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600">Active Loans</p>
+                  <p className="text-sm text-gray-600">Total Active Loans</p>
                   <p className="text-2xl font-bold text-gray-900">
                     {stats.activeLoans}
                   </p>
@@ -448,7 +450,9 @@ export default function LoanRecordsPage() {
                   {/* <DollarSign className="h-6 w-6 text-white" /> */}
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600">Total Amount</p>
+                  <p className="text-sm text-gray-600">
+                    Total OutStanding Amount
+                  </p>
                   <p className="text-2xl font-bold text-gray-900">
                     {formatCurrency(stats.totalAmount)}
                   </p>
@@ -461,7 +465,7 @@ export default function LoanRecordsPage() {
                   {/* <TrendingUp className="h-6 w-6 text-white" /> */}
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600">Total Paid</p>
+                  <p className="text-sm text-gray-600">Total Amount Paid</p>
                   <p className="text-2xl font-bold text-gray-900">
                     {formatCurrency(stats.totalPaid)}
                   </p>
@@ -671,11 +675,15 @@ export default function LoanRecordsPage() {
             {!isLoading && filteredLoans.length > itemsPerPage && (
               <div className="px-2 sm:px-6 py-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <div className="text-sm text-gray-700">
-                  Showing {startIndex + 1} to {Math.min(endIndex, filteredLoans.length)} of {filteredLoans.length} results
+                  Showing {startIndex + 1} to{" "}
+                  {Math.min(endIndex, filteredLoans.length)} of{" "}
+                  {filteredLoans.length} results
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(prev - 1, 1))
+                    }
                     disabled={currentPage === 1}
                     className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
@@ -685,7 +693,9 @@ export default function LoanRecordsPage() {
                     Page {currentPage} of {totalPages}
                   </span>
                   <button
-                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
                     disabled={currentPage === totalPages}
                     className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >

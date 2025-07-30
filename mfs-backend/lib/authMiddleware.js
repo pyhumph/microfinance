@@ -5,7 +5,7 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const User = db.user;
 
 export const authenticateJWT = (req, res, next) => {
-  const accessToken = req.cookies.accessToken;
+  const accessToken = req.headers.authorization?.replace('Bearer ', '');
   if (!accessToken) {
     return res.status(401).json({ message: "Access token required" });
   }

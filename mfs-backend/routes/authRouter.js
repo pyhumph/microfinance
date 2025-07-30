@@ -25,6 +25,8 @@ import {
 
 const router = express.Router();
 
+
+
 // Apply sanitization to all routes
 router.use(sanitizeInput);
 

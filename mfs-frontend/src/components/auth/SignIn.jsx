@@ -21,17 +21,28 @@ const SignIn = () => {
     setUnverified(false);
     setIsLoading(true);
     try {
+      console.log('Attempting login...');
       const response = await api.post("/api/auth/login", {
         email,
         password,
-      }, {
-        withCredentials: true // Important for cookies
       });
+      console.log('Login successful:', response.data);
       if (response.data) {
-        // No need to store token in localStorage anymore - it's in cookies
+        // Store tokens in localStorage
+        localStorage.setItem("accessToken", response.data.accessToken);
+        localStorage.setItem("refreshToken", response.data.refreshToken);
+        localStorage.setItem("user", JSON.stringify(response.data.user));
         navigate("/dashboard");
       }
     } catch (err) {
+      console.error("Login error details:", {
+        response: err.response,
+        request: err.request,
+        message: err.message,
+        status: err.response?.status,
+        data: err.response?.data
+      });
+      
       if (err.response) {
         if (err.response.status === 404) {
           // User doesn't exist

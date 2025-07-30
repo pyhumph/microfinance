@@ -95,6 +95,30 @@ export default (sequelize, DataTypes) => {
             console.log(`Generated form number: ${form.form_number} (last was: ${lastForm?.form_number || 'none'})`);
           }
         },
+        beforeCreate: async (form) => {
+          // Set default status if not provided
+          if (!form.status) {
+            form.status = "issued";
+          }
+          
+          // Set status_date for non-issued statuses
+          if (form.status !== "issued") {
+            const today = DateTime.utc().setZone("Africa/Nairobi").toISODate();
+            form.status_date = today;
+            
+            switch (form.status) {
+              case 'approved':
+                form.approved_date = today;
+                break;
+              case 'returned':
+                form.returned_date = today;
+                break;
+              case 'expired':
+                form.expired_date = today;
+                break;
+            }
+          }
+        },
         beforeUpdate: async (form) => {
           // Update status_date when status changes
           if (form.changed('status')) {

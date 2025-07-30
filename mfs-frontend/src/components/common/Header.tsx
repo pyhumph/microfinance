@@ -21,10 +21,17 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole, user }) => {
   const handleLogout = async () => {
     try {
       await api.post("/api/auth/logout");
-      navigate("/signin");
     } catch (error) {
       console.error("Logout error:", error);
-      // Force redirect even if logout fails
+    } finally {
+      // Clear all authentication data
+      localStorage.removeItem("userRole");
+      localStorage.removeItem("isAuthenticated");
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      sessionStorage.clear();
       navigate("/signin");
     }
   };

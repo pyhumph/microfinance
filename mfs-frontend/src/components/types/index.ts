@@ -73,6 +73,7 @@ export interface CreateFormData {
   reason?: string;
   issued_by?: string;
   date_issued?: string;
+  status?: "issued" | "returned" | "expired" | "approved" | "rejected";
 }
 
 export interface MemberFormData {

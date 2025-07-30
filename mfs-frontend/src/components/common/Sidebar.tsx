@@ -138,10 +138,13 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
           <button
             onClick={() => {
+              // Clear all authentication data
               localStorage.removeItem("userRole");
               localStorage.removeItem("isAuthenticated");
               localStorage.removeItem("token");
               localStorage.removeItem("user");
+              localStorage.removeItem("accessToken");
+              localStorage.removeItem("refreshToken");
               sessionStorage.clear();
               // Add any other keys you use for user session
               navigate("/signin");

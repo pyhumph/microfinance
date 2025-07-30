@@ -118,24 +118,14 @@ export const login = async (req, res) => {
     user.refreshToken = refreshToken;
     user.refreshTokenExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await user.save();
-    // Set cookies
-    res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      secure: false, // Allow both HTTP and HTTPS for now
-      maxAge: 60 * 60 * 1000, // 1 hour
-      sameSite: "lax", // Allow cross-site requests
-    });
-    res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: false, // Allow both HTTP and HTTPS for now
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      sameSite: "lax", // Allow cross-site requests
-    });
     res.json({
       user: { id: user.id, email: user.email, fullName: user.fullName },
+      accessToken,
+      refreshToken,
     });
   } catch (err) {
-    console.error(err);
+    console.error('Login error:', err);
+    console.error('Error stack:', err.stack);
     res.status(500).json({ message: "Login failed" });
   }
 };
@@ -412,7 +402,7 @@ export const resetPassword = async (req, res) => {
 
 export const logout = async (req, res) => {
   try {
-    const refreshToken = req.cookies.refreshToken;
+    const refreshToken = req.headers.authorization?.replace('Bearer ', '');
     if (refreshToken) {
       // Invalidate refresh token in database
       const user = await User.findOne({ where: { refreshToken } });
@@ -422,9 +412,6 @@ export const logout = async (req, res) => {
         await user.save();
       }
     }
-    // Clear cookies
-    res.clearCookie("accessToken");
-    res.clearCookie("refreshToken");
     res.json({ message: "Logged out successfully" });
   } catch (err) {
     console.error(err);
@@ -433,7 +420,7 @@ export const logout = async (req, res) => {
 };
 
 export const refreshAccessToken = async (req, res) => {
-  const refreshToken = req.cookies.refreshToken;
+  const refreshToken = req.headers.authorization?.replace('Bearer ', '');
   if (!refreshToken) {
     return res.status(401).json({ message: "Refresh token required" });
   }
@@ -454,13 +441,10 @@ export const refreshAccessToken = async (req, res) => {
     const accessToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
       expiresIn: "1h",
     });
-    res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      secure: false,
-      maxAge: 60 * 60 * 1000, // 1 hour
-      sameSite: "lax",
+    res.json({ 
+      message: "Access token refreshed",
+      accessToken 
     });
-    res.json({ message: "Access token refreshed" });
   } catch (err) {
     console.error(err);
     res.status(401).json({ message: "Invalid refresh token" });
@@ -469,7 +453,7 @@ export const refreshAccessToken = async (req, res) => {
 
 export const checkAuth = async (req, res) => {
   try {
-    const accessToken = req.cookies.accessToken;
+    const accessToken = req.headers.authorization?.replace('Bearer ', '');
     if (!accessToken) {
       return res.status(401).json({ message: "Not authenticated" });
     }

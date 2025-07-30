@@ -47,6 +47,7 @@ export const createForm = async (req, res) => {
       reason,
       issued_by,
       date_issued,
+      status,
     } = req.body;
 
     // Retry logic for handling duplicate form numbers
@@ -63,6 +64,7 @@ export const createForm = async (req, res) => {
           gender,
           form_price,
           reason,
+          status: status || "issued",
           issued_by: issued_by || "System",
           date_issued: date_issued || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
           user_id: req.user.id,
@@ -169,9 +171,9 @@ export const updateFormStatus = async (req, res) => {
     }
     // Validate status transitions
     if (status === "approved" || status === "rejected") {
-      if (form.status !== "returned") {
+      if (form.status !== "returned" && form.status !== "expired") {
         return res.status(400).json({ 
-          message: "Only returned forms can be approved or rejected" 
+          message: "Only returned or expired forms can be approved or rejected" 
         });
       }
     }
