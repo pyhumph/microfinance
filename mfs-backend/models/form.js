@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { generateUniqueFormId } from "../lib/loanUtils.js";
 
 export default (sequelize, DataTypes) => {
   const Form = sequelize.define(
@@ -75,24 +76,9 @@ export default (sequelize, DataTypes) => {
       hooks: {
         beforeValidate: async (form) => {
           if (!form.id && !form.form_number) {
-            // Find the last form number globally to ensure uniqueness across all users
-            const lastForm = await form.constructor.findOne({
-              order: [["form_number", "DESC"]],
-            });
-            let nextNumber = 1;
-            if (lastForm?.form_number) {
-              // Extract the numeric part after "FID"
-              const match = lastForm.form_number.match(/^FID(\d+)$/);
-              if (match) {
-                const lastNumber = parseInt(match[1]);
-                if (!isNaN(lastNumber)) {
-                  nextNumber = lastNumber + 1;
-                }
-              }
-            }
-            
-            form.form_number = `FID${nextNumber.toString().padStart(3, "0")}`;
-            console.log(`Generated form number: ${form.form_number} (last was: ${lastForm?.form_number || 'none'})`);
+            // Use the centralized utility function for form ID generation with user isolation
+            form.form_number = await generateUniqueFormId(form.user_id);
+            console.log(`Generated form number: ${form.form_number} for user ${form.user_id}`);
           }
         },
         beforeCreate: async (form) => {

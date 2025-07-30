@@ -115,10 +115,11 @@ function validateNormalPayment(
       penaltyRequired: true,
     };
   }
-  if (amount !== weeklyDue) {
+  // Removed amount matching restriction - allow any amount greater than 0
+  if (amount <= 0) {
     return {
       valid: false,
-      error: `Amount must match the weekly due (Tsh ${weeklyDue}).`,
+      error: "Amount must be greater than 0.",
       penaltyRequired: overdue,
     };
   }
@@ -164,11 +165,11 @@ function validateDoublePayment(
       };
     }
   }
-  const totalDue = weeks.reduce((sum, w) => sum + w.weekly_due, 0);
-  if (amount !== totalDue) {
+  // Removed amount matching restriction - allow any amount greater than 0
+  if (amount <= 0) {
     return {
       valid: false,
-      error: `Amount must match the total due for selected weeks (Tsh ${totalDue}).`,
+      error: "Amount must be greater than 0.",
     };
   }
   return { valid: true };
@@ -209,10 +210,11 @@ function validateAdvancePayment(
       };
     }
   }
-  if (amount !== week.weekly_due) {
+  // Removed amount matching restriction - allow any amount greater than 0
+  if (amount <= 0) {
     return {
       valid: false,
-      error: `Amount must match the weekly due (Tsh ${week.weekly_due}).`,
+      error: "Amount must be greater than 0.",
     };
   }
   return { valid: true };

@@ -3,17 +3,15 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
 import Sequelize from "sequelize";
-import guarantor from "./guarantor.js";
-import loan_guarantor from "./loanGuarantor.js";
-import repayment from "./repayment.js";
-import penalty from "./penalty.js";
-import repaymentSchedule from "./repaymentSchedule.js";
+
+// Import config synchronously
+import configModule from "../config/config.cjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || "development";
-const config = (await import("../config/config.cjs")).default[env];
+const config = configModule[env];
+
 const db = {};
 
 let sequelize;
@@ -28,32 +26,44 @@ if (config.use_env_variable) {
   );
 }
 
-// Import models synchronously to ensure proper initialization
-const modelFiles = fs.readdirSync(__dirname).filter((file) => {
-  return (
-    file.indexOf(".") !== 0 &&
-    file !== basename &&
-    file.slice(-3) === ".js" &&
-    file.indexOf(".test.js") === -1
-  );
-});
+// Explicitly import all models
+import form from "./form.js";
+import group from "./group.js";
+import member from "./member.js";
+import loan from "./loan.js";
+import guarantor from "./guarantor.js";
+import loanGuarantor from "./loanGuarantor.js";
+import repayment from "./repayment.js";
+import penalty from "./penalty.js";
+import repaymentSchedule from "./repaymentSchedule.js";
+import user from "./user.js";
 
 // Initialize models
-for (const file of modelFiles) {
+const models = [
+  { name: 'form', module: form },
+  { name: 'group', module: group },
+  { name: 'member', module: member },
+  { name: 'loan', module: loan },
+  { name: 'guarantor', module: guarantor },
+  { name: 'loan_guarantor', module: loanGuarantor },
+  { name: 'repayment', module: repayment },
+  { name: 'penalty', module: penalty },
+  { name: 'repayment_schedule', module: repaymentSchedule },
+  { name: 'user', module: user }
+];
+
+models.forEach(({ name, module }) => {
   try {
-    const modelModule = await import(`./${file}`);
-    const model = modelModule.default(sequelize, Sequelize.DataTypes);
-    db[model.name] = model;
-    // console.log(`Successfully initialized model: ${model.name}`);
+    const model = module(sequelize, Sequelize.DataTypes);
+    db[name] = model;
   } catch (error) {
-    console.error(`Error initializing model from file ${file}:`, error);
+    console.error(`Error initializing model ${name}:`, error);
   }
-}
+});
 
 // Set up associations
 Object.keys(db).forEach((modelName) => {
   if (db[modelName].associate) {
-    // console.log(`Setting up associations for ${modelName}`);
     db[modelName].associate(db);
   }
 });

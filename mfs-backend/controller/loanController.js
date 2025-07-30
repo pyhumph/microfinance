@@ -5,6 +5,7 @@ import {
   memberHasActiveLoan,
   generateWeeklySchedule,
   deriveRepaymentStatus,
+  generateUniqueLoanId,
 } from "../lib/loanUtils.js";
 import { Sequelize } from "sequelize";
 
@@ -15,9 +16,10 @@ const Member = db.member;
 
 export const getNextLoanId = async (req, res) => {
   try {
+    // Get the highest loan ID for this specific user to generate a preview
     const lastLoan = await db.loan.findOne({
       where: { user_id: req.user.id },
-      order: [["createdAt", "DESC"]],
+      order: [["loan_id", "DESC"]],
     });
 
     let nextNumber = 1;
@@ -28,8 +30,9 @@ export const getNextLoanId = async (req, res) => {
       }
     }
 
-    const nextLoanId = `LID${nextNumber.toString().padStart(4, "0")}`;
-    return res.status(200).json({ nextLoanId });
+    const previewLoanId = `LID${nextNumber}`;
+    
+    return res.status(200).json({ nextLoanId: previewLoanId });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
@@ -101,6 +104,8 @@ export const create = async (req, res) => {
         reason,
         status: "active",
         user_id: req.user.id,
+        // Calculate TOL (Total Amount) explicitly
+        tol: principal_amount + (principal_amount * (interest_rate / 100)),
       },
       { transaction: t },
     );

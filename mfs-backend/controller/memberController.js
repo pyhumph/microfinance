@@ -7,6 +7,7 @@ const RepaymentSchedule = models.repayment_schedule;
 export const getAllMembers = async (req, res) => {
   try {
     const members = await models.member.findAll({
+      where: { user_id: req.user.id },
       include: [
         {
           model: models.group,
@@ -46,7 +47,11 @@ export const getAllMembers = async (req, res) => {
 
 export const getMemberById = async (req, res) => {
   try {
-    const member = await models.member.findByPk(req.params.id, {
+    const member = await models.member.findOne({
+      where: { 
+        id: req.params.id,
+        user_id: req.user.id 
+      },
       include: [
         {
           model: models.group,
@@ -122,7 +127,12 @@ export const createMember = async (req, res) => {
 
     // Check if group exists if groupId is provided
     if (groupId) {
-      const group = await models.group.findByPk(groupId);
+      const group = await models.group.findOne({
+        where: { 
+          id: groupId,
+          user_id: req.user.id 
+        }
+      });
       if (!group) {
         return res.status(400).json({ message: "Group not found" });
       }
@@ -138,10 +148,15 @@ export const createMember = async (req, res) => {
       status: status || "active",
       registrationDate: registrationDate || DateTime.utc().setZone("Africa/Nairobi").toISODate(),
       groupId,
+      user_id: req.user.id,
     });
 
     // Fetch the created member with group information
-    const createdMember = await models.member.findByPk(member.id, {
+    const createdMember = await models.member.findOne({
+      where: { 
+        id: member.id,
+        user_id: req.user.id 
+      },
       include: [
         {
           model: models.group,
@@ -181,7 +196,12 @@ export const createMember = async (req, res) => {
 
 export const updateMember = async (req, res) => {
   try {
-    const member = await models.member.findByPk(req.params.id);
+    const member = await models.member.findOne({
+      where: { 
+        id: req.params.id,
+        user_id: req.user.id 
+      }
+    });
     if (!member) {
       return res.status(404).json({ message: "Member not found" });
     }
@@ -213,7 +233,12 @@ export const updateMember = async (req, res) => {
 
     // Check if group exists if groupId is provided
     if (groupId) {
-      const group = await models.group.findByPk(groupId);
+      const group = await models.group.findOne({
+        where: { 
+          id: groupId,
+          user_id: req.user.id 
+        }
+      });
       if (!group) {
         return res.status(400).json({ message: "Group not found" });
       }
@@ -231,7 +256,11 @@ export const updateMember = async (req, res) => {
     });
 
     // Fetch the updated member with group information
-    const updatedMember = await models.member.findByPk(member.id, {
+    const updatedMember = await models.member.findOne({
+      where: { 
+        id: member.id,
+        user_id: req.user.id 
+      },
       include: [
         {
           model: models.group,
@@ -271,7 +300,12 @@ export const updateMember = async (req, res) => {
 
 export const deleteMember = async (req, res) => {
   try {
-    const member = await models.member.findByPk(req.params.id);
+    const member = await models.member.findOne({
+      where: { 
+        id: req.params.id,
+        user_id: req.user.id 
+      }
+    });
     if (!member) {
       return res.status(404).json({ message: "Member not found" });
     }
@@ -297,6 +331,7 @@ export const searchMembers = async (req, res) => {
     }
 
     const whereClause = {
+      user_id: req.user.id,
       [Op.or]: [
         { member_id: { [Op.like]: `%${query}%` } },
         { name: { [Op.like]: `%${query}%` } },
@@ -354,12 +389,22 @@ export const addMemberToGroup = async (req, res) => {
       });
     }
 
-    const member = await models.member.findByPk(memberId);
+    const member = await models.member.findOne({
+      where: { 
+        id: memberId,
+        user_id: req.user.id 
+      }
+    });
     if (!member) {
       return res.status(404).json({ message: "Member not found" });
     }
 
-    const group = await models.group.findByPk(groupId);
+    const group = await models.group.findOne({
+      where: { 
+        id: groupId,
+        user_id: req.user.id 
+      }
+    });
     if (!group) {
       return res.status(404).json({ message: "Group not found" });
     }
@@ -367,7 +412,11 @@ export const addMemberToGroup = async (req, res) => {
     await member.update({ groupId });
 
     // Fetch the updated member with group information
-    const updatedMember = await models.member.findByPk(memberId, {
+    const updatedMember = await models.member.findOne({
+      where: { 
+        id: memberId,
+        user_id: req.user.id 
+      },
       include: [
         {
           model: models.group,
@@ -408,7 +457,12 @@ export const removeMemberFromGroup = async (req, res) => {
   try {
     const { memberId } = req.params;
 
-    const member = await models.member.findByPk(memberId);
+    const member = await models.member.findOne({
+      where: { 
+        id: memberId,
+        user_id: req.user.id 
+      }
+    });
     if (!member) {
       return res.status(404).json({ message: "Member not found" });
     }
@@ -416,7 +470,11 @@ export const removeMemberFromGroup = async (req, res) => {
     await member.update({ groupId: null });
 
     // Fetch the updated member with group information
-    const updatedMember = await models.member.findByPk(memberId, {
+    const updatedMember = await models.member.findOne({
+      where: { 
+        id: memberId,
+        user_id: req.user.id 
+      },
       include: [
         {
           model: models.group,
@@ -458,7 +516,11 @@ export const getActiveLoanForMember = async (req, res) => {
   try {
     const { memberId } = req.params;
     const loan = await Loan.findOne({
-      where: { member_id: memberId, status: 'active' },
+      where: { 
+        member_id: memberId, 
+        status: 'active',
+        user_id: req.user.id 
+      },
       include: [
         {
           model: RepaymentSchedule,

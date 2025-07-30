@@ -88,39 +88,41 @@ function PrivateRoute() {
 
 function App() {
   return (
-    <Router>
-      <Routes>
-        {/* Redirect root to dashboard or signin */}
-        <Route
-          path="/"
-          element={<Navigate to="/dashboard" replace />}
-        />
-        {/* Public routes */}
-        <Route path="/signin" element={<SignIn />} />
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
-        {/* Protected routes */}
-        <Route element={<PrivateRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/members" element={<Members />} />
-          <Route path="/groups" element={<Groups />} />
-          <Route path="/loan-calculator" element={<LoanCalculator />} />
-          <Route path="/forms" element={<Forms />} />
-          <Route path="/form-review" element={<FormReview />} />
-          <Route path="/approve-loan" element={<ApproveLoan />} />
-          <Route path="/loan-application" element={<LoanApplicationPage />} />
-          <Route path="/loan-collection" element={<LoanCollectionPage />} />
-          <Route path="/loan-records" element={<LoanRecordsPage />} />
-          <Route path="/loan-records/:loanId" element={<LoanDetailsPage />} />
-          <Route path="/daily-records" element={<DailyRecords />} />
-          <Route path="/loan-statement" element={<LoanStatement />} />
-          <Route path="/fully-paid-loans" element={<FullyPaidLoans />} />
-        </Route>
-        {/* Default: 404 */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Router>
+    <ToastProvider>
+      <Router>
+        <Routes>
+          {/* Redirect root to dashboard or signin */}
+          <Route
+            path="/"
+            element={<Navigate to="/dashboard" replace />}
+          />
+          {/* Public routes */}
+          <Route path="/signin" element={<SignIn />} />
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          {/* Protected routes */}
+          <Route element={<PrivateRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/members" element={<Members />} />
+            <Route path="/groups" element={<Groups />} />
+            <Route path="/loan-calculator" element={<LoanCalculator />} />
+            <Route path="/forms" element={<Forms />} />
+            <Route path="/form-review" element={<FormReview />} />
+            <Route path="/approve-loan" element={<ApproveLoan />} />
+            <Route path="/loan-application" element={<LoanApplicationPage />} />
+            <Route path="/loan-collection" element={<LoanCollectionPage />} />
+            <Route path="/loan-records" element={<LoanRecordsPage />} />
+            <Route path="/loan-records/:loanId" element={<LoanDetailsPage />} />
+            <Route path="/daily-records" element={<DailyRecords />} />
+            <Route path="/loan-statement" element={<LoanStatement />} />
+            <Route path="/fully-paid-loans" element={<FullyPaidLoans />} />
+          </Route>
+          {/* Default: 404 */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Router>
+    </ToastProvider>
   );
 }
 

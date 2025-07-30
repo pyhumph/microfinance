@@ -25,8 +25,13 @@ export const recordPayment = async (req, res) => {
       });
     }
 
-    // Check if loan exists
-    const loan = await Loan.findOne({ where: { loan_id } });
+    // Check if loan exists and belongs to the user
+    const loan = await Loan.findOne({ 
+      where: { 
+        loan_id,
+        user_id: req.user.id 
+      } 
+    });
     if (!loan) {
       return res.status(404).json({
         success: false,
@@ -36,7 +41,11 @@ export const recordPayment = async (req, res) => {
 
     // Check if payment for this week already exists
     const existingPayment = await Payment.findOne({
-      where: { loan_id, week_number },
+      where: { 
+        loan_id, 
+        week_number,
+        user_id: req.user.id 
+      },
     });
 
     if (existingPayment) {
@@ -58,12 +67,16 @@ export const recordPayment = async (req, res) => {
         collector_id,
         collector_name,
         status: "paid",
+        user_id: req.user.id,
       });
     }
 
     // Update loan amount_paid
     const totalPaid = await Payment.sum("amount_paid", {
-      where: { loan_id },
+      where: { 
+        loan_id,
+        user_id: req.user.id 
+      },
     });
 
     await loan.update({ amount_paid: totalPaid });
@@ -92,10 +105,12 @@ export const recordPayment = async (req, res) => {
 export const getPaymentRecords = async (req, res) => {
   try {
     const payments = await Payment.findAll({
+      where: { user_id: req.user.id },
       include: [
         {
           model: Loan,
           as: "loan",
+          where: { user_id: req.user.id },
           include: [
             {
               model: Member,
@@ -126,12 +141,31 @@ export const getPaymentRecordsByLoan = async (req, res) => {
   try {
     const { loanId } = req.params;
 
+    // First verify the loan belongs to the user
+    const loan = await Loan.findOne({
+      where: { 
+        loan_id: loanId,
+        user_id: req.user.id 
+      }
+    });
+
+    if (!loan) {
+      return res.status(404).json({
+        success: false,
+        message: "Loan not found",
+      });
+    }
+
     const payments = await Payment.findAll({
-      where: { loan_id: loanId },
+      where: { 
+        loan_id: loanId,
+        user_id: req.user.id 
+      },
       include: [
         {
           model: Loan,
           as: "loan",
+          where: { user_id: req.user.id },
           include: [
             {
               model: Member,

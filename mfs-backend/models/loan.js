@@ -1,3 +1,5 @@
+import { generateUniqueLoanId } from "../lib/loanUtils.js";
+
 export default (sequelize, DataTypes) => {
   const Loan = sequelize.define(
     "loan",
@@ -79,17 +81,8 @@ export default (sequelize, DataTypes) => {
       hooks: {
         beforeValidate: async (loan) => {
           if (!loan.id && !loan.loan_id) {
-            const lastLoan = await loan.constructor.findOne({
-              order: [["createdAt", "DESC"]],
-            });
-            let nextNumber = 1;
-            if (lastLoan?.loan_id) {
-              const lastNumber = parseInt(lastLoan.loan_id.replace("LID", ""));
-              if (!isNaN(lastNumber)) {
-                nextNumber = lastNumber + 1;
-              }
-            }
-            loan.loan_id = `LID${nextNumber.toString().padStart(4, "0")}`;
+            // Use the centralized utility function for loan ID generation
+            loan.loan_id = await generateUniqueLoanId(loan.user_id);
           }
 
           // Calculate total repayment if not provided
@@ -100,6 +93,16 @@ export default (sequelize, DataTypes) => {
           ) {
             const interest = loan.principal_amount * (loan.interest_rate / 100);
             loan.total_repayment = loan.principal_amount + interest;
+          }
+
+          // Calculate TOL if not provided
+          if (
+            loan.principal_amount &&
+            loan.interest_rate &&
+            !loan.tol
+          ) {
+            const interest = loan.principal_amount * (loan.interest_rate / 100);
+            loan.tol = loan.principal_amount + interest;
           }
 
           // Calculate processing fee if not provided

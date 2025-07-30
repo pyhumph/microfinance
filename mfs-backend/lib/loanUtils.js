@@ -66,3 +66,178 @@ export function deriveRepaymentStatus(row) {
   return "pending";
 }
 
+/**
+ * Generate a unique sequential loan ID in LID0001 format
+ * Uses user-specific sequential numbering that continues beyond LID9999
+ * Each user gets their own sequence starting from LID0001
+ * This ensures no duplicates by using database transactions and retry logic
+ */
+export const generateUniqueLoanId = async (userId) => {
+  const maxRetries = 10;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      // Use a transaction to ensure atomicity
+      const result = await db.sequelize.transaction(async (t) => {
+        // Get the highest loan ID for this specific user
+        const lastLoan = await db.loan.findOne({
+          where: { user_id: userId },
+          order: [["loan_id", "DESC"]],
+          transaction: t,
+          lock: true // Lock the row to prevent race conditions
+        });
+
+        let nextNumber = 1;
+        if (lastLoan?.loan_id) {
+          const lastNumber = parseInt(lastLoan.loan_id.replace("LID", ""));
+          if (!isNaN(lastNumber)) {
+            nextNumber = lastNumber + 1;
+          }
+        }
+
+        // Format: LID + number (no padding limit, continues beyond 9999)
+        const proposedLoanId = `LID${nextNumber}`;
+        
+        // Double-check for uniqueness within the transaction
+        const existingLoan = await db.loan.findOne({
+          where: { loan_id: proposedLoanId },
+          transaction: t
+        });
+        
+        if (existingLoan) {
+          throw new Error("ID collision detected");
+        }
+        
+        return proposedLoanId;
+      });
+      
+      return result;
+    } catch (error) {
+      if (attempt === maxRetries - 1) {
+        // If all retries failed, use timestamp-based fallback
+        const timestamp = Date.now();
+        const randomSuffix = Math.floor(Math.random() * 9999).toString().padStart(4, '0');
+        return `LID${timestamp}${randomSuffix}`;
+      }
+      // Wait a bit before retrying to avoid race conditions
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+  }
+};
+
+/**
+ * Generate a unique sequential form ID in FID001 format
+ * Uses user-specific sequential numbering that continues beyond FID999
+ * Each user gets their own sequence starting from FID001
+ */
+export const generateUniqueFormId = async (userId) => {
+  const maxRetries = 10;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      // Use a transaction to ensure atomicity
+      const result = await db.sequelize.transaction(async (t) => {
+        // Get the highest form ID for this specific user
+        const lastForm = await db.form.findOne({
+          where: { user_id: userId },
+          order: [["form_number", "DESC"]],
+          transaction: t,
+          lock: true // Lock the row to prevent race conditions
+        });
+
+        let nextNumber = 1;
+        if (lastForm?.form_number) {
+          const lastNumber = parseInt(lastForm.form_number.replace("FID", ""));
+          if (!isNaN(lastNumber)) {
+            nextNumber = lastNumber + 1;
+          }
+        }
+
+        // Format: FID + number (no padding limit, continues beyond 999)
+        const proposedFormId = `FID${nextNumber}`;
+        
+        // Double-check for uniqueness within the transaction
+        const existingForm = await db.form.findOne({
+          where: { form_number: proposedFormId },
+          transaction: t
+        });
+        
+        if (existingForm) {
+          throw new Error("Form ID collision detected");
+        }
+        
+        return proposedFormId;
+      });
+      
+      return result;
+    } catch (error) {
+      if (attempt === maxRetries - 1) {
+        // If all retries failed, use timestamp-based fallback
+        const timestamp = Date.now();
+        const randomSuffix = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+        return `FID${timestamp}${randomSuffix}`;
+      }
+      // Wait a bit before retrying to avoid race conditions
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+  }
+};
+
+/**
+ * Generate a unique sequential member ID in MID001 format
+ * Uses user-specific sequential numbering that continues beyond MID999
+ * Each user gets their own sequence starting from MID001
+ */
+export const generateUniqueMemberId = async (userId) => {
+  const maxRetries = 10;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      // Use a transaction to ensure atomicity
+      const result = await db.sequelize.transaction(async (t) => {
+        // Get the highest member ID for this specific user
+        const lastMember = await db.member.findOne({
+          where: { user_id: userId },
+          order: [["member_id", "DESC"]],
+          transaction: t,
+          lock: true // Lock the row to prevent race conditions
+        });
+
+        let nextNumber = 1;
+        if (lastMember?.member_id) {
+          const lastNumber = parseInt(lastMember.member_id.replace("MID", ""));
+          if (!isNaN(lastNumber)) {
+            nextNumber = lastNumber + 1;
+          }
+        }
+
+        // Format: MID + number (no padding limit, continues beyond 999)
+        const proposedMemberId = `MID${nextNumber}`;
+        
+        // Double-check for uniqueness within the transaction
+        const existingMember = await db.member.findOne({
+          where: { member_id: proposedMemberId },
+          transaction: t
+        });
+        
+        if (existingMember) {
+          throw new Error("Member ID collision detected");
+        }
+        
+        return proposedMemberId;
+      });
+      
+      return result;
+    } catch (error) {
+      if (attempt === maxRetries - 1) {
+        // If all retries failed, use timestamp-based fallback
+        const timestamp = Date.now();
+        const randomSuffix = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+        return `MID${timestamp}${randomSuffix}`;
+      }
+      // Wait a bit before retrying to avoid race conditions
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+  }
+};
+

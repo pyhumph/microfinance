@@ -46,7 +46,9 @@ export const collect = async (req, res) => {
     // Determine which weeks to pay and calculate total due
     let weeksToPay = [];
     let totalDue = 0;
-    const weeklyPayment = 31500; // Fixed weekly payment amount
+    // Calculate weekly payment dynamically based on loan total and number of weeks
+    const totalWeeks = allWeeks.length;
+    const weeklyPayment = parseFloat((parseFloat(loan.total_repayment) / totalWeeks).toFixed(2));
     if (payment_type === "normal") {
       weeksToPay = [pendingWeeks[0]];
       totalDue = weeklyPayment;
@@ -82,12 +84,13 @@ export const collect = async (req, res) => {
     }
     
     // Process payments for each week
+    const amountPerWeek = parseFloat(amount_paid) / weeksToPay.length;
     for (const week of weeksToPay) {
-      const newBalance = runningBalance - weeklyPayment;
+      const newBalance = runningBalance - amountPerWeek;
       await week.update({
         status: "paid",
-        paid_amount: weeklyPayment,
-        amount_paid: weeklyPayment,
+        paid_amount: amountPerWeek,
+        amount_paid: amountPerWeek,
         paid_date: DateTime.utc().setZone("Africa/Nairobi").toJSDate(),
         payment_type,
         remaining_balance: newBalance,

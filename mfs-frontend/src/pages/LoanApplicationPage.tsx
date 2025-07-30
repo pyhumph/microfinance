@@ -21,15 +21,12 @@ import {
   Users,
   FileText,
   Shield,
+  Calculator,
 } from "lucide-react";
 import MemberAutocomplete from "../components/shared/MemberAutocomplete";
 import GuarantorBlock from "../components/shared/GuarantorBlock";
 import MoneyInput from "../components/shared/MoneyInput";
-import {
-  validateLoanDraft,
-  createLoan,
-  getNextLoanId,
-} from "../components/api/loanApi";
+import { createLoan, getNextLoanId } from "../components/api/loanApi";
 
 interface Member {
   member_id: string;
@@ -66,7 +63,7 @@ export default function LoanApplicationPage() {
     member_name: "",
     member_phone: "",
     principal_amount: 0,
-    interest_rate: 26,
+    interest_rate: 0,
     loan_purpose: "",
     issued_date: new Date().toISOString().split("T")[0],
     issued_by: "",
@@ -100,8 +97,23 @@ export default function LoanApplicationPage() {
     return nextLoanId || "Loading...";
   };
 
+  // Calculate interest amount and TOL
+  const calculateLoanDetails = () => {
+    if (formData.principal_amount > 0 && formData.interest_rate > 0) {
+      const interestAmount =
+        formData.principal_amount * (formData.interest_rate / 100);
+      const tol = formData.principal_amount + interestAmount;
+      return {
+        interestAmount: parseFloat(interestAmount.toFixed(4)),
+        tol: parseFloat(tol.toFixed(2)),
+      };
+    }
+    return { interestAmount: 0, tol: 0 };
+  };
+
+  const { interestAmount, tol } = calculateLoanDetails();
+
   const [showGuarantors, setShowGuarantors] = useState(false);
-  const [isValidated, setIsValidated] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -127,7 +139,6 @@ export default function LoanApplicationPage() {
         member_phone: "",
       }));
     }
-    setIsValidated(false);
     setValidationError("");
   };
 
@@ -170,8 +181,12 @@ export default function LoanApplicationPage() {
       errors.principal = "Please enter a valid principal amount";
     }
 
-    if (formData.interest_rate < 0 || formData.interest_rate > 100) {
-      errors.interest = "Interest rate must be between 0 and 100";
+    if (!formData.interest_rate || formData.interest_rate <= 0) {
+      errors.interest = "Please enter a valid interest rate";
+    }
+
+    if (formData.interest_rate > 100) {
+      errors.interest = "Interest rate cannot exceed 100%";
     }
 
     if (!formData.repayment_start_date) {
@@ -207,37 +222,9 @@ export default function LoanApplicationPage() {
     return Object.keys(errors).length === 0;
   };
 
-  // Handle validation
-  const handleValidate = async () => {
-    if (!validateForm()) return;
-
-    try {
-      setIsSubmitting(true);
-      setValidationError("");
-
-      const response = await validateLoanDraft({
-        member_id: formData.member_id,
-      });
-
-      if (response.valid) {
-        setIsValidated(true);
-        setSuccessMessage(
-          "Loan validation successful! You can now submit the application.",
-        );
-      }
-    } catch (error) {
-      setValidationError(
-        error instanceof Error ? error.message : "Validation failed",
-      );
-      setIsValidated(false);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   // Handle submit
   const handleSubmit = async () => {
-    if (!validateForm() || !isValidated) return;
+    if (!validateForm()) return;
 
     try {
       setIsSubmitting(true);
@@ -267,7 +254,7 @@ export default function LoanApplicationPage() {
           member_name: "",
           member_phone: "",
           principal_amount: 0,
-          interest_rate: 17.5,
+          interest_rate: 0,
           loan_purpose: "",
           issued_date: new Date().toISOString().split("T")[0],
           issued_by: "",
@@ -277,7 +264,6 @@ export default function LoanApplicationPage() {
         });
         setSelectedMember(null);
         setShowGuarantors(false);
-        setIsValidated(false);
         setSuccessMessage("");
       }, 2000);
     } catch (error) {
@@ -308,9 +294,6 @@ export default function LoanApplicationPage() {
         <div className="max-w-5xl mx-auto">
           {/* Modern Header */}
           <div className="text-center mb-10">
-            {/* <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full mb-4"> */}
-            {/*   <FileText className="h-8 w-8 text-white" /> */}
-            {/* </div> */}
             <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent mb-3">
               Loan Application
             </h1>
@@ -471,8 +454,8 @@ export default function LoanApplicationPage() {
                       type="number"
                       min="0"
                       max="100"
-                      step="0.1"
-                      value={formData.interest_rate}
+                      step="0.01"
+                      value={formData.interest_rate || ""}
                       onChange={(e) =>
                         setFormData((prev) => ({
                           ...prev,
@@ -481,6 +464,7 @@ export default function LoanApplicationPage() {
                       }
                       disabled={isSubmitting}
                       className="h-12 text-lg"
+                      placeholder="Enter interest rate"
                     />
                     {formErrors.interest && (
                       <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
@@ -512,6 +496,45 @@ export default function LoanApplicationPage() {
                     />
                   </div>
                 </div>
+
+                {/* Loan Calculation Display */}
+                {formData.principal_amount > 0 &&
+                  formData.interest_rate > 0 && (
+                    <div className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Calculator className="h-5 w-5 text-blue-600" />
+                        <h3 className="text-lg font-semibold text-blue-800">
+                          Loan Calculation Summary
+                        </h3>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="text-center p-4 bg-white rounded-lg border border-blue-100">
+                          <div className="text-2xl font-bold text-blue-600">
+                            Tsh {formData.principal_amount.toLocaleString()}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            Principal Amount
+                          </div>
+                        </div>
+                        <div className="text-center p-4 bg-white rounded-lg border border-blue-100">
+                          <div className="text-2xl font-bold text-green-600">
+                            Tsh {interestAmount.toLocaleString()}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            Interest Amount
+                          </div>
+                        </div>
+                        <div className="text-center p-4 bg-white rounded-lg border border-blue-100">
+                          <div className="text-2xl font-bold text-purple-600">
+                            Tsh {tol.toLocaleString()}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            Total Amount (TOL)
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
               </CardContent>
             </Card>
 
@@ -696,27 +719,13 @@ export default function LoanApplicationPage() {
               <CardContent className="p-8">
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button
-                    onClick={handleValidate}
-                    disabled={isSubmitting || !formData.member_id}
-                    variant="outline"
-                    className="h-14 px-8 text-lg font-semibold bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 text-blue-700 hover:from-blue-100 hover:to-indigo-100 disabled:opacity-50"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>
-                        Validating...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle className="h-5 w-5 mr-3" />
-                        Validate Application
-                      </>
-                    )}
-                  </Button>
-
-                  <Button
                     onClick={handleSubmit}
-                    disabled={isSubmitting || !isValidated}
+                    disabled={
+                      isSubmitting ||
+                      !formData.member_id ||
+                      !formData.principal_amount ||
+                      !formData.interest_rate
+                    }
                     className="h-14 px-8 text-lg font-semibold bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 disabled:opacity-50"
                   >
                     {isSubmitting ? (
@@ -741,18 +750,6 @@ export default function LoanApplicationPage() {
                     Cancel
                   </Button>
                 </div>
-
-                {/* Validation Status */}
-                {isValidated && (
-                  <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-                    <div className="flex items-center gap-2 text-green-700">
-                      <CheckCircle className="h-5 w-5" />
-                      <span className="font-medium">
-                        Application validated successfully
-                      </span>
-                    </div>
-                  </div>
-                )}
               </CardContent>
             </Card>
           </div>

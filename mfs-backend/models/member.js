@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { generateUniqueMemberId } from "../lib/loanUtils.js";
 
 export default (sequelize, DataTypes) => {
   const Member = sequelize.define(
@@ -45,24 +46,19 @@ export default (sequelize, DataTypes) => {
           key: "id",
         },
       },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'users', key: 'id' },
+      },
     },
     {
       hooks: {
         beforeValidate: async (member) => {
           if (!member.id && !member.member_id) {
-            const lastMember = await member.constructor.findOne({
-              order: [["createdAt", "DESC"]],
-            });
-            let nextNumber = 1;
-            if (lastMember?.member_id) {
-              const lastNumber = parseInt(
-                lastMember.member_id.replace("MEM", ""),
-              );
-              if (!isNaN(lastNumber)) {
-                nextNumber = lastNumber + 1;
-              }
-            }
-            member.member_id = `MID${nextNumber.toString().padStart(3, "0")}`;
+            // Use the centralized utility function for member ID generation with user isolation
+            member.member_id = await generateUniqueMemberId(member.user_id);
+            console.log(`Generated member ID: ${member.member_id} for user ${member.user_id}`);
           }
           
           // Set registration date if not provided
@@ -79,6 +75,10 @@ export default (sequelize, DataTypes) => {
     Member.belongsTo(models.group, {
       foreignKey: "groupId",
       as: "group",
+    });
+    Member.belongsTo(models.user, {
+      foreignKey: "user_id",
+      as: "user",
     });
   };
 
