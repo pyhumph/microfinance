@@ -146,7 +146,9 @@ function validateDoublePayment(
   const pendingWeekNos = pendingSchedules.map((s) => s.week_no);
   console.log("[validateDoublePayment] selectedWeeks:", selectedWeeks);
   console.log("[validateDoublePayment] pendingWeekNos:", pendingWeekNos);
-  const weeks = pendingSchedules.filter((s) => selectedWeeks.includes(s.week_no));
+  const weeks = pendingSchedules.filter((s) =>
+    selectedWeeks.includes(s.week_no),
+  );
   if (weeks.length !== selectedWeeks.length) {
     return { valid: false, error: "Invalid week selection." };
   }
@@ -270,15 +272,17 @@ export default function LoanCollectionPage() {
         // Fetch repayment schedule and attach
         const schedule = await getRepaymentSchedule(response.loan_id);
         // Map week_number to week_no for compatibility
-        const mappedSchedule: RepaymentSchedule[] = schedule.map((s: Partial<RepaymentSchedule> & { week_number?: number }) => ({
-          week_no: s.week_no ?? s.week_number ?? 0,
-          due_date: s.due_date ?? "",
-          weekly_due: s.weekly_due ?? s.amount_due ?? 0,
-          amount_due: s.amount_due ?? 0,
-          status: s.status ?? "pending",
-          paid_amount: s.paid_amount ?? 0,
-          paid_date: s.paid_date ?? null,
-        }));
+        const mappedSchedule: RepaymentSchedule[] = schedule.map(
+          (s: Partial<RepaymentSchedule> & { week_number?: number }) => ({
+            week_no: s.week_no ?? s.week_number ?? 0,
+            due_date: s.due_date ?? "",
+            weekly_due: s.weekly_due ?? s.amount_due ?? 0,
+            amount_due: s.amount_due ?? 0,
+            status: s.status ?? "pending",
+            paid_amount: s.paid_amount ?? 0,
+            paid_date: s.paid_date ?? null,
+          }),
+        );
         setLoan({
           ...response,
           repayment_schedules: mappedSchedule,

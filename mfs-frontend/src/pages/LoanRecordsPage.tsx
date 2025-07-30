@@ -24,9 +24,12 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import StatusBadge from "../components/shared/StatusBadge";
-import { getLoans } from "../components/api/loanApi";
+import { getLoans, deleteLoan } from "../components/api/loanApi";
+import { useToast } from "../components/ui/Toast";
 
 interface Loan {
   loan_id: string;
@@ -280,8 +283,134 @@ function RepaymentScheduleDrawer({
   );
 }
 
+// Delete Confirmation Modal Component
+interface DeleteConfirmationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  loan: Loan | null;
+  confirmationText: string;
+  setConfirmationText: (text: string) => void;
+  isDeleting: boolean;
+}
+
+function DeleteConfirmationModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  loan,
+  confirmationText,
+  setConfirmationText,
+  isDeleting,
+}: DeleteConfirmationModalProps) {
+  if (!isOpen || !loan) return null;
+
+  const isConfirmed = confirmationText === loan.loan_id;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4">
+        <div className="flex items-center justify-between p-6 border-b bg-gradient-to-r from-red-600 to-red-700">
+          <div className="text-white">
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5" />
+              Delete Loan
+            </h2>
+          </div>
+          <Button
+            variant="ghost"
+            onClick={onClose}
+            className="text-white hover:bg-white/20"
+            disabled={isDeleting}
+          >
+            ×
+          </Button>
+        </div>
+
+        <div className="p-6">
+          <div className="mb-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-red-100 rounded-lg">
+                <Trash2 className="h-6 w-6 text-red-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Confirm Deletion
+                </h3>
+                <p className="text-gray-600">
+                  This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+              <div className="text-sm text-red-800">
+                <p className="font-medium mb-2">You are about to delete:</p>
+                <div className="space-y-1">
+                  <p><span className="font-medium">Loan ID:</span> {loan.loan_id}</p>
+                  <p><span className="font-medium">Member:</span> {loan.member_name}</p>
+                  <p><span className="font-medium">Principal Amount:</span> {formatCurrency(loan.principal_amount)}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                To confirm deletion, please type the loan ID: <span className="font-bold text-red-600">{loan.loan_id}</span>
+              </label>
+              <Input
+                type="text"
+                value={confirmationText}
+                onChange={(e) => setConfirmationText(e.target.value)}
+                placeholder="Enter loan ID to confirm"
+                className="border-gray-300 focus:border-red-500 focus:ring-red-500"
+                disabled={isDeleting}
+              />
+            </div>
+
+            {confirmationText && !isConfirmed && (
+              <div className="text-sm text-red-600 mb-4">
+                The entered text does not match the loan ID. Please enter exactly: {loan.loan_id}
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-3">
+            <Button
+              onClick={onClose}
+              variant="outline"
+              className="flex-1"
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={onConfirm}
+              disabled={!isConfirmed || isDeleting}
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isDeleting ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete Loan
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function LoanRecordsPage() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [loans, setLoans] = useState<Loan[]>([]);
   const [filteredLoans, setFilteredLoans] = useState<Loan[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -294,6 +423,12 @@ export default function LoanRecordsPage() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
+
+  // Delete confirmation state
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [loanToDelete, setLoanToDelete] = useState<Loan | null>(null);
+  const [confirmationText, setConfirmationText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const userRole = localStorage.getItem("userRole") || "loan-officer";
 
@@ -357,6 +492,56 @@ export default function LoanRecordsPage() {
 
   const handleViewDetails = (loanId: string) => {
     navigate(`/loan-records/${loanId}`);
+  };
+
+  const handleDeleteLoan = (loan: Loan) => {
+    setLoanToDelete(loan);
+    setConfirmationText("");
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!loanToDelete || confirmationText !== loanToDelete.loan_id) {
+      return;
+    }
+
+    try {
+      setIsDeleting(true);
+      await deleteLoan(loanToDelete.loan_id);
+      
+      // Remove the loan from the local state
+      setLoans(prevLoans => prevLoans.filter(loan => loan.loan_id !== loanToDelete.loan_id));
+      
+      // Close modal and reset state
+      setIsDeleteModalOpen(false);
+      setLoanToDelete(null);
+      setConfirmationText("");
+      
+      // Show success message
+      toast({
+        title: "Loan Deleted Successfully",
+        description: `Loan ${loanToDelete.loan_id} has been permanently deleted.`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error deleting loan:", error);
+      // Show error message
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete the loan. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleCloseDeleteModal = () => {
+    if (!isDeleting) {
+      setIsDeleteModalOpen(false);
+      setLoanToDelete(null);
+      setConfirmationText("");
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -662,6 +847,18 @@ export default function LoanRecordsPage() {
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteLoan(loan);
+                              }}
+                              className="cursor-pointer hover:bg-red-50 text-red-600"
+                              title="Delete Loan"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -727,6 +924,17 @@ export default function LoanRecordsPage() {
           onClose={closeDrawer}
           loan={selectedLoan}
           schedule={selectedSchedule}
+        />
+
+        {/* Delete Confirmation Modal */}
+        <DeleteConfirmationModal
+          isOpen={isDeleteModalOpen}
+          onClose={handleCloseDeleteModal}
+          onConfirm={handleConfirmDelete}
+          loan={loanToDelete}
+          confirmationText={confirmationText}
+          setConfirmationText={setConfirmationText}
+          isDeleting={isDeleting}
         />
       </div>
     </Layout>

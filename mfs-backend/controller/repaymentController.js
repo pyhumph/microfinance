@@ -16,7 +16,7 @@ export const collect = async (req, res) => {
   const t = await db.sequelize.transaction();
   try {
     const { id: loan_id } = req.params;
-    const { amount_paid, payment_type, week_numbers, collected_by } = req.body;
+    const { amount_paid, payment_type, week_numbers, collected_by, penalty_amount } = req.body;
     const user_id = req.user.id;
     // Get loan and validate
     const loan = await db.loan.findOne({ where: { loan_id, user_id }, transaction: t });
@@ -69,15 +69,18 @@ export const collect = async (req, res) => {
       await t.rollback();
       return res.status(400).json({ error: "Invalid payment type" });
     }
-    // Validate payment amount
+    
+    // Add penalty amount to total due if provided
+    if (penalty_amount && parseFloat(penalty_amount) > 0) {
+      totalDue += parseFloat(penalty_amount);
+    }
+    
+    // Validate payment amount - remove restriction on amount matching
     if (amount_paid == null || parseFloat(amount_paid) <= 0) {
       await t.rollback();
       return res.status(400).json({ error: "Payment amount must be greater than 0" });
     }
-    if (parseFloat(amount_paid) < totalDue) {
-      await t.rollback();
-      return res.status(400).json({ error: "Amount paid is less than required" });
-    }
+    
     // Process payments for each week
     for (const week of weeksToPay) {
       const newBalance = runningBalance - weeklyPayment;
@@ -102,6 +105,20 @@ export const collect = async (req, res) => {
         { transaction: t }
       );
     }
+    
+    // Create penalty record if penalty amount is provided
+    if (penalty_amount && parseFloat(penalty_amount) > 0) {
+      await db.penalty.create({
+        loan_id,
+        user_id,
+        amount: penalty_amount,
+        week_no: weeksToPay[0]?.week_no || 1,
+        reason: "Late payment penalty",
+        paid: true,
+        paid_date: DateTime.utc().setZone("Africa/Nairobi").toJSDate(),
+      }, { transaction: t });
+    }
+    
     // Mark penalties as paid if penalty payment
     if (payment_type === "penalty") {
       await db.penalty.update(
@@ -147,7 +164,7 @@ export const collect = async (req, res) => {
 // POST /api/repayments/preview
 export const preview = async (req, res) => {
   try {
-    const { loan_id, amount_paid, payment_type, week_numbers } = req.body;
+    const { loan_id, amount_paid, payment_type, week_numbers, penalty_amount } = req.body;
     const user_id = req.user.id;
     const loan = await db.loan.findOne({ where: { loan_id, user_id } });
     if (!loan) return res.status(404).json({ error: "Loan not found" });
@@ -181,6 +198,12 @@ export const preview = async (req, res) => {
     } else {
       return res.status(400).json({ error: "Invalid payment type" });
     }
+    
+    // Add penalty amount to total due if provided
+    if (penalty_amount && parseFloat(penalty_amount) > 0) {
+      totalDue += parseFloat(penalty_amount);
+    }
+    
     const excess = parseFloat(amount_paid) - totalDue;
     return res.status(200).json({
       weeks_covered: weeksToPay.map((w) => w.week_no),
