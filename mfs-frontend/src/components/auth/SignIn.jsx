@@ -21,12 +21,12 @@ const SignIn = () => {
     setUnverified(false);
     setIsLoading(true);
     try {
-      console.log('Attempting login...');
+      console.log("Attempting login...");
       const response = await api.post("/api/auth/login", {
         email,
         password,
       });
-      console.log('Login successful:', response.data);
+      console.log("Login successful:", response.data);
       if (response.data) {
         // Store tokens in localStorage
         localStorage.setItem("accessToken", response.data.accessToken);
@@ -40,9 +40,9 @@ const SignIn = () => {
         request: err.request,
         message: err.message,
         status: err.response?.status,
-        data: err.response?.data
+        data: err.response?.data,
       });
-      
+
       if (err.response) {
         if (err.response.status === 404) {
           // User doesn't exist
@@ -110,9 +110,9 @@ const SignIn = () => {
                   <label className="block text-md font-medium text-gray-700">
                     Password
                   </label>
-                  <Button 
-                    type="button" 
-                    variant="link" 
+                  <Button
+                    type="button"
+                    variant="link"
                     disabled={isLoading}
                     onClick={() => navigate("/forgot-password")}
                   >
@@ -152,14 +152,9 @@ const SignIn = () => {
                   {error}
                   {error.toLowerCase().includes("account does not exist") && (
                     <div className="mt-2">
-                      <span>Don't have an account?</span>
-                      <Button
-                        variant="link"
-                        onClick={() => navigate("/signup")}
-                        className="ml-2"
-                      >
-                        Sign up
-                      </Button>
+                      <span>
+                        Don't have an account, Please contact administrator?
+                      </span>
                     </div>
                   )}
                 </div>
@@ -168,12 +163,6 @@ const SignIn = () => {
                 {isLoading ? "Signing in..." : "Sign in"}
               </Button>
             </form>
-            <p className="mt-4 text-center text-sm text-gray-600">
-              Don't have an account?{" "}
-              <Button variant="link" onClick={() => navigate("/signup")}>
-                Sign up
-              </Button>
-            </p>
           </div>
           {/* Right Side - Marketing */}
           <div className="hidden md:flex bg-emerald-800 p-8 text-white bg-gradient-to-r from-emerald-800 to-amber-400 flex-col justify-between min-h-[300px]">

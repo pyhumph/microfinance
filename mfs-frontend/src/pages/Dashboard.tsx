@@ -224,7 +224,8 @@ const Dashboard = () => {
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const result: any[] = months.map((m, idx) => ({ month: m, week1: 0, week2: 0, week3: 0, week4: 0 }));
     loans.forEach((loan) => {
-      if (!loan.loan_issued_date) return;
+      // Check if loan exists and has the required properties
+      if (!loan || !loan.loan_issued_date) return;
       const d = new Date(loan.loan_issued_date);
       const monthIdx = d.getMonth();
       const weekOfMonth = Math.floor((d.getDate() - 1) / 7) + 1;
@@ -265,7 +266,7 @@ const Dashboard = () => {
   // Calculate real chart data
   const weekStartForCharts = startOfWeek(new Date(), { weekStartsOn: 0 });
   const dailyIncomeData = getDailyIncomeData(payments, weekStartForCharts);
-  const disbursementData = getDisbursementData(payments.map(p => p.loan) || []); // You may need to fetch loans separately if not available
+  const disbursementData = getDisbursementData(payments.map(p => p.loan).filter(loan => loan != null) || []); // Filter out null/undefined loans
   const weeklyIncomeProjection = getWeeklyIncomeProjection(payments, weekStartForCharts);
 
   return (
