@@ -13,7 +13,6 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
 
   // Use session timeout hook
   useSessionTimeout();
@@ -22,27 +21,17 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const response = await api.get('/api/auth/check');
+        const response = await api.get("/api/auth/check");
         if (response.data.user) {
           setUser(response.data.user);
         }
       } catch (error) {
-        console.error('Failed to fetch user:', error);
-      } finally {
-        setLoading(false);
+        console.error("Failed to fetch user:", error);
       }
     };
 
     fetchUser();
   }, []);
-
-  if (loading) {
-    return (
-      <div className="h-screen flex items-center justify-center">
-        <div className="text-lg">Loading...</div>
-      </div>
-    );
-  }
 
   return (
     <div className="h-screen flex overflow-hidden bg-gray-50 relative">

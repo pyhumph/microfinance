@@ -79,7 +79,8 @@ export const collect = async (req, res) => {
           .status(400)
           .json({ error: "Selected weeks must be pending" });
       }
-      totalDue = weeklyPayment * weeksToPay.length;
+      // For double payment, don't calculate totalDue - let user input any amount
+      totalDue = 0; // Amount will be divided equally among selected weeks
     } else if (payment_type === "advance") {
       weeksToPay = pendingWeeks.filter((w) => week_numbers.includes(w.week_no));
       totalDue = weeklyPayment * weeksToPay.length;
@@ -117,9 +118,9 @@ export const collect = async (req, res) => {
     let lastProcessedWeek = null;
 
     for (const week of weeksToPay) {
-      const currentRemainingBalance = parseFloat(week.remaining_balance);
-      const newRemainingBalance = currentRemainingBalance - amountPerWeek;
-
+      // Ensure remaining_balance is properly set
+      let currentRemainingBalance = parseFloat(week.remaining_balance || week.total_amount || 0);
+      
       // Update current week with amount_paid
       await week.update(
         {
@@ -136,17 +137,18 @@ export const collect = async (req, res) => {
       lastProcessedWeek = week;
     }
 
-    // After processing all selected weeks, update the next week's remaining_balance
+    // Update remaining balance for all subsequent weeks after the last processed week
     if (lastProcessedWeek) {
-      const nextWeekIndex =
-        allWeeks.findIndex((w) => w.week_no === lastProcessedWeek.week_no) + 1;
-      if (nextWeekIndex < allWeeks.length) {
-        const nextWeek = allWeeks[nextWeekIndex];
-        const newRemainingBalance =
-          parseFloat(lastProcessedWeek.remaining_balance) -
-          amountPerWeek * weeksToPay.length;
-        await nextWeek.update(
-          { remaining_balance: newRemainingBalance },
+      const lastProcessedIndex = allWeeks.findIndex((w) => w.week_no === lastProcessedWeek.week_no);
+      const totalAmountPaid = parseFloat(amount_paid);
+      
+      // Update remaining balance for all weeks after the last processed week
+      for (let i = lastProcessedIndex + 1; i < allWeeks.length; i++) {
+        const week = allWeeks[i];
+        const currentBalance = parseFloat(week.remaining_balance || week.total_amount || 0);
+        const newBalance = currentBalance - totalAmountPaid;
+        await week.update(
+          { remaining_balance: newBalance },
           { transaction: t },
         );
       }
@@ -183,7 +185,7 @@ export const collect = async (req, res) => {
     let finalRemainingBalance = parseFloat(loan.total_repayment);
     const paidWeeks = allWeeks.filter((w) => w.status === "paid");
     for (const week of paidWeeks) {
-      finalRemainingBalance -= parseFloat(week.amount_paid || 0);
+      finalRemainingBalance -= parseFloat(week.amount_paid || week.paid_amount || 0);
     }
 
     // Record repayment
@@ -260,7 +262,8 @@ export const preview = async (req, res) => {
           .status(400)
           .json({ error: "Selected weeks must be pending" });
       }
-      totalDue = weeklyPayment * weeksToPay.length;
+      // For double payment, don't calculate totalDue - let user input any amount
+      totalDue = 0; // Amount will be divided equally among selected weeks
     } else if (payment_type === "advance") {
       weeksToPay = pendingWeeks.filter((w) => week_numbers.includes(w.week_no));
       totalDue = weeklyPayment * weeksToPay.length;

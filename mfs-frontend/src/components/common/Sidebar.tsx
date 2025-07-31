@@ -14,6 +14,15 @@ import {
   X,
   BarChart3,
   ClipboardList,
+  TrendingUp,
+  Settings,
+  PieChart,
+  CalendarDays,
+  Target,
+  Receipt,
+  User,
+  Mail,
+  Camera,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -70,9 +79,66 @@ const navigationItems = [
   },
 ];
 
+const reportsItems = [
+  {
+    name: "Income",
+    href: "/reports/income",
+    icon: TrendingUp,
+  },
+  {
+    name: "Expenses",
+    href: "/reports/expenses",
+    icon: Receipt,
+  },
+  {
+    name: "Profit & Loss",
+    href: "/reports/profit-loss",
+    icon: PieChart,
+  },
+  {
+    name: "Expected Collection",
+    href: "/reports/expected-collection",
+    icon: Target,
+  },
+  {
+    name: "Total Collection",
+    href: "/reports/total-collection",
+    icon: DollarSign,
+  },
+  {
+    name: "Week Days Sheet",
+    href: "/reports/week-days-sheet",
+    icon: CalendarDays,
+  },
+];
+
+const settingsItems = [
+  {
+    name: "Profile",
+    href: "/settings/profile",
+    icon: User,
+  },
+  {
+    name: "Email",
+    href: "/settings/email",
+    icon: Mail,
+  },
+  {
+    name: "Profile Picture",
+    href: "/settings/profile-picture",
+    icon: Camera,
+  },
+];
+
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [expandedReports, setExpandedReports] = React.useState(false);
+  const [expandedSettings, setExpandedSettings] = React.useState(false);
+
+  const isActive = (href: string) => location.pathname === href;
+  const isReportsActive = reportsItems.some(item => isActive(item.href));
+  const isSettingsActive = settingsItems.some(item => isActive(item.href));
 
   return (
     <>
@@ -102,10 +168,10 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
           </button>
         </div>
 
-        <nav className="mt-5 flex-1 px-2 space-y-1">
+        <nav className="mt-5 flex-1 px-2 space-y-1 overflow-y-auto">
           {navigationItems.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.href;
+            const active = isActive(item.href);
 
             return (
               <Link
@@ -114,7 +180,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                 className={`
                   group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
                   ${
-                    isActive
+                    active
                       ? "bg-blue-100 text-blue-700"
                       : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                   }
@@ -125,7 +191,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                   className={`
                   mr-3 flex-shrink-0 h-5 w-5
                   ${
-                    isActive
+                    active
                       ? "text-blue-500"
                       : "text-gray-400 group-hover:text-gray-500"
                   }
@@ -135,6 +201,168 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
               </Link>
             );
           })}
+
+          {/* Reports Section */}
+          <div className="pt-4">
+            <button
+              onClick={() => setExpandedReports(!expandedReports)}
+              className={`
+                w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors
+                ${
+                  isReportsActive
+                    ? "bg-blue-100 text-blue-700"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }
+              `}
+            >
+              <div className="flex items-center">
+                <BarChart3
+                  className={`
+                  mr-3 flex-shrink-0 h-5 w-5
+                  ${
+                    isReportsActive
+                      ? "text-blue-500"
+                      : "text-gray-400 group-hover:text-gray-500"
+                  }
+                `}
+                />
+                Reports
+              </div>
+              <svg
+                className={`h-4 w-4 transition-transform ${
+                  expandedReports ? "rotate-180" : ""
+                }`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+            
+            {expandedReports && (
+              <div className="ml-4 mt-1 space-y-1">
+                {reportsItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+
+                  return (
+                    <Link
+                      key={item.name}
+                      to={item.href}
+                      className={`
+                        group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
+                        ${
+                          active
+                            ? "bg-blue-50 text-blue-600"
+                            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                        }
+                      `}
+                      onClick={() => window.innerWidth < 1024 && onToggle()}
+                    >
+                      <Icon
+                        className={`
+                        mr-3 flex-shrink-0 h-4 w-4
+                        ${
+                          active
+                            ? "text-blue-400"
+                            : "text-gray-400 group-hover:text-gray-500"
+                        }
+                      `}
+                      />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Settings Section */}
+          <div className="pt-2">
+            <button
+              onClick={() => setExpandedSettings(!expandedSettings)}
+              className={`
+                w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors
+                ${
+                  isSettingsActive
+                    ? "bg-blue-100 text-blue-700"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }
+              `}
+            >
+              <div className="flex items-center">
+                <Settings
+                  className={`
+                  mr-3 flex-shrink-0 h-5 w-5
+                  ${
+                    isSettingsActive
+                      ? "text-blue-500"
+                      : "text-gray-400 group-hover:text-gray-500"
+                  }
+                `}
+                />
+                Settings
+              </div>
+              <svg
+                className={`h-4 w-4 transition-transform ${
+                  expandedSettings ? "rotate-180" : ""
+                }`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+            
+            {expandedSettings && (
+              <div className="ml-4 mt-1 space-y-1">
+                {settingsItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+
+                  return (
+                    <Link
+                      key={item.name}
+                      to={item.href}
+                      className={`
+                        group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
+                        ${
+                          active
+                            ? "bg-blue-50 text-blue-600"
+                            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                        }
+                      `}
+                      onClick={() => window.innerWidth < 1024 && onToggle()}
+                    >
+                      <Icon
+                        className={`
+                        mr-3 flex-shrink-0 h-4 w-4
+                        ${
+                          active
+                            ? "text-blue-400"
+                            : "text-gray-400 group-hover:text-gray-500"
+                        }
+                      `}
+                      />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <button
             onClick={() => {

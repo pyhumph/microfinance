@@ -4,7 +4,6 @@ import {
   Routes,
   Route,
   Navigate,
-  Outlet,
 } from "react-router-dom";
 import SignIn from "./components/auth/SignIn";
 import SignUp from "./components/auth/SignUp";
@@ -29,99 +28,62 @@ import { ToastProvider } from "./components/ui/Toast.tsx";
 import Groups from "./pages/Groups.tsx";
 import VerifyEmail from "./pages/VerifyEmail";
 
-// Check if user is authenticated by checking localStorage and making a request to the server
-const checkAuth = async () => {
-  try {
-    console.log("Checking authentication...");
+// Report pages
+import Income from "./pages/reports/Income";
+import Expenses from "./pages/reports/Expenses";
+import ProfitLoss from "./pages/reports/ProfitLoss";
+import ExpectedCollection from "./pages/reports/ExpectedCollection";
+import TotalCollection from "./pages/reports/TotalCollection";
+import WeekDaysSheet from "./pages/reports/WeekDaysSheet";
 
-    // First check if we have a token in localStorage
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      console.log("No token found in localStorage");
-      return false;
-    }
-
-    // Determine the API URL based on the current environment
-    const apiUrl =
-      window.location.hostname === "localhost"
-        ? "/api/auth/check"
-        : "http://161.97.122.124:8080/api/auth/check";
-
-    console.log("Making auth check request to:", apiUrl);
-    const response = await fetch(apiUrl, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-    console.log("Auth check response status:", response.status);
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.log("Auth check error:", errorData);
-      // If token is invalid, clear localStorage
-      if (response.status === 401) {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-        localStorage.removeItem("user");
-      }
-    }
-    return response.ok;
-  } catch (error) {
-    console.error("Auth check failed:", error);
-    return false;
-  }
-};
-
-function PrivateRoute() {
-  const [isAuthenticated, setIsAuthenticated] = React.useState<boolean | null>(
-    null,
-  );
-
-  React.useEffect(() => {
-    checkAuth().then(setIsAuthenticated);
-  }, []);
-
-  if (isAuthenticated === null) {
-    // Loading state
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        Loading...
-      </div>
-    );
-  }
-
-  return isAuthenticated ? <Outlet /> : <Navigate to="/signin" replace />;
-}
+// Settings pages
+import Profile from "./pages/settings/Profile";
+import Email from "./pages/settings/Email";
+import ProfilePicture from "./pages/settings/ProfilePicture";
 
 function App() {
   return (
     <ToastProvider>
       <Router>
         <Routes>
-          {/* Redirect root to dashboard or signin */}
+          {/* Redirect root to dashboard */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          
           {/* Public routes */}
           <Route path="/signin" element={<SignIn />} />
           <Route path="/adminsu9003571" element={<SignUp />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
-          {/* Protected routes */}
-          <Route element={<PrivateRoute />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/members" element={<Members />} />
-            <Route path="/groups" element={<Groups />} />
-            <Route path="/loan-calculator" element={<LoanCalculator />} />
-            <Route path="/forms" element={<Forms />} />
-            <Route path="/form-review" element={<FormReview />} />
-            <Route path="/approve-loan" element={<ApproveLoan />} />
-            <Route path="/loan-application" element={<LoanApplicationPage />} />
-            <Route path="/loan-collection" element={<LoanCollectionPage />} />
-            <Route path="/loan-records" element={<LoanRecordsPage />} />
-            <Route path="/loan-records/:loanId" element={<LoanDetailsPage />} />
-            <Route path="/daily-records" element={<DailyRecords />} />
-            <Route path="/loan-statement" element={<LoanStatement />} />
-            <Route path="/fully-paid-loans" element={<FullyPaidLoans />} />
-          </Route>
+          
+          {/* Protected routes - Layout handles authentication */}
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/members" element={<Members />} />
+          <Route path="/groups" element={<Groups />} />
+          <Route path="/loan-calculator" element={<LoanCalculator />} />
+          <Route path="/forms" element={<Forms />} />
+          <Route path="/form-review" element={<FormReview />} />
+          <Route path="/approve-loan" element={<ApproveLoan />} />
+          <Route path="/loan-application" element={<LoanApplicationPage />} />
+          <Route path="/loan-collection" element={<LoanCollectionPage />} />
+          <Route path="/loan-records" element={<LoanRecordsPage />} />
+          <Route path="/loan-records/:loanId" element={<LoanDetailsPage />} />
+          <Route path="/daily-records" element={<DailyRecords />} />
+          <Route path="/loan-statement" element={<LoanStatement />} />
+          <Route path="/fully-paid-loans" element={<FullyPaidLoans />} />
+          
+          {/* Report routes */}
+          <Route path="/reports/income" element={<Income />} />
+          <Route path="/reports/expenses" element={<Expenses />} />
+          <Route path="/reports/profit-loss" element={<ProfitLoss />} />
+          <Route path="/reports/expected-collection" element={<ExpectedCollection />} />
+          <Route path="/reports/total-collection" element={<TotalCollection />} />
+          <Route path="/reports/week-days-sheet" element={<WeekDaysSheet />} />
+          
+          {/* Settings routes */}
+          <Route path="/settings/profile" element={<Profile />} />
+          <Route path="/settings/email" element={<Email />} />
+          <Route path="/settings/profile-picture" element={<ProfilePicture />} />
+          
           {/* Default: 404 */}
           <Route path="*" element={<NotFound />} />
         </Routes>

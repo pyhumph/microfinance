@@ -39,7 +39,7 @@ export function generateWeeklySchedule(loan, weeks = 20) {
         "yyyy-MM-dd",
       ),
       amount_paid: null, // or 0 if you want, but null/empty is best for blank cell
-      remaining_balance: i === 0 ? totalRepayment : null, // Only first week gets the total
+      remaining_balance: totalRepayment, // All weeks start with the total repayment amount
       total_amount: totalRepayment,
       status: "pending",
       payment_date: null,

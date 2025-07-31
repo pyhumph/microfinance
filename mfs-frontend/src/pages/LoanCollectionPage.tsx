@@ -43,6 +43,7 @@ interface RepaymentSchedule {
   status: string;
   paid_amount: number;
   paid_date: string | null;
+  remaining_balance?: number;
 }
 
 interface Loan {
@@ -100,21 +101,16 @@ function validateNormalPayment(
   const overdue = isWeekOverdue(week, collectionDate);
   const weeklyDue = week.weekly_due ?? week.amount_due;
   console.log("Weekly Due", weeklyDue);
-  if (overdue && !includePenalty) {
+  
+  // If penalty is included, validate penalty amount
+  if (includePenalty && (!penaltyAmount || penaltyAmount <= 0)) {
     return {
       valid: false,
-      error:
-        "Collection for this loan is overdue. Please add a penalty to proceed.",
-      penaltyRequired: true,
+      error: "Penalty amount must be greater than 0 when penalty is included.",
+      penaltyRequired: overdue,
     };
   }
-  if (overdue && includePenalty && (!penaltyAmount || penaltyAmount <= 0)) {
-    return {
-      valid: false,
-      error: "Penalty amount is required for overdue payment.",
-      penaltyRequired: true,
-    };
-  }
+  
   // Removed amount matching restriction - allow any amount greater than 0
   if (amount <= 0) {
     return {
@@ -153,19 +149,13 @@ function validateDoublePayment(
   if (weeks.length !== selectedWeeks.length) {
     return { valid: false, error: "Invalid week selection." };
   }
-  // All selected weeks must be pending and not overdue
+  // All selected weeks must be pending
   for (const w of weeks) {
     if (w.status !== "pending") {
       return { valid: false, error: `Week ${w.week_no} is not pending.` };
     }
-    if (isWeekOverdue(w, collectionDate)) {
-      return {
-        valid: false,
-        error: `Week ${w.week_no} is overdue. Please pay overdue weeks with penalty first.`,
-      };
-    }
   }
-  // Removed amount matching restriction - allow any amount greater than 0
+  // Allow any amount greater than 0 - no matching restriction
   if (amount <= 0) {
     return {
       valid: false,
@@ -185,31 +175,22 @@ function validateAdvancePayment(
   if (selectedWeeks.length !== 1) {
     return {
       valid: false,
-      error: "You can only pay one future week at a time.",
+      error: "You can only pay one week at a time for advance payment.",
     };
   }
   const weekNo = selectedWeeks[0];
   const allSchedules = loan.repayment_schedules;
   const week = allSchedules.find((s) => s.week_no === weekNo);
   if (!week) return { valid: false, error: "Selected week not found." };
-  // Must be in the future
-  const firstUnpaid = getFirstUnpaidWeek(loan);
-  if (!firstUnpaid || week.week_no <= firstUnpaid.week_no) {
+  
+  // Allow any pending week to be paid as advance payment
+  if (week.status !== "pending") {
     return {
       valid: false,
-      error: "Advance payment must be for a future week only.",
+      error: "Selected week is not available for payment.",
     };
   }
-  // All previous weeks must be paid
-  for (let i = 1; i < week.week_no; i++) {
-    const prev = allSchedules.find((s) => s.week_no === i);
-    if (prev && prev.status !== "paid") {
-      return {
-        valid: false,
-        error: `All previous weeks (up to week ${week.week_no - 1}) must be paid first.`,
-      };
-    }
-  }
+  
   // Removed amount matching restriction - allow any amount greater than 0
   if (amount <= 0) {
     return {
@@ -273,16 +254,17 @@ export default function LoanCollectionPage() {
       if (response && response.loan_id) {
         // Fetch repayment schedule and attach
         const schedule = await getRepaymentSchedule(response.loan_id);
-        // Map week_number to week_no for compatibility
+        // Map backend data structure to frontend expected structure
         const mappedSchedule: RepaymentSchedule[] = schedule.map(
-          (s: Partial<RepaymentSchedule> & { week_number?: number }) => ({
+          (s: any) => ({
             week_no: s.week_no ?? s.week_number ?? 0,
-            due_date: s.due_date ?? "",
+            due_date: s.due_date ?? s.repayment_date ?? "",
             weekly_due: s.weekly_due ?? s.amount_due ?? 0,
             amount_due: s.amount_due ?? 0,
             status: s.status ?? "pending",
-            paid_amount: s.paid_amount ?? 0,
+            paid_amount: s.paid_amount ?? s.amount_paid ?? 0,
             paid_date: s.paid_date ?? null,
+            remaining_balance: s.remaining_balance ?? s.remaining_amount ?? s.total_amount ?? 0,
           }),
         );
         setLoan({
@@ -292,12 +274,10 @@ export default function LoanCollectionPage() {
         setLoanNumber(response.loan_id);
         setCollectorName(localStorage.getItem("userName") || "");
         setFormDisabled(false);
-        setAmount(
-          calculateWeeklyInstallment(
-            response.principal_amount,
-            response.interest_rate,
-          ),
-        );
+        // Calculate weekly payment based on loan total and number of weeks (same as backend)
+        const totalWeeks = mappedSchedule.length;
+        const weeklyPayment = totalWeeks > 0 ? (response.principal_amount * (1 + response.interest_rate / 100)) / totalWeeks : 0;
+        setAmount(weeklyPayment);
       } else {
         setError("No active loan for this member.");
         setFormDisabled(true);
@@ -316,15 +296,14 @@ export default function LoanCollectionPage() {
   const handlePaymentTypeChange = (type: "normal" | "double" | "advance") => {
     setPaymentType(type);
     setSelectedWeeks([]);
-    setIncludePenalty(false);
-    setPenaltyAmount(0);
+    // Don't reset penalty - allow it to persist across payment types
     if (loan) {
-      const weekly = calculateWeeklyInstallment(
-        loan.principal_amount,
-        loan.interest_rate,
-      );
-      if (type === "normal") setAmount(weekly);
-      else if (type === "double") setAmount(weekly * 2);
+      // Calculate weekly payment based on loan total and number of weeks (same as backend)
+      const totalWeeks = loan.repayment_schedules.length;
+      const weeklyPayment = totalWeeks > 0 ? (loan.principal_amount * (1 + loan.interest_rate / 100)) / totalWeeks : 0;
+      
+      if (type === "normal") setAmount(weeklyPayment);
+      else if (type === "double") setAmount(0); // Let user input their own amount
       else if (type === "advance") setAmount(0);
     } else {
       setAmount(0);
@@ -347,12 +326,14 @@ export default function LoanCollectionPage() {
 
     setSelectedWeeks(newWeeks);
 
-    if ((paymentType === "advance" || paymentType === "double") && loan) {
-      const allSchedules = loan.repayment_schedules;
-      const weeks = allSchedules.filter((s) => newWeeks.includes(s.week_no));
-      const totalDue = weeks.reduce((sum, w) => sum + w.weekly_due, 0);
+    if (paymentType === "advance" && loan) {
+      // Calculate weekly payment based on loan total and number of weeks (same as backend)
+      const totalWeeks = loan.repayment_schedules.length;
+      const weeklyPayment = totalWeeks > 0 ? (loan.principal_amount * (1 + loan.interest_rate / 100)) / totalWeeks : 0;
+      const totalDue = weeklyPayment * newWeeks.length;
       setAmount(totalDue);
     }
+    // For double payment, don't auto-calculate - let user input their own amount
   };
 
   // For double payment: handle number of weeks input
@@ -368,14 +349,12 @@ export default function LoanCollectionPage() {
     // Select first n weeks
     const selected = pending.slice(0, n).map((s) => s.week_no);
     setSelectedWeeks(selected);
-    // Calculate total due for selected weeks - use weekly_due or amount_due as fallback
-    const totalDue = pending.slice(0, n).reduce((sum, w) => {
-      const weeklyAmount = w.weekly_due || w.amount_due || 0;
-      return sum + weeklyAmount;
-    }, 0);
-    setAmount(totalDue);
+    
+    // Don't auto-calculate amount - let user input their own amount
+    // The amount will be divided among selected weeks by the backend
     console.log("[handleDoubleWeeksInput] selected:", selected);
     console.log("[handleDoubleWeeksInput] pendingWeekNos:", pendingWeekNos);
+    console.log("[handleDoubleWeeksInput] number of weeks:", n);
   };
 
   // On amount input change, just set the amount
@@ -446,7 +425,7 @@ export default function LoanCollectionPage() {
       if (paymentType === "advance" || paymentType === "double") {
         payload.week_numbers = selectedWeeks;
       }
-      if (penaltyRequired && includePenalty) {
+      if (includePenalty && penaltyAmount > 0) {
         payload.penalty_amount = penaltyAmount;
       }
       await submitRepayment(loan.loan_id, payload);
@@ -681,8 +660,10 @@ export default function LoanCollectionPage() {
                     />
                     {selectedWeeks.length > 0 && (
                       <p className="text-sm text-blue-600 mt-2">
-                        Selected: {selectedWeeks.length} week(s) - Total: Tsh{" "}
-                        {amount ? amount.toLocaleString() : "0"}
+                        Selected: {selectedWeeks.length} week(s)
+                        {amount > 0 && (
+                          <span> - Amount per week: Tsh {(amount / selectedWeeks.length).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        )}
                       </p>
                     )}
                   </div>
@@ -691,7 +672,7 @@ export default function LoanCollectionPage() {
                 {paymentType === "advance" && loan && (
                   <div>
                     <Label className="text-sm font-medium text-gray-700 mb-2 block">
-                      Select Weeks to Pay
+                      Select Week to Pay (Any Pending Week)
                     </Label>
                     <div className="grid grid-cols-4 md:grid-cols-6 gap-2 mt-2">
                       {getPendingWeeks().map((weekNo) => (
@@ -711,7 +692,7 @@ export default function LoanCollectionPage() {
                     </div>
                     {selectedWeeks.length > 0 && (
                       <p className="text-sm text-blue-600 mt-2">
-                        Selected: {selectedWeeks.length} week(s)
+                        Selected: {selectedWeeks.length} week(s) - Amount: Tsh {amount ? amount.toLocaleString() : "0"}
                       </p>
                     )}
                   </div>
@@ -735,8 +716,7 @@ export default function LoanCollectionPage() {
                   />
                   {paymentType === "double" && (
                     <p className="text-sm text-gray-600 mt-1">
-                      Select 2 or more weeks. Amount must match the total due
-                      for selected weeks.
+                      Select 2 or more weeks. Enter any amount - it will be divided equally among the selected weeks.
                     </p>
                   )}
                 </div>
@@ -749,17 +729,17 @@ export default function LoanCollectionPage() {
                       id="include-penalty"
                       checked={includePenalty}
                       onChange={(e) => setIncludePenalty(e.target.checked)}
-                      disabled={isLoading || formDisabled || !penaltyRequired}
+                      disabled={isLoading || formDisabled}
                       className="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500"
                     />
                     <Label
                       htmlFor="include-penalty"
                       className="text-sm font-medium text-orange-800"
                     >
-                      Add Penalty for Late Payment
+                      Add Penalty to this Collection
                     </Label>
                   </div>
-                  {includePenalty && penaltyRequired && (
+                  {includePenalty && (
                     <div>
                       <Label
                         htmlFor="penalty-amount"
@@ -770,10 +750,15 @@ export default function LoanCollectionPage() {
                       <MoneyInput
                         value={penaltyAmount}
                         onChange={setPenaltyAmount}
-                        placeholder="10,000"
+                        placeholder="Enter penalty amount"
                         disabled={isLoading || formDisabled}
                         className="w-full h-12"
                       />
+                      <p className="text-sm text-orange-600 mt-1">
+                        {penaltyRequired 
+                          ? "Penalty is required for overdue payment." 
+                          : "Optional penalty for this collection."}
+                      </p>
                     </div>
                   )}
                 </div>
