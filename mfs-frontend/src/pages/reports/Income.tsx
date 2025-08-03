@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Card } from "../../components/ui/Card";
 import { TrendingUp, DollarSign, Calendar } from "lucide-react";
 import DateRangePicker from "../../components/shared/DateRangePicker";
-import Layout from "../../components/common/Layout";
+import { formatCurrency } from "../../lib/currency";
 
 interface IncomeData {
   totalIncome: number;
@@ -18,8 +18,6 @@ interface IncomeData {
 }
 
 const Income: React.FC = () => {
-  const userRole = localStorage.getItem("userRole") || "admin";
-  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
   
   const [dateRange, setDateRange] = useState({
     startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
@@ -27,6 +25,7 @@ const Income: React.FC = () => {
   });
   const [incomeData, setIncomeData] = useState<IncomeData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchIncomeData();
@@ -34,28 +33,25 @@ const Income: React.FC = () => {
 
   const fetchIncomeData = async () => {
     setLoading(true);
+    setError(null);
     try {
-      // TODO: Replace with actual API call
-      // const response = await fetch(`/api/reports/income?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`);
-      // const data = await response.json();
+      const token = localStorage.getItem("token");
+      const response = await fetch(`/api/reports/income?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
       
-      // Mock data for now
-      const mockData: IncomeData = {
-        totalIncome: 125000,
-        loanRepayments: 85000,
-        processingFees: 25000,
-        interestIncome: 12000,
-        otherIncome: 3000,
-        dailyBreakdown: [
-          { date: "2024-01-15", amount: 5000, type: "Loan Repayment" },
-          { date: "2024-01-16", amount: 3000, type: "Processing Fee" },
-          { date: "2024-01-17", amount: 2000, type: "Interest" },
-        ]
-      };
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
       
-      setIncomeData(mockData);
+      const data = await response.json();
+      setIncomeData(data);
     } catch (error) {
       console.error("Error fetching income data:", error);
+      setError("Failed to load income data. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -63,34 +59,39 @@ const Income: React.FC = () => {
 
   if (loading) {
     return (
-      <Layout userRole={userRole} user={user}>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg">Loading income data...</div>
-        </div>
-      </Layout>
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg">Loading income data...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg text-red-600">{error}</div>
+      </div>
     );
   }
 
   return (
-    <Layout userRole={userRole} user={user}>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Income Report</h1>
-            <p className="text-gray-600">Track your income sources and trends</p>
-          </div>
-          <TrendingUp className="h-8 w-8 text-green-600" />
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Income Report</h1>
+          <p className="text-gray-600">Track your income sources and trends</p>
         </div>
+        <TrendingUp className="h-8 w-8 text-green-600" />
+      </div>
 
-        <Card className="p-6">
-          <DateRangePicker
-            value={dateRange}
-            onChange={setDateRange}
-            className="mb-6"
-          />
-        </Card>
+      <Card className="p-6">
+        <DateRangePicker
+          value={dateRange}
+          onChange={setDateRange}
+          className="mb-6"
+        />
+      </Card>
 
-        {incomeData && (
+      {incomeData && incomeData.totalIncome > 0 ? (
           <>
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -100,7 +101,7 @@ const Income: React.FC = () => {
                   <div className="ml-3">
                     <p className="text-sm font-medium text-gray-600">Total Income</p>
                     <p className="text-xl font-bold text-gray-900">
-                      ₦{incomeData.totalIncome.toLocaleString()}
+                      {formatCurrency(incomeData.totalIncome)}
                     </p>
                   </div>
                 </div>
@@ -112,7 +113,7 @@ const Income: React.FC = () => {
                   <div className="ml-3">
                     <p className="text-sm font-medium text-gray-600">Loan Repayments</p>
                     <p className="text-xl font-bold text-gray-900">
-                      ₦{incomeData.loanRepayments.toLocaleString()}
+                      {formatCurrency(incomeData.loanRepayments)}
                     </p>
                   </div>
                 </div>
@@ -124,7 +125,7 @@ const Income: React.FC = () => {
                   <div className="ml-3">
                     <p className="text-sm font-medium text-gray-600">Processing Fees</p>
                     <p className="text-xl font-bold text-gray-900">
-                      ₦{incomeData.processingFees.toLocaleString()}
+                      {formatCurrency(incomeData.processingFees)}
                     </p>
                   </div>
                 </div>
@@ -136,7 +137,7 @@ const Income: React.FC = () => {
                   <div className="ml-3">
                     <p className="text-sm font-medium text-gray-600">Interest Income</p>
                     <p className="text-xl font-bold text-gray-900">
-                      ₦{incomeData.interestIncome.toLocaleString()}
+                      {formatCurrency(incomeData.interestIncome)}
                     </p>
                   </div>
                 </div>
@@ -148,7 +149,7 @@ const Income: React.FC = () => {
                   <div className="ml-3">
                     <p className="text-sm font-medium text-gray-600">Other Income</p>
                     <p className="text-xl font-bold text-gray-900">
-                      ₦{incomeData.otherIncome.toLocaleString()}
+                      {formatCurrency(incomeData.otherIncome)}
                     </p>
                   </div>
                 </div>
@@ -174,28 +175,43 @@ const Income: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {incomeData.dailyBreakdown.map((item, index) => (
-                      <tr key={index}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {new Date(item.date).toLocaleDateString()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {item.type}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          ₦{item.amount.toLocaleString()}
+                    {incomeData.dailyBreakdown.length > 0 ? (
+                      incomeData.dailyBreakdown.map((item, index) => (
+                        <tr key={index}>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {new Date(item.date).toLocaleDateString()}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {item.type}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {formatCurrency(item.amount)}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={3} className="px-6 py-4 text-center text-sm text-gray-500">
+                          No daily breakdown available for the selected date range
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
             </Card>
           </>
+        ) : (
+          <Card className="p-6">
+            <div className="text-center py-8">
+              <TrendingUp className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No Data Available</h3>
+              <p className="text-gray-600">No income data found for the selected date range.</p>
+            </div>
+          </Card>
         )}
       </div>
-    </Layout>
-  );
-};
+    );
+  };
 
 export default Income; 

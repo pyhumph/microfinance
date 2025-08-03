@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "../components/common/Layout";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Label } from "../components/ui/Label";
@@ -97,21 +96,23 @@ export default function LoanApplicationPage() {
     return nextLoanId || "Loading...";
   };
 
-  // Calculate interest amount and TOL
+  // Calculate interest amount, processing fee, and TOL
   const calculateLoanDetails = () => {
     if (formData.principal_amount > 0 && formData.interest_rate > 0) {
       const interestAmount =
         formData.principal_amount * (formData.interest_rate / 100);
-      const tol = formData.principal_amount + interestAmount;
+      const processingFee = formData.principal_amount * 0.07; // 7% processing fee
+      const tol = formData.principal_amount + interestAmount + processingFee;
       return {
         interestAmount: parseFloat(interestAmount.toFixed(4)),
+        processingFee: parseFloat(processingFee.toFixed(2)),
         tol: parseFloat(tol.toFixed(2)),
       };
     }
-    return { interestAmount: 0, tol: 0 };
+    return { interestAmount: 0, processingFee: 0, tol: 0 };
   };
 
-  const { interestAmount, tol } = calculateLoanDetails();
+  const { interestAmount, processingFee, tol } = calculateLoanDetails();
 
   const [showGuarantors, setShowGuarantors] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -289,8 +290,7 @@ export default function LoanApplicationPage() {
   };
 
   return (
-    <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4 sm:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4 sm:p-6">
         <div className="max-w-5xl mx-auto">
           {/* Modern Header */}
           <div className="text-center mb-10">
@@ -507,7 +507,7 @@ export default function LoanApplicationPage() {
                           Loan Calculation Summary
                         </h3>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                         <div className="text-center p-4 bg-white rounded-lg border border-blue-100">
                           <div className="text-2xl font-bold text-blue-600">
                             Tsh {formData.principal_amount.toLocaleString()}
@@ -516,7 +516,15 @@ export default function LoanApplicationPage() {
                             Principal Amount
                           </div>
                         </div>
-                        <div className="text-center p-4 bg-white rounded-lg border border-blue-100">
+                        <div className="text-center p-4 bg-white rounded-lg border border-orange-100">
+                          <div className="text-2xl font-bold text-orange-600">
+                            Tsh {processingFee.toLocaleString()}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            Processing Fee (7%)
+                          </div>
+                        </div>
+                        <div className="text-center p-4 bg-white rounded-lg border border-green-100">
                           <div className="text-2xl font-bold text-green-600">
                             Tsh {interestAmount.toLocaleString()}
                           </div>
@@ -524,7 +532,7 @@ export default function LoanApplicationPage() {
                             Interest Amount
                           </div>
                         </div>
-                        <div className="text-center p-4 bg-white rounded-lg border border-blue-100">
+                        <div className="text-center p-4 bg-white rounded-lg border border-purple-100">
                           <div className="text-2xl font-bold text-purple-600">
                             Tsh {tol.toLocaleString()}
                           </div>
@@ -755,6 +763,5 @@ export default function LoanApplicationPage() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }

@@ -1,4 +1,3 @@
-import Layout from "../components/common/Layout";
 import DisbursementChart from "../components/lib/DisbursementChart";
 import RevenueBreakdownPieChart from "../components/lib/RevenueBreakdownPieChart";
 import WeeklyIncomeProjection from "../components/lib/WeeklyIncomeProjection";
@@ -129,20 +128,16 @@ const Dashboard = () => {
   // Loading/Error UI
   if (loading) {
     return (
-      <Layout userRole={userRole} user={user}>
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-lg text-gray-600">Loading dashboard...</div>
-        </div>
-      </Layout>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-lg text-gray-600">Loading dashboard...</div>
+      </div>
     );
   }
   if (error) {
     return (
-      <Layout userRole={userRole} user={user}>
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-lg text-red-600">{error}</div>
-        </div>
-      </Layout>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-lg text-red-600">{error}</div>
+      </div>
     );
   }
 
@@ -270,8 +265,7 @@ const Dashboard = () => {
   const weeklyIncomeProjection = getWeeklyIncomeProjection(payments, weekStartForCharts);
 
   return (
-    <Layout userRole={userRole} user={user}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         {/* Welcome Section */}
         <div className="bg-white shadow rounded-lg p-6">
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
@@ -510,7 +504,6 @@ const Dashboard = () => {
           </CardContent>
         </Card>
       </div>
-    </Layout>
   );
 };
 

@@ -25,12 +25,21 @@ export default (sequelize) => {
         type: DataTypes.STRING,
         allowNull: false,
       },
+      role: {
+        type: DataTypes.ENUM('user', 'admin', 'manager'),
+        defaultValue: 'user',
+        allowNull: false,
+      },
       isVerified: {
         type: DataTypes.BOOLEAN,
         defaultValue: false,
       },
       verificationToken: {
         type: DataTypes.STRING,
+        allowNull: true,
+      },
+      emailVerifiedAt: {
+        type: DataTypes.DATE,
         allowNull: true,
       },
       resetPasswordToken: {
@@ -50,16 +59,78 @@ export default (sequelize) => {
         allowNull: true,
       },
       refreshToken: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING(1000),
         allowNull: true,
       },
       refreshTokenExpires: {
         type: DataTypes.DATE,
         allowNull: true,
       },
+      lastLoginAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      lastLoginIP: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      profile_picture: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      phone: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: true,
+      },
+      passwordChangedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      failedLoginAttempts: {
+        type: DataTypes.INTEGER,
+        defaultValue: 0,
+      },
+      lastFailedLoginAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      accountLockedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      securityQuestions: {
+        type: DataTypes.JSON,
+        allowNull: true,
+      },
+      twoFactorEnabled: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+      },
+      twoFactorSecret: {
+        type: DataTypes.STRING(1000),
+        allowNull: true,
+      },
     },
     {
       timestamps: true,
+      indexes: [
+        {
+          fields: ['email']
+        },
+        {
+          fields: ['role']
+        },
+        {
+          fields: ['isVerified']
+        },
+        {
+          fields: ['isActive']
+        }
+      ]
     }
   );
   return User;

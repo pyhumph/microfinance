@@ -68,6 +68,11 @@ export default (sequelize, DataTypes) => {
       foreignKey: "user_id",
       as: "user",
     });
+    Repayment.belongsTo(models.loan, {
+      foreignKey: "loan_id",
+      targetKey: "loan_id",
+      as: "loan",
+    });
   };
   return Repayment;
 }; 

@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from "react";
-import Layout from "../components/common/Layout";
 import { Plus, Search, Users, X, Eye, UserPlus, ChevronLeft, ChevronRight, Trash2, Edit } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { GroupsTable } from "../components/lib/GroupsTable";
@@ -303,8 +302,7 @@ const GroupManagement = () => {
   const currentGroups = groups.slice(startIndex, endIndex);
 
   return (
-    <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
+    <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="mb-8">
@@ -553,7 +551,6 @@ const GroupManagement = () => {
           )}
         </div>
       </div>
-    </Layout>
   );
 };
 

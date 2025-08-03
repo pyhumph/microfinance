@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Layout from "../components/common/Layout";
 import {
   Card,
   CardContent,
@@ -95,8 +94,7 @@ const FormReview = () => {
   };
 
   return (
-    <Layout userRole={userRole}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">Form Review</h1>
           <div className="flex gap-2">
@@ -176,7 +174,6 @@ const FormReview = () => {
           </CardContent>
         </Card>
       </div>
-    </Layout>
   );
 };
 

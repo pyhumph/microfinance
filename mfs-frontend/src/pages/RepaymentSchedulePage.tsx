@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { api } from "../components/lib/utils";
-import Layout from "../components/common/Layout";
+
 import {
   Table,
   TableBody,
@@ -93,7 +93,7 @@ export default function RepaymentSchedulePage() {
   };
 
   return (
-    <Layout userRole={userRole}>
+
       <div className="max-w-4xl mx-auto py-8">
         <div className="flex items-center mb-6">
           <Button
@@ -151,8 +151,7 @@ export default function RepaymentSchedulePage() {
             </Table>
           </div>
         )}
-      </div>
-    </Layout>
+              </div>
   );
 } 
 

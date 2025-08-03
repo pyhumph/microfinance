@@ -5,11 +5,10 @@ import { useNavigate } from "react-router-dom";
 
 interface HeaderBarProps {
   onMenuClick: () => void;
-  userRole: string;
   user?: { fullName?: string };
 }
 
-const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole, user }) => {
+const Header: React.FC<HeaderBarProps> = ({ onMenuClick, user }) => {
   const navigate = useNavigate();
   const currentDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -25,7 +24,6 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole, user }) => {
       console.error("Logout error:", error);
     } finally {
       // Clear all authentication data
-      localStorage.removeItem("userRole");
       localStorage.removeItem("isAuthenticated");
       localStorage.removeItem("token");
       localStorage.removeItem("user");
@@ -61,10 +59,10 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, userRole, user }) => {
             <div className="flex items-center space-x-3">
               <div className="text-right">
                 <p className="text-sm font-medium text-gray-900">
-                  {user?.fullName || (userRole === "admin" ? "Admin" : "Loan Officer")}
+                  {user?.fullName || "User"}
                 </p>
                 <p className="text-xs text-gray-500">
-                  {userRole.charAt(0).toUpperCase() + userRole.slice(1)}
+                  Microfinance User
                 </p>
               </div>
               <div className="h-8 w-8 bg-blue-500 rounded-full flex items-center justify-center">

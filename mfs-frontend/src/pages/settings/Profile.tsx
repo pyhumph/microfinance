@@ -4,19 +4,19 @@ import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Label } from "../../components/ui/Label";
 import { User, Save, Edit } from "lucide-react";
-import Layout from "../../components/common/Layout";
+import { useToast } from "../../components/ui/Toast";
 
 interface UserProfile {
   id: string;
-  fullName: string;
+  name: string;
   email: string;
   phone: string;
-  role: string;
+  profile_picture?: string;
   createdAt: string;
-  lastLogin: string;
 }
 
 const Profile: React.FC = () => {
+  const { showToast } = useToast();
   const userRole = localStorage.getItem("userRole") || "admin";
   const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
   
@@ -25,7 +25,7 @@ const Profile: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: "",
+    name: "",
     phone: "",
   });
 
@@ -36,28 +36,27 @@ const Profile: React.FC = () => {
   const fetchUserProfile = async () => {
     setLoading(true);
     try {
-      // TODO: Replace with actual API call
-      // const response = await fetch('/api/user/profile');
-      // const data = await response.json();
+      const token = localStorage.getItem("token");
+      const response = await fetch('/api/reports/user-profile', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
       
-      // Mock data for now
-      const mockProfile: UserProfile = {
-        id: "1",
-        fullName: "John Doe",
-        email: "john.doe@example.com",
-        phone: "08012345678",
-        role: "Admin",
-        createdAt: "2024-01-01",
-        lastLogin: "2024-01-20",
-      };
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
       
-      setProfile(mockProfile);
+      const data = await response.json();
+      setProfile(data.user);
       setFormData({
-        fullName: mockProfile.fullName,
-        phone: mockProfile.phone,
+        name: data.user.name || "",
+        phone: data.user.phone || "",
       });
     } catch (error) {
       console.error("Error fetching user profile:", error);
+      showToast("Failed to load profile data", "error");
     } finally {
       setLoading(false);
     }
@@ -66,28 +65,36 @@ const Profile: React.FC = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      // TODO: Replace with actual API call
-      // const response = await fetch('/api/user/profile', {
-      //   method: 'PUT',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify(formData)
-      // });
+      const token = localStorage.getItem("token");
+      const response = await fetch('/api/reports/user-profile', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      });
       
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
       
       // Update local state
       if (profile) {
         setProfile({
           ...profile,
-          fullName: formData.fullName,
+          name: formData.name,
           phone: formData.phone,
         });
       }
       
       setIsEditing(false);
+      showToast("Profile updated successfully", "success");
     } catch (error) {
       console.error("Error updating profile:", error);
+      showToast("Failed to update profile", "error");
     } finally {
       setSaving(false);
     }
@@ -96,8 +103,8 @@ const Profile: React.FC = () => {
   const handleCancel = () => {
     if (profile) {
       setFormData({
-        fullName: profile.fullName,
-        phone: profile.phone,
+        name: profile.name || "",
+        phone: profile.phone || "",
       });
     }
     setIsEditing(false);
@@ -105,17 +112,14 @@ const Profile: React.FC = () => {
 
   if (loading) {
     return (
-      <Layout userRole={userRole} user={user}>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg">Loading profile...</div>
-        </div>
-      </Layout>
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg">Loading profile...</div>
+      </div>
     );
   }
 
   return (
-    <Layout userRole={userRole} user={user}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Profile Settings</h1>
@@ -145,16 +149,16 @@ const Profile: React.FC = () => {
 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="fullName">Full Name</Label>
-                    {isEditing ? (
-                      <Input
-                        id="fullName"
-                        value={formData.fullName}
-                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                                          <Label htmlFor="name">Full Name</Label>
+                      {isEditing ? (
+                        <Input
+                          id="name"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         className="mt-1"
                       />
                     ) : (
-                      <p className="mt-1 text-sm text-gray-900">{profile.fullName}</p>
+                      <p className="mt-1 text-sm text-gray-900">{profile.name}</p>
                     )}
                   </div>
 
@@ -180,7 +184,7 @@ const Profile: React.FC = () => {
 
                   <div>
                     <Label>Role</Label>
-                    <p className="mt-1 text-sm text-gray-900">{profile.role}</p>
+                    <p className="mt-1 text-sm text-gray-900">{userRole}</p>
                   </div>
 
                   {isEditing && (
@@ -231,13 +235,6 @@ const Profile: React.FC = () => {
                   </div>
 
                   <div>
-                    <Label>Last Login</Label>
-                    <p className="mt-1 text-sm text-gray-900">
-                      {new Date(profile.lastLogin).toLocaleDateString()}
-                    </p>
-                  </div>
-
-                  <div>
                     <Label>Account Status</Label>
                     <span className="mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                       Active
@@ -273,7 +270,6 @@ const Profile: React.FC = () => {
           </div>
         )}
       </div>
-    </Layout>
   );
 };
 

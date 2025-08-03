@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import axios from "axios";
+import { getToken } from "../../utils/cookieUtils";
 
 // Determine the API URL based on the current environment
 const getApiUrl = () => {
@@ -23,7 +24,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     console.log("Making request to:", config.url);
-    const token = localStorage.getItem("accessToken");
+    const token = getToken(); // Use cookies instead of localStorage
     if (token) {
       config.headers["Authorization"] = `Bearer ${token}`;
     }

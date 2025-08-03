@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useEffect } from "react";
-import Layout from "../components/common/Layout";
 import {
   Plus,
   Search,
@@ -247,8 +246,7 @@ const MemberManagement = () => {
   const currentMembers = filteredMembers.slice(startIndex, endIndex);
 
   return (
-    <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
+    <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
         <div className="max-w-7xl mx-auto">
           {error && (
             <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-md">
@@ -727,7 +725,6 @@ const MemberManagement = () => {
           )}
         </div>
       </div>
-    </Layout>
   );
 };
 

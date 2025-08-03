@@ -1,4 +1,4 @@
-import Layout from "../components/common/Layout";
+
 import {
   Card,
   CardContent,
@@ -78,8 +78,7 @@ const FullyPaidLoans = () => {
   };
 
   return (
-    <Layout userRole={userRole}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">Fully Paid Loans</h1>
           <Button className="flex items-center gap-2">
@@ -186,7 +185,6 @@ const FullyPaidLoans = () => {
           </CardContent>
         </Card>
       </div>
-    </Layout>
   );
 };
 

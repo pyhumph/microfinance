@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Card } from "../../components/ui/Card";
-import { PieChart, TrendingUp, TrendingDown, DollarSign, BarChart3 } from "lucide-react";
+import { PieChart, DollarSign, TrendingUp, TrendingDown, BarChart3 } from "lucide-react";
 import DateRangePicker from "../../components/shared/DateRangePicker";
-import Layout from "../../components/common/Layout";
+import { formatCurrency } from "../../lib/currency";
 
 interface ProfitLossData {
   totalIncome: number;
@@ -18,10 +18,10 @@ interface ProfitLossData {
   expenseBreakdown: {
     operationalExpenses: number;
     administrativeExpenses: number;
-    loanLosses: number;
+    marketingExpenses: number;
     otherExpenses: number;
   };
-  monthlyTrend: Array<{
+  monthlyData: Array<{
     month: string;
     income: number;
     expenses: number;
@@ -30,15 +30,13 @@ interface ProfitLossData {
 }
 
 const ProfitLoss: React.FC = () => {
-  const userRole = localStorage.getItem("userRole") || "admin";
-  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
-  
   const [dateRange, setDateRange] = useState({
-    startDate: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     endDate: new Date().toISOString().split('T')[0],
   });
   const [profitLossData, setProfitLossData] = useState<ProfitLossData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchProfitLossData();
@@ -46,39 +44,25 @@ const ProfitLoss: React.FC = () => {
 
   const fetchProfitLossData = async () => {
     setLoading(true);
+    setError(null);
     try {
-      // TODO: Replace with actual API call
-      // const response = await fetch(`/api/reports/profit-loss?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`);
-      // const data = await response.json();
+      const token = localStorage.getItem("token");
+      const response = await fetch(`/api/reports/profit-loss?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
       
-      // Mock data for now
-      const mockData: ProfitLossData = {
-        totalIncome: 125000,
-        totalExpenses: 45000,
-        netProfit: 80000,
-        profitMargin: 64,
-        incomeBreakdown: {
-          loanRepayments: 85000,
-          processingFees: 25000,
-          interestIncome: 12000,
-          otherIncome: 3000,
-        },
-        expenseBreakdown: {
-          operationalExpenses: 20000,
-          administrativeExpenses: 15000,
-          loanLosses: 8000,
-          otherExpenses: 2000,
-        },
-        monthlyTrend: [
-          { month: "Jan", income: 120000, expenses: 42000, profit: 78000 },
-          { month: "Feb", income: 135000, expenses: 48000, profit: 87000 },
-          { month: "Mar", income: 125000, expenses: 45000, profit: 80000 },
-        ]
-      };
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
       
-      setProfitLossData(mockData);
+      const data = await response.json();
+      setProfitLossData(data);
     } catch (error) {
       console.error("Error fetching profit/loss data:", error);
+      setError("Failed to load profit/loss data. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -86,34 +70,39 @@ const ProfitLoss: React.FC = () => {
 
   if (loading) {
     return (
-      <Layout userRole={userRole} user={user}>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg">Loading profit/loss data...</div>
-        </div>
-      </Layout>
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg">Loading profit/loss data...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg text-red-600">{error}</div>
+      </div>
     );
   }
 
   return (
-    <Layout userRole={userRole} user={user}>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Profit & Loss Report</h1>
-            <p className="text-gray-600">Comprehensive financial performance overview</p>
-          </div>
-          <PieChart className="h-8 w-8 text-blue-600" />
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Profit & Loss Report</h1>
+          <p className="text-gray-600">Analyze your financial performance and profitability</p>
         </div>
+        <PieChart className="h-8 w-8 text-blue-600" />
+      </div>
 
-        <Card className="p-6">
-          <DateRangePicker
-            value={dateRange}
-            onChange={setDateRange}
-            className="mb-6"
-          />
-        </Card>
+      <Card className="p-6">
+        <DateRangePicker
+          value={dateRange}
+          onChange={setDateRange}
+          className="mb-6"
+        />
+      </Card>
 
-        {profitLossData && (
+      {profitLossData && (profitLossData.totalIncome > 0 || profitLossData.totalExpenses > 0) ? (
           <>
             {/* Key Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -123,7 +112,7 @@ const ProfitLoss: React.FC = () => {
                   <div className="ml-3">
                     <p className="text-sm font-medium text-gray-600">Total Income</p>
                     <p className="text-xl font-bold text-gray-900">
-                      ₦{profitLossData.totalIncome.toLocaleString()}
+                      {formatCurrency(profitLossData.totalIncome)}
                     </p>
                   </div>
                 </div>
@@ -135,7 +124,7 @@ const ProfitLoss: React.FC = () => {
                   <div className="ml-3">
                     <p className="text-sm font-medium text-gray-600">Total Expenses</p>
                     <p className="text-xl font-bold text-gray-900">
-                      ₦{profitLossData.totalExpenses.toLocaleString()}
+                      {formatCurrency(profitLossData.totalExpenses)}
                     </p>
                   </div>
                 </div>
@@ -149,7 +138,7 @@ const ProfitLoss: React.FC = () => {
                     <p className={`text-xl font-bold ${
                       profitLossData.netProfit >= 0 ? 'text-green-600' : 'text-red-600'
                     }`}>
-                      ₦{profitLossData.netProfit.toLocaleString()}
+                      {formatCurrency(profitLossData.netProfit)}
                     </p>
                   </div>
                 </div>
@@ -177,52 +166,52 @@ const ProfitLoss: React.FC = () => {
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Loan Repayments</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.incomeBreakdown.loanRepayments.toLocaleString()}
+                      {formatCurrency(profitLossData.incomeBreakdown.loanRepayments)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-blue-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.incomeBreakdown.loanRepayments / profitLossData.totalIncome) * 100}%` }}
+                      style={{ width: `${profitLossData.totalIncome > 0 ? (profitLossData.incomeBreakdown.loanRepayments / profitLossData.totalIncome) * 100 : 0}%` }}
                     ></div>
                   </div>
 
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Processing Fees</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.incomeBreakdown.processingFees.toLocaleString()}
+                      {formatCurrency(profitLossData.incomeBreakdown.processingFees)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-green-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.incomeBreakdown.processingFees / profitLossData.totalIncome) * 100}%` }}
+                      style={{ width: `${profitLossData.totalIncome > 0 ? (profitLossData.incomeBreakdown.processingFees / profitLossData.totalIncome) * 100 : 0}%` }}
                     ></div>
                   </div>
 
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Interest Income</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.incomeBreakdown.interestIncome.toLocaleString()}
+                      {formatCurrency(profitLossData.incomeBreakdown.interestIncome)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-orange-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.incomeBreakdown.interestIncome / profitLossData.totalIncome) * 100}%` }}
+                      style={{ width: `${profitLossData.totalIncome > 0 ? (profitLossData.incomeBreakdown.interestIncome / profitLossData.totalIncome) * 100 : 0}%` }}
                     ></div>
                   </div>
 
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Other Income</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.incomeBreakdown.otherIncome.toLocaleString()}
+                      {formatCurrency(profitLossData.incomeBreakdown.otherIncome)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-purple-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.incomeBreakdown.otherIncome / profitLossData.totalIncome) * 100}%` }}
+                      style={{ width: `${profitLossData.totalIncome > 0 ? (profitLossData.incomeBreakdown.otherIncome / profitLossData.totalIncome) * 100 : 0}%` }}
                     ></div>
                   </div>
                 </div>
@@ -235,52 +224,52 @@ const ProfitLoss: React.FC = () => {
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Operational Expenses</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.expenseBreakdown.operationalExpenses.toLocaleString()}
+                      {formatCurrency(profitLossData.expenseBreakdown.operationalExpenses)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-red-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.expenseBreakdown.operationalExpenses / profitLossData.totalExpenses) * 100}%` }}
+                      style={{ width: `${profitLossData.totalExpenses > 0 ? (profitLossData.expenseBreakdown.operationalExpenses / profitLossData.totalExpenses) * 100 : 0}%` }}
                     ></div>
                   </div>
 
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Administrative Expenses</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.expenseBreakdown.administrativeExpenses.toLocaleString()}
+                      {formatCurrency(profitLossData.expenseBreakdown.administrativeExpenses)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-orange-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.expenseBreakdown.administrativeExpenses / profitLossData.totalExpenses) * 100}%` }}
+                      style={{ width: `${profitLossData.totalExpenses > 0 ? (profitLossData.expenseBreakdown.administrativeExpenses / profitLossData.totalExpenses) * 100 : 0}%` }}
                     ></div>
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Loan Losses</span>
+                    <span className="text-sm text-gray-600">Marketing Expenses</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.expenseBreakdown.loanLosses.toLocaleString()}
+                      {formatCurrency(profitLossData.expenseBreakdown.marketingExpenses)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-yellow-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.expenseBreakdown.loanLosses / profitLossData.totalExpenses) * 100}%` }}
+                      style={{ width: `${profitLossData.totalExpenses > 0 ? (profitLossData.expenseBreakdown.marketingExpenses / profitLossData.totalExpenses) * 100 : 0}%` }}
                     ></div>
                   </div>
 
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Other Expenses</span>
                     <span className="text-sm font-medium text-gray-900">
-                      ₦{profitLossData.expenseBreakdown.otherExpenses.toLocaleString()}
+                      {formatCurrency(profitLossData.expenseBreakdown.otherExpenses)}
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className="bg-gray-600 h-2 rounded-full" 
-                      style={{ width: `${(profitLossData.expenseBreakdown.otherExpenses / profitLossData.totalExpenses) * 100}%` }}
+                      style={{ width: `${profitLossData.totalExpenses > 0 ? (profitLossData.expenseBreakdown.otherExpenses / profitLossData.totalExpenses) * 100 : 0}%` }}
                     ></div>
                   </div>
                 </div>
@@ -312,36 +301,51 @@ const ProfitLoss: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {profitLossData.monthlyTrend.map((item, index) => (
-                      <tr key={index}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {item.month}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600">
-                          ₦{item.income.toLocaleString()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-red-600">
-                          ₦{item.expenses.toLocaleString()}
-                        </td>
-                        <td className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${
-                          item.profit >= 0 ? 'text-green-600' : 'text-red-600'
-                        }`}>
-                          ₦{item.profit.toLocaleString()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {((item.profit / item.income) * 100).toFixed(1)}%
+                    {profitLossData.monthlyData.length > 0 ? (
+                      profitLossData.monthlyData.map((item, index) => (
+                        <tr key={index}>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {item.month}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600">
+                            {formatCurrency(item.income)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-red-600">
+                            {formatCurrency(item.expenses)}
+                          </td>
+                          <td className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${
+                            item.profit >= 0 ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                            {formatCurrency(item.profit)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {item.income > 0 ? ((item.profit / item.income) * 100).toFixed(1) : '0.0'}%
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-4 text-center text-sm text-gray-500">
+                          No monthly trend data available for the selected date range
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
             </Card>
           </>
+        ) : (
+          <Card className="p-6">
+            <div className="text-center py-8">
+              <PieChart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No Data Available</h3>
+              <p className="text-gray-600">No profit & loss data found for the selected date range.</p>
+            </div>
+          </Card>
         )}
       </div>
-    </Layout>
-  );
-};
+    );
+  };
 
 export default ProfitLoss; 

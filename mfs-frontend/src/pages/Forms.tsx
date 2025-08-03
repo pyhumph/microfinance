@@ -27,7 +27,7 @@ import type {
   CreateFormData,
   UpdateFormStatus,
 } from "../components/types";
-import Layout from "../components/common/Layout";
+
 
 const Forms = () => {
   const [forms, setForms] = useState<Form[]>([]);
@@ -430,8 +430,7 @@ const Forms = () => {
   };
 
   return (
-    <Layout userRole="">
-      <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
+    <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="mb-8">
@@ -1141,7 +1140,6 @@ const Forms = () => {
           )}
         </div>
       </div>
-    </Layout>
   );
 };
 

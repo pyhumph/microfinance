@@ -23,12 +23,12 @@ import {
   User,
   Mail,
   Camera,
+  AlertTriangle,
 } from "lucide-react";
 
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
-  userRole: string;
 }
 
 const navigationItems = [
@@ -110,6 +110,26 @@ const reportsItems = [
     href: "/reports/week-days-sheet",
     icon: CalendarDays,
   },
+  {
+    name: "Loans Given Out",
+    href: "/reports/loans-given-out",
+    icon: FileText,
+  },
+  {
+    name: "Overdue Payments",
+    href: "/reports/overdue-payments",
+    icon: AlertTriangle,
+  },
+  {
+    name: "Loan Applications",
+    href: "/reports/loan-applications",
+    icon: ClipboardList,
+  },
+  {
+    name: "Forms Report",
+    href: "/reports/forms",
+    icon: FileSpreadsheet,
+  },
 ];
 
 const settingsItems = [
@@ -134,11 +154,17 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [expandedReports, setExpandedReports] = React.useState(false);
-  const [expandedSettings, setExpandedSettings] = React.useState(false);
 
   const isActive = (href: string) => location.pathname === href;
   const isReportsActive = reportsItems.some(item => isActive(item.href));
-  const isSettingsActive = settingsItems.some(item => isActive(item.href));
+  const isSettingsActive = location.pathname === "/settings";
+
+  // Auto-expand reports when on a reports page, but don't auto-collapse
+  React.useEffect(() => {
+    if (isReportsActive && !expandedReports) {
+      setExpandedReports(true);
+    }
+  }, [location.pathname, isReportsActive, expandedReports]);
 
   return (
     <>
@@ -158,7 +184,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
         ${isOpen ? "translate-x-0" : "-translate-x-full"}
       `}
       >
-        <div className="flex items-center justify-between h-16 px-4 border-b">
+        <div className="flex items-center justify-between h-16 px-4 border-b flex-shrink-0">
           <h2 className="text-2xl font-semibold text-gray-800"> Reycan</h2>
           <button
             onClick={onToggle}
@@ -168,135 +194,136 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
           </button>
         </div>
 
-        <nav className="mt-5 flex-1 px-2 space-y-1 overflow-y-auto">
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
+        <div className="flex flex-col h-full">
+          <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
+            {navigationItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
 
-            return (
-              <Link
-                key={item.name}
-                to={item.href}
+              return (
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  className={`
+                    group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
+                    ${
+                      active
+                        ? "bg-blue-100 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    }
+                  `}
+                  onClick={() => window.innerWidth < 1024 && onToggle()}
+                >
+                  <Icon
+                    className={`
+                    mr-3 flex-shrink-0 h-5 w-5
+                    ${
+                      active
+                        ? "text-blue-500"
+                        : "text-gray-400 group-hover:text-gray-500"
+                    }
+                  `}
+                  />
+                  {item.name}
+                </Link>
+              );
+            })}
+
+            {/* Reports Section */}
+            <div className="pt-4">
+              <button
+                onClick={() => setExpandedReports(!expandedReports)}
                 className={`
-                  group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
+                  w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors
                   ${
-                    active
+                    isReportsActive
+                      ? "bg-blue-100 text-blue-700"
+                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  }
+                `}
+              >
+                <div className="flex items-center">
+                  <FileText
+                    className={`
+                    mr-3 flex-shrink-0 h-5 w-5
+                    ${
+                      isReportsActive
+                        ? "text-blue-500"
+                        : "text-gray-400 group-hover:text-gray-500"
+                    }
+                  `}
+                  />
+                  Reports
+                </div>
+                <svg
+                  className={`h-4 w-4 transition-transform ${
+                    expandedReports ? "rotate-180" : ""
+                  }`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </button>
+              
+              {expandedReports && (
+                <div className="ml-4 mt-1 space-y-1">
+                  {reportsItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+
+                    return (
+                      <Link
+                        key={item.name}
+                        to={item.href}
+                        className={`
+                          group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
+                          ${
+                            active
+                              ? "bg-blue-50 text-blue-600"
+                              : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                          }
+                        `}
+                        onClick={() => window.innerWidth < 1024 && onToggle()}
+                      >
+                        <Icon
+                          className={`
+                          mr-3 flex-shrink-0 h-4 w-4
+                          ${
+                            active
+                              ? "text-blue-400"
+                              : "text-gray-400 group-hover:text-gray-500"
+                          }
+                        `}
+                        />
+                        {item.name}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Settings Section */}
+            <div className="pt-2">
+              <Link
+                to="/settings"
+                className={`
+                  w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
+                  ${
+                    isSettingsActive
                       ? "bg-blue-100 text-blue-700"
                       : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                   }
                 `}
                 onClick={() => window.innerWidth < 1024 && onToggle()}
               >
-                <Icon
-                  className={`
-                  mr-3 flex-shrink-0 h-5 w-5
-                  ${
-                    active
-                      ? "text-blue-500"
-                      : "text-gray-400 group-hover:text-gray-500"
-                  }
-                `}
-                />
-                {item.name}
-              </Link>
-            );
-          })}
-
-          {/* Reports Section */}
-          <div className="pt-4">
-            <button
-              onClick={() => setExpandedReports(!expandedReports)}
-              className={`
-                w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors
-                ${
-                  isReportsActive
-                    ? "bg-blue-100 text-blue-700"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }
-              `}
-            >
-              <div className="flex items-center">
-                <BarChart3
-                  className={`
-                  mr-3 flex-shrink-0 h-5 w-5
-                  ${
-                    isReportsActive
-                      ? "text-blue-500"
-                      : "text-gray-400 group-hover:text-gray-500"
-                  }
-                `}
-                />
-                Reports
-              </div>
-              <svg
-                className={`h-4 w-4 transition-transform ${
-                  expandedReports ? "rotate-180" : ""
-                }`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </button>
-            
-            {expandedReports && (
-              <div className="ml-4 mt-1 space-y-1">
-                {reportsItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-
-                  return (
-                    <Link
-                      key={item.name}
-                      to={item.href}
-                      className={`
-                        group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
-                        ${
-                          active
-                            ? "bg-blue-50 text-blue-600"
-                            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-                        }
-                      `}
-                      onClick={() => window.innerWidth < 1024 && onToggle()}
-                    >
-                      <Icon
-                        className={`
-                        mr-3 flex-shrink-0 h-4 w-4
-                        ${
-                          active
-                            ? "text-blue-400"
-                            : "text-gray-400 group-hover:text-gray-500"
-                        }
-                      `}
-                      />
-                      {item.name}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Settings Section */}
-          <div className="pt-2">
-            <button
-              onClick={() => setExpandedSettings(!expandedSettings)}
-              className={`
-                w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors
-                ${
-                  isSettingsActive
-                    ? "bg-blue-100 text-blue-700"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }
-              `}
-            >
-              <div className="flex items-center">
                 <Settings
                   className={`
                   mr-3 flex-shrink-0 h-5 w-5
@@ -308,81 +335,32 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                 `}
                 />
                 Settings
-              </div>
-              <svg
-                className={`h-4 w-4 transition-transform ${
-                  expandedSettings ? "rotate-180" : ""
-                }`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
+              </Link>
+            </div>
+          </nav>
+
+          {/* Logout button at bottom */}
+          <div className="flex-shrink-0 px-2 py-4 border-t">
+            <button
+              onClick={() => {
+                // Clear all authentication data
+                localStorage.removeItem("userRole");
+                localStorage.removeItem("isAuthenticated");
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                localStorage.removeItem("accessToken");
+                localStorage.removeItem("refreshToken");
+                sessionStorage.clear();
+                // Add any other keys you use for user session
+                navigate("/signin");
+              }}
+              className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
+            >
+              <LogOut className="mr-3 flex-shrink-0 h-5 w-5 text-red-400 group-hover:text-red-500" />
+              Logout
             </button>
-            
-            {expandedSettings && (
-              <div className="ml-4 mt-1 space-y-1">
-                {settingsItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-
-                  return (
-                    <Link
-                      key={item.name}
-                      to={item.href}
-                      className={`
-                        group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors
-                        ${
-                          active
-                            ? "bg-blue-50 text-blue-600"
-                            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-                        }
-                      `}
-                      onClick={() => window.innerWidth < 1024 && onToggle()}
-                    >
-                      <Icon
-                        className={`
-                        mr-3 flex-shrink-0 h-4 w-4
-                        ${
-                          active
-                            ? "text-blue-400"
-                            : "text-gray-400 group-hover:text-gray-500"
-                        }
-                      `}
-                      />
-                      {item.name}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
           </div>
-
-          <button
-            onClick={() => {
-              // Clear all authentication data
-              localStorage.removeItem("userRole");
-              localStorage.removeItem("isAuthenticated");
-              localStorage.removeItem("token");
-              localStorage.removeItem("user");
-              localStorage.removeItem("accessToken");
-              localStorage.removeItem("refreshToken");
-              sessionStorage.clear();
-              // Add any other keys you use for user session
-              navigate("/signin");
-            }}
-            className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
-          >
-            <LogOut className="mr-3 flex-shrink-0 h-5 w-5 text-red-400 group-hover:text-red-500" />
-            Logout
-          </button>
-        </nav>
+        </div>
       </div>
     </>
   );

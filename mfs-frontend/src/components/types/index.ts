@@ -238,4 +238,7 @@ export interface User {
   id: number;
   email: string;
   fullName: string;
+  phone?: string;
+  profile_picture?: string;
+  isVerified?: boolean;
 }

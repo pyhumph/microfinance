@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import Layout from '../components/common/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
@@ -95,8 +94,7 @@ const LoanStatement = () => {
   };
 
   return (
-    <Layout userRole={userRole}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         {loanId && loanStatement ? (
           <>
             <Button variant="ghost" className="mb-4" onClick={handleBackToList}>
@@ -323,7 +321,6 @@ const LoanStatement = () => {
           </>
         )}
       </div>
-    </Layout>
   );
 };
 

@@ -11,6 +11,13 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
 
+// Security constants
+const BCRYPT_ROUNDS = 12; // Increased from 10 to 12 for better security
+const ACCESS_TOKEN_EXPIRY = "1h";
+const REFRESH_TOKEN_EXPIRY = "7d";
+const MAX_LOGIN_ATTEMPTS = 5; // Reduced from 7 to 5
+const LOCK_DURATION = 60 * 60 * 1000; // 1 hour
+
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
   port: 465,
@@ -32,27 +39,69 @@ const resendCooldowns = {};
 // In-memory store for password reset codes: { [email]: { code: string, expires: Date } }
 const passwordResetCodes = {};
 
+// Security logging function
+const logSecurityEvent = (event, details) => {
+  const timestamp = new Date().toISOString();
+  const clientIP = details.ip || 'unknown';
+  const userAgent = details.userAgent || 'unknown';
+  
+  console.log(`[SECURITY] ${timestamp} - ${event} - IP: ${clientIP} - UA: ${userAgent} - ${JSON.stringify(details)}`);
+};
+
+// Generate secure JWT token
+const generateSecureToken = (payload, expiresIn, type = 'access') => {
+  return jwt.sign(payload, JWT_SECRET, {
+    expiresIn,
+    algorithm: 'HS256',
+    issuer: 'reycan-microfinance',
+    audience: type === 'access' ? 'api-users' : 'refresh-users',
+  });
+};
+
+// Validate JWT token
+const validateToken = (token) => {
+  try {
+    return jwt.verify(token, JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: 'reycan-microfinance',
+    });
+  } catch (error) {
+    return null;
+  }
+};
+
 export const register = async (req, res) => {
   const { email, password, fullName } = req.body;
+  const clientIP = req.ip || req.connection.remoteAddress;
+  const userAgent = req.get('User-Agent');
+
   if (!email || !password || !fullName) {
+    logSecurityEvent('REGISTER_VALIDATION_FAILED', { email, ip: clientIP, userAgent });
     return res
       .status(400)
       .json({ message: "Email, password, and full name are required" });
   }
+
   try {
     const existing = await User.findOne({ where: { email } });
     if (existing) {
+      logSecurityEvent('REGISTER_DUPLICATE_EMAIL', { email, ip: clientIP, userAgent });
       return res.status(409).json({ message: "Email already registered" });
     }
-    const hash = await bcrypt.hash(password, 10);
+
+    // Use stronger bcrypt rounds
+    const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const verificationToken = crypto.randomBytes(32).toString("hex");
+    
     const user = await User.create({
       email,
       password: hash,
       fullName,
       isVerified: false,
       verificationToken,
+      role: 'user', // Default role
     });
+
     // Send verification email
     const verifyUrl = `${req.protocol}://${req.get("host")}/auth/verify?token=${verificationToken}`;
 
@@ -64,12 +113,14 @@ export const register = async (req, res) => {
       html: `<p>Click <a href='${verifyUrl}'>here</a> to verify your email.</p>`,
     });
 
+    logSecurityEvent('REGISTER_SUCCESS', { email, userId: user.id, ip: clientIP, userAgent });
     console.log("✅ Email sent");
     res.status(201).json({
       message:
         "Registration successful. Please check your email to verify your account.",
     });
   } catch (err) {
+    logSecurityEvent('REGISTER_ERROR', { email, error: err.message, ip: clientIP, userAgent });
     console.error(err);
     res.status(500).json({ message: "Registration failed" });
   }
@@ -77,53 +128,114 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
   const { email, password } = req.body;
+  const clientIP = req.ip || req.connection.remoteAddress;
+  const userAgent = req.get('User-Agent');
+
   if (!email || !password) {
+    logSecurityEvent('LOGIN_VALIDATION_FAILED', { email, ip: clientIP, userAgent });
     return res.status(400).json({ message: "Email and password are required" });
   }
+
   try {
     const user = await User.findOne({ where: { email } });
     if (!user) {
-      // For frontend: user does not exist
+      logSecurityEvent('LOGIN_USER_NOT_FOUND', { email, ip: clientIP, userAgent });
       return res.status(404).json({ message: "Account does not exist. Please sign up." });
     }
+
     // Check if account is locked
     if (user.lockUntil && new Date(user.lockUntil) > new Date()) {
+      logSecurityEvent('LOGIN_ACCOUNT_LOCKED', { email, userId: user.id, ip: clientIP, userAgent });
       return res.status(423).json({ message: "Account locked due to too many failed login attempts. Try again later." });
     }
-    if (!user.isVerified)
+
+    if (!user.isVerified) {
+      logSecurityEvent('LOGIN_UNVERIFIED_EMAIL', { email, userId: user.id, ip: clientIP, userAgent });
       return res.status(403).json({ message: "Please verify your email before logging in." });
+    }
+
     const match = await bcrypt.compare(password, user.password);
     if (!match) {
       // Increment login attempts
       user.loginAttempts = (user.loginAttempts || 0) + 1;
-      // Lock for 1 hour if 7 attempts
-      if (user.loginAttempts >= 7) {
-        user.lockUntil = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+      
+      // Lock for 1 hour if max attempts reached
+      if (user.loginAttempts >= MAX_LOGIN_ATTEMPTS) {
+        user.lockUntil = new Date(Date.now() + LOCK_DURATION);
         await user.save();
+        logSecurityEvent('LOGIN_ACCOUNT_LOCKED_ATTEMPTS', { 
+          email, 
+          userId: user.id, 
+          attempts: user.loginAttempts, 
+          ip: clientIP, 
+          userAgent 
+        });
         return res.status(423).json({ message: "Account locked due to too many failed login attempts. Try again in 1 hour." });
       }
+      
       await user.save();
+      logSecurityEvent('LOGIN_FAILED', { 
+        email, 
+        userId: user.id, 
+        attempts: user.loginAttempts, 
+        ip: clientIP, 
+        userAgent 
+      });
       return res.status(401).json({ message: "Invalid credentials" });
     }
+
     // Reset login attempts on success
     user.loginAttempts = 0;
     user.lockUntil = null;
-    // Issue tokens
-    const accessToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
-      expiresIn: "1h",
-    });
-    const refreshToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
-      expiresIn: "7d",
-    });
+
+    // Generate secure tokens
+    const accessToken = generateSecureToken(
+      { 
+        id: user.id, 
+        email: user.email, 
+        role: user.role || 'user' 
+      }, 
+      ACCESS_TOKEN_EXPIRY, 
+      'access'
+    );
+
+    const refreshToken = generateSecureToken(
+      { 
+        id: user.id, 
+        email: user.email, 
+        role: user.role || 'user',
+        tokenId: crypto.randomBytes(16).toString('hex') // Unique token ID for revocation
+      }, 
+      REFRESH_TOKEN_EXPIRY, 
+      'refresh'
+    );
+
+    // Store refresh token in database for revocation capability
     user.refreshToken = refreshToken;
     user.refreshTokenExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    user.lastLoginAt = new Date();
+    user.lastLoginIP = clientIP;
     await user.save();
+
+    logSecurityEvent('LOGIN_SUCCESS', { 
+      email, 
+      userId: user.id, 
+      ip: clientIP, 
+      userAgent 
+    });
+
     res.json({
-      user: { id: user.id, email: user.email, fullName: user.fullName },
+      user: { 
+        id: user.id, 
+        email: user.email, 
+        fullName: user.fullName,
+        role: user.role || 'user'
+      },
       accessToken,
       refreshToken,
     });
   } catch (err) {
+    logSecurityEvent('LOGIN_ERROR', { email, error: err.message, ip: clientIP, userAgent });
     console.error('Login error:', err);
     console.error('Error stack:', err.stack);
     res.status(500).json({ message: "Login failed" });
@@ -132,17 +244,36 @@ export const login = async (req, res) => {
 
 export const verifyEmail = async (req, res) => {
   const { token } = req.query;
-  if (!token)
+  const clientIP = req.ip || req.connection.remoteAddress;
+  const userAgent = req.get('User-Agent');
+
+  if (!token) {
+    logSecurityEvent('EMAIL_VERIFICATION_NO_TOKEN', { ip: clientIP, userAgent });
     return res.status(400).json({ message: "Verification token required" });
+  }
+
   try {
     const user = await User.findOne({ where: { verificationToken: token } });
-    if (!user)
+    if (!user) {
+      logSecurityEvent('EMAIL_VERIFICATION_INVALID_TOKEN', { token, ip: clientIP, userAgent });
       return res.status(400).json({ message: "Invalid or expired token" });
+    }
+
     user.isVerified = true;
     user.verificationToken = null;
+    user.emailVerifiedAt = new Date();
     await user.save();
+
+    logSecurityEvent('EMAIL_VERIFICATION_SUCCESS', { 
+      email: user.email, 
+      userId: user.id, 
+      ip: clientIP, 
+      userAgent 
+    });
+
     res.json({ message: "Email verified successfully. You can now log in." });
   } catch (err) {
+    logSecurityEvent('EMAIL_VERIFICATION_ERROR', { token, error: err.message, ip: clientIP, userAgent });
     console.error(err);
     res.status(500).json({ message: "Verification failed" });
   }
@@ -165,9 +296,9 @@ export const signup = async (req, res) => {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     // Hash the code
     const codeHash = await bcrypt.hash(code, 10);
-    // Create JWT with email, fullName, and codeHash, expires in 30s
+    // Create JWT with email, fullName, and codeHash, expires in 60s
     const token = jwt.sign({ email, fullName, codeHash }, JWT_SECRET, {
-      expiresIn: "30s",
+      expiresIn: "60s",
     });
     // Send code to email
     await transporter.sendMail({
@@ -278,9 +409,9 @@ export const resendCode = async (req, res) => {
     // Generate new 6-digit code
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const codeHash = await bcrypt.hash(code, 10);
-    // In resendCode, also set expiresIn to 30s
+    // In resendCode, also set expiresIn to 60s
     const token = jwt.sign({ email, codeHash }, JWT_SECRET, {
-      expiresIn: "30s",
+      expiresIn: "60s",
     });
     // Send code to email
     await transporter.sendMail({

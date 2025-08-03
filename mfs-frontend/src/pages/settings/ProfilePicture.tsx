@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { Camera, Upload, Trash2, User, CheckCircle, AlertCircle } from "lucide-react";
-import Layout from "../../components/common/Layout";
+import { useToast } from "../../components/ui/Toast";
 
 interface ProfilePictureData {
   currentPicture: string | null;
@@ -11,6 +11,7 @@ interface ProfilePictureData {
 }
 
 const ProfilePicture: React.FC = () => {
+  const { toast } = useToast();
   const userRole = localStorage.getItem("userRole") || "admin";
   const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
   
@@ -121,7 +122,7 @@ const ProfilePicture: React.FC = () => {
   };
 
   return (
-    <Layout userRole={userRole} user={user}>
+    
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -334,9 +335,8 @@ const ProfilePicture: React.FC = () => {
             </Card>
           </div>
         </div>
-      </div>
-    </Layout>
-  );
+              </div>
+    );
 };
 
 export default ProfilePicture; 

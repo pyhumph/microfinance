@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Layout from "../components/common/Layout";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import {
@@ -598,9 +597,7 @@ export default function LoanRecordsPage() {
   const stats = getTotalStats();
 
   return (
-    <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
-        <div className="max-w-7xl mx-auto p-6">
+    <div className="space-y-6">
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-4">
@@ -933,7 +930,6 @@ export default function LoanRecordsPage() {
               </div>
             )}
           </div>
-        </div>
 
         {/* Repayment Schedule Drawer */}
         <RepaymentScheduleDrawer
@@ -954,6 +950,5 @@ export default function LoanRecordsPage() {
           isDeleting={isDeleting}
         />
       </div>
-    </Layout>
   );
 }

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "../components/common/Layout";
 import {
   Card,
   CardContent,
@@ -61,8 +60,7 @@ const DailyRecords = () => {
   const totalCollected = 0;
 
   return (
-    <Layout userRole={userRole}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">Daily Records</h1>
           <div className="flex items-center gap-2">
@@ -181,7 +179,6 @@ const DailyRecords = () => {
           </CardContent>
         </Card>
       </div>
-    </Layout>
   );
 };
 

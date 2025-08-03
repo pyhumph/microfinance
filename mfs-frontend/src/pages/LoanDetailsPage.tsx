@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { api } from "../components/lib/utils";
-import Layout from "../components/common/Layout";
+
 import {
   Card,
   CardContent,
@@ -105,41 +105,35 @@ export default function LoanDetailsPage() {
 
   if (isLoading) {
     return (
-      <Layout userRole={userRole}>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
-            <p className="text-gray-500 mt-4">Loading repayment schedule...</p>
-          </div>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
+          <p className="text-gray-500 mt-4">Loading repayment schedule...</p>
         </div>
-      </Layout>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <Layout userRole={userRole}>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50 flex items-center justify-center">
-          <div className="text-center">
-            <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-            <p className="text-red-500 text-lg mb-4">Error: {error}</p>
-            <Button
-              onClick={() => navigate("/loan-records")}
-              className="bg-purple-600 hover:bg-purple-700"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Loan Records
-            </Button>
-          </div>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <p className="text-red-500 text-lg mb-4">Error: {error}</p>
+          <Button
+            onClick={() => navigate("/loan-records")}
+            className="bg-purple-600 hover:bg-purple-700"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Loan Records
+          </Button>
         </div>
-      </Layout>
+      </div>
     );
   }
 
   return (
-    <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
-        <div className="max-w-7xl mx-auto p-6">
+    <div className="space-y-6">
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center gap-4 mb-6">
@@ -246,8 +240,6 @@ export default function LoanDetailsPage() {
               </Table>
             </div>
           </div>
-        </div>
       </div>
-    </Layout>
   );
 }

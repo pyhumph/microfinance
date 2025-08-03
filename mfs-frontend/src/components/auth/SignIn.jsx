@@ -4,6 +4,7 @@ import { api } from "../lib/utils";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { Eye, EyeOff } from "lucide-react";
+import { setToken, setRefreshToken, setUser, setUserRole, setIsAuthenticated } from "../../utils/cookieUtils";
 
 const SignIn = () => {
   const [email, setEmail] = useState("");
@@ -28,10 +29,12 @@ const SignIn = () => {
       });
       console.log("Login successful:", response.data);
       if (response.data) {
-        // Store tokens in localStorage
-        localStorage.setItem("accessToken", response.data.accessToken);
-        localStorage.setItem("refreshToken", response.data.refreshToken);
-        localStorage.setItem("user", JSON.stringify(response.data.user));
+        // Store tokens in cookies - use the correct key names
+        setToken(response.data.accessToken);
+        setRefreshToken(response.data.refreshToken);
+        setUser(response.data.user);
+        setUserRole("admin"); // Set default role
+        setIsAuthenticated(true);
         navigate("/dashboard");
       }
     } catch (err) {

@@ -132,11 +132,17 @@ export default (sequelize, DataTypes) => {
       },
     },
   );
-  // No associations, form is independent
+  // Define associations
   Form.associate = (models) => {
     Form.belongsTo(models.user, {
       foreignKey: "user_id",
       as: "user",
+    });
+    // Add a virtual association to member based on phone number
+    Form.belongsTo(models.member, {
+      foreignKey: "phone_number",
+      targetKey: "phone",
+      as: "member",
     });
   };
   return Form;

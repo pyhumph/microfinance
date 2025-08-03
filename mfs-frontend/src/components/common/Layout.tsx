@@ -7,10 +7,9 @@ import { api } from "../lib/utils";
 
 interface LayoutProps {
   children: React.ReactNode;
-  userRole: string;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
+const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
 
@@ -38,7 +37,6 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
       <Sidebar
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
-        userRole={userRole}
       />
 
       {/* Overlay for small screens when sidebar is open */}
@@ -52,7 +50,6 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole }) => {
       <div className="flex flex-col w-0 flex-1 overflow-hidden">
         <Header
           onMenuClick={() => setSidebarOpen(!sidebarOpen)}
-          userRole={userRole}
           user={user}
         />
 

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "../components/common/Layout";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Label } from "../components/ui/Label";
@@ -455,9 +454,7 @@ export default function LoanCollectionPage() {
   ];
 
   return (
-    <Layout userRole={userRole}>
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 md:p-6">
-        <div className="max-w-7xl mx-auto">
+    <div className="space-y-6">
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-gray-900 mb-3">
@@ -822,8 +819,6 @@ export default function LoanCollectionPage() {
               </CardContent>
             </Card>
           </div>
-        </div>
       </div>
-    </Layout>
   );
 }
