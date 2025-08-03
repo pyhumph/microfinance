@@ -1,10 +1,12 @@
 import Cookies from 'js-cookie';
+import { SECURITY_CONFIG } from '../config/security';
 
 // Cookie configuration
 const COOKIE_CONFIG = {
-  expires: 7, // 7 days
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict' as const,
+  expires: SECURITY_CONFIG.COOKIES.MAX_AGE / (24 * 60 * 60 * 1000), // Convert to days
+  secure: SECURITY_CONFIG.COOKIES.SECURE,
+  sameSite: SECURITY_CONFIG.COOKIES.SAME_SITE,
+  path: SECURITY_CONFIG.COOKIES.PATH,
 };
 
 // Cookie keys

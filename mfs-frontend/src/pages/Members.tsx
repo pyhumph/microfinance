@@ -15,7 +15,9 @@ import {
 import { useGroups } from "../components/hooks/useGroups";
 import { useMembers } from "../components/hooks/useMember";
 import type { Member } from "../components/types/index";
-import {
+import { useToast } from "../components/ui/Toast";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
   getMembers,
   searchMembers,
   addMemberToGroup,
@@ -23,7 +25,8 @@ import {
 } from "../components/api/memberApi";
 
 const MemberManagement = () => {
-  const userRole = localStorage.getItem("userRole") || "admin";
+  const { toast } = useToast();
+  const userRole = getUserRole() || "admin";
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showAddToGroupModal, setShowAddToGroupModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -153,7 +156,11 @@ const MemberManagement = () => {
         !memberFormData.gender ||
         !memberFormData.dob
       ) {
-        alert("Please fill in all required fields");
+        toast({
+          title: "Validation Error",
+          description: "Please fill in all required fields",
+          variant: "destructive",
+        });
         return;
       }
 
@@ -189,11 +196,18 @@ const MemberManagement = () => {
         registrationDate: new Date().toISOString().split("T")[0],
       });
       setShowMemberModal(false);
+      toast({
+        title: "Success",
+        description: "Member created successfully",
+        variant: "default",
+      });
     } catch (error) {
       console.error("Member creation error:", error);
-      alert(
-        `Failed to create member: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
+      toast({
+        title: "Error",
+        description: `Failed to create member: ${error instanceof Error ? error.message : "Unknown error"}`,
+        variant: "destructive",
+      });
     }
   };
 

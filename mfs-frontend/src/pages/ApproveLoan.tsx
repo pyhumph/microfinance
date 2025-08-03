@@ -15,7 +15,9 @@ import { format, addWeeks } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/Alert";
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import { createLoan } from "../components/api/loanApi";
-import { 
+import { useToast } from "../components/ui/Toast";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
   Calculator, 
   User, 
   CreditCard, 
@@ -49,12 +51,13 @@ const initialFormData: EnhancedLoanFormData = {
 };
 
 const ApproveLoan = () => {
+  const { toast } = useToast();
   const { isLoading } = useLoans();
   const [formData, setFormData] =
     useState<EnhancedLoanFormData>(initialFormData);
   const [showRepaymentSchedule, setShowRepaymentSchedule] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const userRole = localStorage.getItem("userRole") || "admin";
+  const userRole = getUserRole() || "admin";
 
   // Set initial loan issued date
   useEffect(() => {
@@ -203,7 +206,11 @@ const ApproveLoan = () => {
       setShowRepaymentSchedule(false);
       setFormError(null);
 
-      alert("Loan approved and disbursed successfully!");
+      toast({
+        title: "Success",
+        description: "Loan approved and disbursed successfully!",
+        variant: "default",
+      });
     } catch (err) {
       setFormError(
         err instanceof Error ? err.message : "Failed to create loan",

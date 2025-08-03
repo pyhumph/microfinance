@@ -2,6 +2,7 @@ import React from "react";
 import { Menu, User, Bell, LogOut } from "lucide-react";
 import { api } from "../lib/utils";
 import { useNavigate } from "react-router-dom";
+import { clearAuthData } from "../../utils/cookieUtils";
 
 interface HeaderBarProps {
   onMenuClick: () => void;
@@ -17,21 +18,10 @@ const Header: React.FC<HeaderBarProps> = ({ onMenuClick, user }) => {
     day: "numeric",
   });
 
-  const handleLogout = async () => {
-    try {
-      await api.post("/api/auth/logout");
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      // Clear all authentication data
-      localStorage.removeItem("isAuthenticated");
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("refreshToken");
-      sessionStorage.clear();
-      navigate("/signin");
-    }
+  const handleLogout = () => {
+    // Clear cookies instead of localStorage
+    clearAuthData();
+    navigate("/signin");
   };
 
   return (

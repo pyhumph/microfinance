@@ -5,6 +5,8 @@ import { Input } from "../../components/ui/Input";
 import { Label } from "../../components/ui/Label";
 import { Mail, AlertCircle, CheckCircle } from "lucide-react";
 import { useToast } from "../../components/ui/Toast";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
 
 interface EmailChangeData {
   currentEmail: string;
@@ -14,8 +16,8 @@ interface EmailChangeData {
 
 const Email: React.FC = () => {
   const { toast } = useToast();
-  const userRole = localStorage.getItem("userRole") || "admin";
-  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
+  const userRole = getUserRole() || "admin";
+  const user = getUser() ? JSON.parse(getUser()!) : null;
   
   const [currentEmail, setCurrentEmail] = useState("");
   const [formData, setFormData] = useState<EmailChangeData>({
@@ -35,7 +37,7 @@ const Email: React.FC = () => {
   const fetchCurrentEmail = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/user-profile', {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -92,7 +94,7 @@ const Email: React.FC = () => {
 
     setSaving(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/change-email', {
         method: 'POST',
         headers: {

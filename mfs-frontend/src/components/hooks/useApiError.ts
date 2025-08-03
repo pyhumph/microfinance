@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { clearAuthData } from '../../utils/cookieUtils';
 
 interface ApiError {
   message: string;
@@ -43,7 +44,7 @@ export const useApiError = () => {
           apiError.message = 'Your session has expired. Please log in again.';
           // Redirect to login after a delay
           setTimeout(() => {
-            localStorage.clear();
+            clearAuthData();
             navigate('/signin');
           }, 2000);
           break;

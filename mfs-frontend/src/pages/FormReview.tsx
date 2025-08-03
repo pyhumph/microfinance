@@ -17,6 +17,8 @@ import {
 import { Badge } from "../components/ui/Badge";
 import { CheckCircle, XCircle, Eye } from "lucide-react";
 import { mockFormData } from "../data/mockData";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 type FormStatus = "issued" | "returned" | "expired" | "approved" | "rejected";
 
@@ -44,7 +46,7 @@ const FormReview = () => {
     mockFormData.filter((form) => form.status === "issued"),
   );
   const [allForms, setAllForms] = useState<FormData[]>([...mockFormData]);
-  const userRole = localStorage.getItem("userRole") || "admin";
+  const userRole = getUserRole() || "admin";
 
   const handleApprove = (formId: number) => {
     setForms(

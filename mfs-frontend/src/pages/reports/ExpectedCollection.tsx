@@ -4,6 +4,8 @@ import { Target, Calendar, DollarSign, Users, Clock } from "lucide-react";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { formatCurrency } from "../../lib/currency";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
 
 interface ExpectedCollectionData {
   totalExpected: number;
@@ -43,7 +45,7 @@ const ExpectedCollection: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch(`/api/reports/expected-collection?startDate=${selectedDate}&endDate=${selectedDate}`, {
         headers: {
           'Authorization': `Bearer ${token}`,

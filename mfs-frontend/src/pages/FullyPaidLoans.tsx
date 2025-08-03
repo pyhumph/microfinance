@@ -16,9 +16,11 @@ import {
 } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
 import { Download, CheckCircle } from "lucide-react";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 const FullyPaidLoans = () => {
-  const userRole = localStorage.getItem("userRole") || "loan-officer";
+  const userRole = getUserRole() || "loan-officer";
 
   // Mock fully paid loans data
   const fullyPaidLoans = [

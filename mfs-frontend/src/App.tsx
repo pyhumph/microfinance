@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route, Outlet } from "react-router-dom";
+import { initializeFromLocalStorage } from "./utils/cookieUtils";
 import Layout from "./components/common/Layout";
 import Dashboard from "./pages/Dashboard";
 import Forms from "./pages/Forms";
@@ -50,6 +51,11 @@ const LayoutWrapper = () => (
 );
 
 function App() {
+  // Initialize cookie migration from localStorage on app start
+  useEffect(() => {
+    initializeFromLocalStorage();
+  }, []);
+
   return (
     <Router>
       <ErrorBoundary>

@@ -1,6 +1,7 @@
 import React from "react";
 import { Users } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { clearAuthData } from "../../utils/cookieUtils";
 import {
   Home,
   UserPlus,
@@ -343,13 +344,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
           <div className="flex-shrink-0 px-2 py-4 border-t">
             <button
               onClick={() => {
-                // Clear all authentication data
-                localStorage.removeItem("userRole");
-                localStorage.removeItem("isAuthenticated");
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                localStorage.removeItem("accessToken");
-                localStorage.removeItem("refreshToken");
+                // Clear all authentication data using cookies
+                clearAuthData();
                 sessionStorage.clear();
                 // Add any other keys you use for user session
                 navigate("/signin");

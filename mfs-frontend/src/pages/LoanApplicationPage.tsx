@@ -26,6 +26,8 @@ import MemberAutocomplete from "../components/shared/MemberAutocomplete";
 import GuarantorBlock from "../components/shared/GuarantorBlock";
 import MoneyInput from "../components/shared/MoneyInput";
 import { createLoan, getNextLoanId } from "../components/api/loanApi";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 interface Member {
   member_id: string;
@@ -120,7 +122,7 @@ export default function LoanApplicationPage() {
   const [successMessage, setSuccessMessage] = useState("");
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  const userRole = localStorage.getItem("userRole") || "admin";
+  const userRole = getUserRole() || "admin";
 
   // Handle member selection
   const handleMemberSelect = (member: Member | null) => {

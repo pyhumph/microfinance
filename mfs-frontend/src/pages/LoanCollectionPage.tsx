@@ -33,6 +33,8 @@ import { MemberSearch } from "../components/lib/MemberSearch";
 import { submitRepayment } from "../components/api/loanApi";
 import MoneyInput from "../components/shared/MoneyInput";
 import type { MemberSearchResult } from "../components/types";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 interface RepaymentSchedule {
   week_no: number;
@@ -223,7 +225,7 @@ export default function LoanCollectionPage() {
   const [validationError, setValidationError] = useState("");
   const [penaltyRequired, setPenaltyRequired] = useState(false);
 
-  const userRole = localStorage.getItem("userRole") || "loan-officer";
+  const userRole = getUserRole() || "loan-officer";
 
   // Get pending weeks for advance payment
   const getPendingWeeks = () => {
@@ -271,7 +273,7 @@ export default function LoanCollectionPage() {
           repayment_schedules: mappedSchedule,
         });
         setLoanNumber(response.loan_id);
-        setCollectorName(localStorage.getItem("userName") || "");
+        setCollectorName(getUserName() || "");
         setFormDisabled(false);
         // Calculate weekly payment based on loan total and number of weeks (same as backend)
         const totalWeeks = mappedSchedule.length;

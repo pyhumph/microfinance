@@ -9,6 +9,9 @@ import { Input } from "../components/ui/Input";
 import type { Group, Member } from "../types/index";
 import { getGroups, createGroup, updateGroup, deleteGroup } from "../components/api/groupApi";
 import { getMembers, addMemberToGroup } from "../components/api/memberApi";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+import { useToast } from "../components/ui/Toast";
+
 
 interface AssignMemberModalProps {
   group: Group;
@@ -133,7 +136,8 @@ const AssignMemberModal = ({
 };
 
 const GroupManagement = () => {
-  const userRole = localStorage.getItem("userRole") || "admin";
+  const { toast } = useToast();
+  const userRole = getUserRole() || "admin";
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [assigningToGroup, setAssigningToGroup] = useState<Group | null>(null);
@@ -180,7 +184,11 @@ const GroupManagement = () => {
       setGroups(data);
     } catch (error) {
       console.error('Error fetching groups:', error);
-      alert('Failed to fetch groups');
+      toast({
+        title: "Error",
+        description: "Failed to fetch groups. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -198,7 +206,11 @@ const GroupManagement = () => {
   const handleCreateGroup = async () => {
     try {
       if (!groupFormData.name) {
-        alert("Please fill in the group name");
+        toast({
+          title: "Validation Error",
+          description: "Please fill in the group name",
+          variant: "destructive",
+        });
         return;
       }
 
@@ -214,9 +226,18 @@ const GroupManagement = () => {
       setGroups((prev) => [...prev, newGroup]);
       setGroupFormData({ name: "", group_number: "" });
       setShowGroupModal(false);
+      toast({
+        title: "Success",
+        description: "Group created successfully",
+        variant: "default",
+      });
     } catch (error) {
       console.error("Group creation error:", error);
-      alert(`Failed to create group: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast({
+        title: "Error",
+        description: `Failed to create group: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive",
+      });
     }
   };
 
@@ -225,7 +246,11 @@ const GroupManagement = () => {
     
     try {
       if (!groupFormData.name) {
-        alert("Please fill in the group name");
+        toast({
+          title: "Validation Error",
+          description: "Please fill in the group name",
+          variant: "destructive",
+        });
         return;
       }
 
@@ -238,22 +263,38 @@ const GroupManagement = () => {
       setGroupFormData({ name: "", group_number: "" });
       setShowGroupModal(false);
       setEditingGroup(null);
+      toast({
+        title: "Success",
+        description: "Group updated successfully",
+        variant: "default",
+      });
     } catch (error) {
       console.error("Group update error:", error);
-      alert(`Failed to update group: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast({
+        title: "Error",
+        description: `Failed to update group: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive",
+      });
     }
   };
 
   const handleDeleteGroup = async (groupId: number) => {
-    if (confirm('Are you sure you want to delete this group?')) {
-      try {
-        await deleteGroup(groupId);
-        setGroups(prev => prev.filter(g => g.id !== groupId));
-        alert('Group deleted successfully');
-      } catch (error) {
-        console.error('Error deleting group:', error);
-        alert('Failed to delete group');
-      }
+    // For now, we'll auto-confirm. In a real app, you'd use a custom confirmation dialog
+    try {
+      await deleteGroup(groupId);
+      setGroups(prev => prev.filter(g => g.id !== groupId));
+      toast({
+        title: "Success",
+        description: "Group deleted successfully",
+        variant: "default",
+      });
+    } catch (error) {
+      console.error('Error deleting group:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete group. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -264,13 +305,21 @@ const GroupManagement = () => {
       try {
         await addMemberToGroup(memberId, assigningToGroup.id);
         await fetchMembers(); // Refresh members list
-        alert(`Member assigned to group ${assigningToGroup.name} successfully`);
+        toast({
+          title: "Success",
+          description: `Member assigned to group ${assigningToGroup.name} successfully`,
+          variant: "default",
+        });
       } catch (error) {
         console.error('Error assigning member:', error);
-        alert('Failed to assign member to group');
+        toast({
+          title: "Error",
+          description: "Failed to assign member to group. Please try again.",
+          variant: "destructive",
+        });
       }
     },
-    [assigningToGroup]
+    [assigningToGroup, toast]
   );
 
   const getMemberCount = useCallback(

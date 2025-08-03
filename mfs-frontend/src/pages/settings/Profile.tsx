@@ -5,6 +5,8 @@ import { Input } from "../../components/ui/Input";
 import { Label } from "../../components/ui/Label";
 import { User, Save, Edit } from "lucide-react";
 import { useToast } from "../../components/ui/Toast";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
 
 interface UserProfile {
   id: string;
@@ -17,8 +19,8 @@ interface UserProfile {
 
 const Profile: React.FC = () => {
   const { showToast } = useToast();
-  const userRole = localStorage.getItem("userRole") || "admin";
-  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
+  const userRole = getUserRole() || "admin";
+  const user = getUser() ? JSON.parse(getUser()!) : null;
   
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,7 +38,7 @@ const Profile: React.FC = () => {
   const fetchUserProfile = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/user-profile', {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -65,7 +67,7 @@ const Profile: React.FC = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/user-profile', {
         method: 'PUT',
         headers: {

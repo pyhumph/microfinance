@@ -5,6 +5,8 @@ import { LineChart, BarChart } from "@mui/x-charts";
 import { ScatterChart } from "@mui/x-charts/ScatterChart"; // Alternative to RadarChart in v8
 import { DollarSign, Shield, BarChart3 } from "lucide-react";
 import DateRangePicker from "../components/shared/DateRangePicker";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 const kpiCards = [
   {
@@ -75,7 +77,7 @@ export default function DashboardPage() {
   });
 
   return (
-    <Layout userRole={localStorage.getItem("userRole") || "admin"}>
+    <Layout userRole={getUserRole() || "admin"}>
       <Box
         sx={{
           minHeight: "100vh",

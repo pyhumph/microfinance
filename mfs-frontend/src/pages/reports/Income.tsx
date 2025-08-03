@@ -3,6 +3,8 @@ import { Card } from "../../components/ui/Card";
 import { TrendingUp, DollarSign, Calendar } from "lucide-react";
 import DateRangePicker from "../../components/shared/DateRangePicker";
 import { formatCurrency } from "../../lib/currency";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
 
 interface IncomeData {
   totalIncome: number;
@@ -35,7 +37,7 @@ const Income: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch(`/api/reports/income?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`, {
         headers: {
           'Authorization': `Bearer ${token}`,

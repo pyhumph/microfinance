@@ -20,12 +20,14 @@ import { Calendar, Users, FileText, DollarSign } from "lucide-react";
 import { getMembers } from "../components/api/memberApi";
 import { fetchLoans } from "../components/api/loanApi";
 import { getForms } from "../components/api/formApi";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 const DailyRecords = () => {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0],
   );
-  const userRole = localStorage.getItem("userRole") || "loan-officer";
+  const userRole = getUserRole() || "loan-officer";
 
   // Real data state
   const [registrations, setRegistrations] = useState<any[]>([]);

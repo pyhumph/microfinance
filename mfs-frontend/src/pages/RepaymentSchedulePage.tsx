@@ -12,6 +12,8 @@ import {
 } from "../components/ui/Table";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 interface RepaymentRow {
   week_number: number;
@@ -28,7 +30,7 @@ export default function RepaymentSchedulePage() {
   const [schedule, setSchedule] = useState<RepaymentRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const userRole = localStorage.getItem("userRole") || "loan-officer";
+  const userRole = getUserRole() || "loan-officer";
 
   useEffect(() => {
     if (loanId) {

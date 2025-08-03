@@ -3,6 +3,8 @@ import { Card } from "../../components/ui/Card";
 import { FileText, DollarSign, Users, TrendingUp } from "lucide-react";
 import DateRangePicker from "../../components/shared/DateRangePicker";
 import { formatCurrency } from "../../lib/currency";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
 
 interface LoansGivenOutData {
   totalLoans: number;
@@ -42,7 +44,7 @@ const LoansGivenOut: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch(`/api/reports/loans-given-out?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`, {
         headers: {
           'Authorization': `Bearer ${token}`,

@@ -35,10 +35,12 @@ import { getGroups } from "../components/api/groupApi";
 import { fetchLoans, getRepaymentSchedule } from "../components/api/loanApi";
 import { fetchLoanStatements } from "../components/api/lStatementApi";
 import { getForms } from "../components/api/formApi";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 const Dashboard = () => {
-  const userRole = localStorage.getItem("userRole") || "admin";
-  const user: User | null = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
+  const userRole = getUserRole() || "admin";
+  const user: User | null = getUser() ? JSON.parse(getUser()!) : null;
 
   const [regDateFilter, setRegDateFilter] = useState<Date | null>(null);
   const [showAllRegistrations, setShowAllRegistrations] = useState(false);

@@ -8,6 +8,7 @@ import { Download, Search } from 'lucide-react';
 import { fetchLoanStatements, fetchLoanStatementDetail } from '../components/api/lStatementApi';
 import type { Loan, LoanStatement } from '../components/types';
 import { format } from 'date-fns';
+import { getUserRole } from '../utils/cookieUtils';
 
 
 const LoanStatement = () => {
@@ -23,7 +24,7 @@ const LoanStatement = () => {
   
   const { loanId } = useParams();
   const navigate = useNavigate();
-  const userRole = localStorage.getItem('userRole') || 'loan-officer';
+  const userRole = getUserRole() || 'loan-officer';
 
   useEffect(() => {
     const loadData = async () => {

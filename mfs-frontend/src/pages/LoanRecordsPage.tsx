@@ -29,6 +29,8 @@ import {
 import StatusBadge from "../components/shared/StatusBadge";
 import { getLoans, deleteLoan } from "../components/api/loanApi";
 import { useToast } from "../components/ui/Toast";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
 
 interface Loan {
   loan_id: string;
@@ -437,7 +439,7 @@ export default function LoanRecordsPage() {
   const [confirmationText, setConfirmationText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const userRole = localStorage.getItem("userRole") || "loan-officer";
+  const userRole = getUserRole() || "loan-officer";
 
   // Load loans
   useEffect(() => {

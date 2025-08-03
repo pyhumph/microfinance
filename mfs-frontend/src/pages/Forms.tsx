@@ -27,9 +27,11 @@ import type {
   CreateFormData,
   UpdateFormStatus,
 } from "../components/types";
+import { useToast } from "../components/ui/Toast";
 
 
 const Forms = () => {
+  const { toast } = useToast();
   const [forms, setForms] = useState<Form[]>([]);
   const [filteredForms, setFilteredForms] = useState<Form[]>([]);
   const [activeStatus, setActiveStatus] = useState<
@@ -132,7 +134,11 @@ const Forms = () => {
       setForms(data);
     } catch (error) {
       console.error('Error fetching forms:', error);
-      alert('Failed to fetch forms');
+      toast({
+        title: "Error",
+        description: "Failed to fetch forms. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -162,7 +168,11 @@ const Forms = () => {
         setCurrentPage(1);
       } catch (error) {
       console.error('Error searching forms:', error);
-      alert('Failed to search forms');
+      toast({
+        title: "Error",
+        description: "Failed to search forms. Please try again.",
+        variant: "destructive",
+      });
       } finally {
         setLoading(false);
       }
@@ -190,7 +200,11 @@ const Forms = () => {
         !formData.form_price ||
         !formData.issued_by
       ) {
-        alert("Please fill in all required fields");
+        toast({
+          title: "Validation Error",
+          description: "Please fill in all required fields",
+          variant: "destructive",
+        });
         return;
       }
 
@@ -198,7 +212,11 @@ const Forms = () => {
       const priceString = formData.form_price.toString().replace(/,/g, '');
       const price = Number(priceString);
       if (isNaN(price)) {
-        alert("Please enter a valid form price");
+        toast({
+          title: "Validation Error",
+          description: "Please enter a valid form price",
+          variant: "destructive",
+        });
         return;
       }
 

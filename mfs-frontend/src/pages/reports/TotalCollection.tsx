@@ -3,6 +3,8 @@ import { Card } from "../../components/ui/Card";
 import { DollarSign, TrendingUp, Calendar, Users } from "lucide-react";
 import DateRangePicker from "../../components/shared/DateRangePicker";
 import { formatCurrency } from "../../lib/currency";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
 
 interface TotalCollectionData {
   totalCollected: number;
@@ -39,7 +41,7 @@ const TotalCollection: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch(`/api/reports/total-collection?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`, {
         headers: {
           'Authorization': `Bearer ${token}`,

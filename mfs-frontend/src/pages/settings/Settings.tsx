@@ -6,6 +6,8 @@ import { Label } from "../../components/ui/Label";
 import { useToast } from "../../components/ui/Toast";
 
 import { 
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
   User, 
   Mail, 
   Camera, 
@@ -61,7 +63,7 @@ const Settings: React.FC = () => {
 
   const fetchUserData = async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/user-profile', {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -100,7 +102,7 @@ const Settings: React.FC = () => {
   const handleProfileUpdate = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/user-profile', {
         method: 'PUT',
         headers: {
@@ -143,7 +145,7 @@ const Settings: React.FC = () => {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/user-email', {
         method: 'PUT',
         headers: {
@@ -199,7 +201,7 @@ const Settings: React.FC = () => {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const response = await fetch('/api/reports/user-password', {
         method: 'PUT',
         headers: {
@@ -249,7 +251,7 @@ const Settings: React.FC = () => {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
       const formData = new FormData();
       formData.append('profile_picture', profilePicture);
 

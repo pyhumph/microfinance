@@ -3,6 +3,8 @@ import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { Camera, Upload, Trash2, User, CheckCircle, AlertCircle } from "lucide-react";
 import { useToast } from "../../components/ui/Toast";
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../../utils/cookieUtils";
+
 
 interface ProfilePictureData {
   currentPicture: string | null;
@@ -12,8 +14,8 @@ interface ProfilePictureData {
 
 const ProfilePicture: React.FC = () => {
   const { toast } = useToast();
-  const userRole = localStorage.getItem("userRole") || "admin";
-  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")!) : null;
+  const userRole = getUserRole() || "admin";
+  const user = getUser() ? JSON.parse(getUser()!) : null;
   
   const [profileData, setProfileData] = useState<ProfilePictureData>({
     currentPicture: null,

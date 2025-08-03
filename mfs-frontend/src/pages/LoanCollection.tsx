@@ -20,6 +20,8 @@ import {
 import { Badge } from "../components/ui/Badge";
 import { useLoans } from "../components/hooks/useLoans";
 import {
+import { getToken, getUser, getUserRole, getUserName, getIsAuthenticated, setToken, setUser, setUserRole, setUserName, setIsAuthenticated, clearAuthData } from "../utils/cookieUtils";
+
   Search,
   Eye,
   Download,
@@ -42,8 +44,8 @@ const LoanCollection = () => {
   const [selectedLoan, setSelectedLoan] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const userRole = localStorage.getItem("userRole") || "loan-officer";
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const userRole = getUserRole() || "loan-officer";
+  const currentUser = JSON.parse(getUser() || "{}");
 
   const [paymentData, setPaymentData] = useState({
     loan_number: "",
